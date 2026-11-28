@@ -137,6 +137,8 @@ export default function CognitiveLab() {
   const phaseRef = useRef<Phase>('menu');
   const attemptCounts = useRef({ score: 0, attempts: 0 });
   const responseTimes = useRef<number[]>([]);
+  const memoryInputRef=useRef<string[]>([]);
+  const spatialInputRef=useRef<number[]>([]);
   const stimulusAt = useRef(0);
   const specialReport = useSpecialTrainingReport('cognitive');
   const answerLockedRef = useRef(false);
@@ -192,6 +194,7 @@ export default function CognitiveLab() {
   };
 
   const start = () => {
+    if (phaseRef.current==='play'||phaseRef.current==='memorize') return;
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     if (answerUnlockTimerRef.current) clearTimeout(answerUnlockTimerRef.current);
     answerLockedRef.current = false;
@@ -199,7 +202,7 @@ export default function CognitiveLab() {
     specialReport.begin();
     clockDeadline.current = Date.now() + config.seconds*1000;
     attemptCounts.current = {score:0,attempts:0};
-    responseTimes.current = []; stimulusAt.current = Date.now();
+    responseTimes.current = []; memoryInputRef.current=[]; spatialInputRef.current=[]; stimulusAt.current = Date.now();
     phaseRef.current = game === 'memory' || game === 'spatial' ? 'memorize' : 'play';
     setScore(0); setAttempts(0); setMemoryInput([]); setRemaining(config.seconds); setStartedAt(new Date());
     if (game === 'memory') {
@@ -218,13 +221,15 @@ export default function CognitiveLab() {
 
   const chooseMemory = (symbol: string) => {
     if (finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current) return;
-    const next = [...memoryInput, symbol];
+    const next = [...memoryInputRef.current, symbol];
+    memoryInputRef.current=next;
     setMemoryInput(next);
     if (next.length < memorySequence.length) return;
     const correct = next.every((item, index) => item === memorySequence[index]);
     phaseRef.current = 'memorize';
     recordTrial(correct);
     const nextLength = Math.min(8, 4 + Math.floor((attempts + 1) / 2));
+    memoryInputRef.current=[];
     setMemoryInput([]); setMemorySequence(makeMemorySequence(nextLength)); setPhase('memorize');
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 1600);
@@ -239,12 +244,14 @@ export default function CognitiveLab() {
     acceptSingleAnswer(answer === switchRound.correct, () => setSwitchRound(makeSwitchRound()));
   };
   const chooseSpatial = (index: number) => {
-    if (finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current || spatialInput.includes(index)) return;
-    const next = [...spatialInput, index];
+    if (finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current || spatialInputRef.current.includes(index)) return;
+    const next = [...spatialInputRef.current, index];
+    spatialInputRef.current=next;
     setSpatialInput(next);
     if (next.length < spatialSequence.length) return;
     phaseRef.current = 'memorize';
     recordTrial(next.every(item => spatialSequence.includes(item)));
+    spatialInputRef.current=[];
     setSpatialSequence(makeSpatialRound()); setSpatialInput([]); setPhase('memorize');
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 1500);
