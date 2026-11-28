@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Redirect, Tabs } from 'expo-router';
-import { Platform, StyleSheet, View, Text, Animated } from 'react-native';
+import { Platform, StyleSheet, View, Text, Animated, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
@@ -8,11 +9,10 @@ import { FontFamily } from '../../constants/theme';
 import { Colors } from '../../constants/colors';
 import { useAdminStore } from '../../store/adminStore';
 import { useUserStore } from '../../store/userStore';
-import { AdBanner } from '../../components/AdBanner';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 interface TabIconProps {
-  icon: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
   focused: boolean;
 }
@@ -31,7 +31,7 @@ function TabIcon({ icon, label, focused }: TabIconProps) {
 
     Animated.parallel([
       Animated.spring(scale, {
-        toValue: focused ? 1.12 : 1,
+        toValue: focused ? 1.04 : 1,
         friction: 6,
         tension: 120,
         useNativeDriver: Platform.OS !== 'web',
@@ -56,7 +56,7 @@ function TabIcon({ icon, label, focused }: TabIconProps) {
         <View style={styles.activeGlow} />
       )}
       {focused && <View style={styles.activeDot} />}
-      <Text style={[styles.tabIcon, focused && styles.tabIconFocused]}>{icon}</Text>
+      <Ionicons name={icon} size={22} color={focused ? "#C1BDFF" : "#A5B2CC"} />
       <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>{label}</Text>
     </Animated.View>
   );
@@ -116,10 +116,10 @@ function AnnouncementBanner() {
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  const isPremium = useUserStore(s => s.isPremium);
+  const { width } = useWindowDimensions();
+  const horizontalInset = Platform.OS === 'web' ? Math.max(0, (width - 760) / 2) : 0;
   const isUserLoaded = useUserStore(s => s.isLoaded);
   const isAuthenticated = useUserStore(s => s.isAuthenticated);
-  const isAdmin = useAdminStore(s => s.isAdmin);
   const TAB_HEIGHT = 64;
   const BAR_HEIGHT = TAB_HEIGHT + Math.max(insets.bottom, 12);
 
@@ -144,6 +144,8 @@ export default function TabLayout() {
         ),
         tabBarStyle: {
           position: 'absolute',
+          left: horizontalInset,
+          right: horizontalInset,
           borderTopWidth: 0,
           height: BAR_HEIGHT,
           paddingBottom: Math.max(insets.bottom, 12),
@@ -162,7 +164,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="🏠" label="בית" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="home-outline" label="בית" focused={focused} />,
           tabBarAccessibilityLabel: 'בית',
         }}
         listeners={{ tabPress: () => Haptics.selectionAsync() }}
@@ -170,7 +172,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="targets"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="🎯" label="מסלול" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="map-outline" label="מסלול" focused={focused} />,
           tabBarAccessibilityLabel: 'מסלול',
         }}
         listeners={{ tabPress: () => Haptics.selectionAsync() }}
@@ -178,7 +180,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="practice"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="✏️" label="תרגול" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="create-outline" label="תרגול" focused={focused} />,
           tabBarAccessibilityLabel: 'תרגול',
         }}
         listeners={{ tabPress: () => Haptics.selectionAsync() }}
@@ -186,7 +188,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="progress"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="📊" label="התקדמות" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="stats-chart-outline" label="התקדמות" focused={focused} />,
           tabBarAccessibilityLabel: 'התקדמות',
         }}
         listeners={{ tabPress: () => Haptics.selectionAsync() }}
@@ -194,23 +196,12 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="👤" label="פרופיל" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="person-circle-outline" label="פרופיל" focused={focused} />,
           tabBarAccessibilityLabel: 'פרופיל',
         }}
         listeners={{ tabPress: () => Haptics.selectionAsync() }}
       />
     </Tabs>
-      {!isPremium && !isAdmin && (
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.globalAdSlot,
-            { bottom: BAR_HEIGHT },
-          ]}
-        >
-          <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="tabs" />
-        </View>
-      )}
     </View>
   );
 }
@@ -229,11 +220,11 @@ const styles = StyleSheet.create({
   tabItem: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 3,
     paddingVertical: 5,
     borderRadius: 16,
     gap: 2,
-    minWidth: 48,
+    minWidth: 44,
     minHeight: 48,
     position: 'relative',
     borderWidth: 1,
@@ -272,13 +263,13 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: FontFamily.medium,
-    fontSize: 10,
+    fontSize: 11,
     color: 'rgba(240,244,255,0.76)',
     letterSpacing: 0.2,
   },
   tabLabelFocused: {
     fontFamily: FontFamily.semiBold,
-    fontSize: 10,
+    fontSize: 11,
     color: '#9E99FA',
     letterSpacing: 0.3,
   },
