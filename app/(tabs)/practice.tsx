@@ -135,17 +135,21 @@ export default function PracticeTab() {
       setUsage(emptyFreePracticeUsage());
       return;
     }
+    let active=true;
+    setUsage(emptyFreePracticeUsage());
     loadFreePracticeUsage(userId, isGuest)
-      .then(setUsage)
-      .catch(() => setUsage(emptyFreePracticeUsage()));
+      .then(value=>{if(active&&useUserStore.getState().userId===userId)setUsage(value);})
+      .catch(()=>undefined);
+    return()=>{active=false;};
   }, [userId, isGuest]);
 
   useEffect(() => {
     if (!userId || isGuest) return;
 
+    let active=true;
     const refreshUsage = () => {
       loadFreePracticeUsage(userId, false)
-        .then(setUsage)
+        .then(value=>{if(active&&useUserStore.getState().userId===userId)setUsage(value);})
         .catch(() => null);
     };
 
@@ -164,6 +168,7 @@ export default function PracticeTab() {
       .subscribe();
 
     return () => {
+      active=false;
       supabase.removeChannel(channel);
     };
   }, [userId, isGuest]);
