@@ -11,7 +11,9 @@ import { usePracticeStore } from '../store/practiceStore';
 import { useUserStore } from '../store/userStore';
 import { useAdminStore } from '../store/adminStore';
 import { useSettingsStore } from '../store/settingsStore';
-import { fetchQuestionById, fetchQuestions } from '../lib/db';
+import { fetchQuestionById, fetchQuestions, loadUserSessionHistory } from '../lib/db';
+import { buildTrainingPlan, difficultyPool, estimateAbility, prioritizeQuestions, summarizeBehavior, secondsLeft, elapsedMs } from '../utils/trainingEngine';
+import type { HistoryEntry } from '../utils/trainingEngine';
 import { shuffleOptionsSafely } from '../utils/optionOrder';
 import { shuffleArray } from '../utils/shuffle';
 import { useNotesStore } from '../store/notesStore';
@@ -86,7 +88,7 @@ export default function PracticeSession() {
   const {
     session, startSession, submitAnswer, skipQuestion,
     completeUnansweredAsSkipped, nextQuestion, endSession, discardSession, getCurrentQuestion, getAdaptiveNext,
-    hasHydratedSession, hydrateSession,
+    hasHydratedSession, hydrateSession, recordSelection, updateSimulation,
   } = usePracticeStore();
 
   const {
@@ -123,6 +125,8 @@ export default function PracticeSession() {
   const [simulationRemaining, setSimulationRemaining] = useState(0);
   const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState(0);
   const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [showLive, setShowLive] = useState(true);
   const [isFinishing, setIsFinishing] = useState(false);
 
   // Favorite & note features — persisted per question id on the device
@@ -165,7 +169,7 @@ export default function PracticeSession() {
   const sessionSourceKey = [
     targetId ?? '', topicId ?? '', effectiveMode, templateId ?? '', questionId ?? '',
     challengeQuestionId ?? '', challengeId ?? '', difficulty ?? '', questionLimit ?? '',
-    isAdminPreview ? 'admin' : 'user',
+    isAdminPreview ? 'admin' : 'user', userId,
   ].join('|');
 
   const explanationAnim = useRef(new Animated.Value(0)).current;
@@ -185,7 +189,7 @@ export default function PracticeSession() {
 
   const claimQuestionAction = useCallback((): Question | null => {
     const current = getCurrentQuestion();
-    if (!current || questionActionRef.current === current.id) return null;
+    if (!current || !ownSessionIdRef.current || usePracticeStore.getState().session?.id !== ownSessionIdRef.current || questionActionRef.current === current.id) return null;
     questionActionRef.current = current.id;
     return current;
   }, [getCurrentQuestion]);
@@ -202,12 +206,17 @@ export default function PracticeSession() {
 
   // Fresh selection/reveal state for every new session.
   useEffect(() => {
-    setSelectedId(null);
-    setRevealed(false);
-    setLastAnswerCorrect(false);
-    setShowExplanation(false);
-    explanationAnim.setValue(0);
-  }, [session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    const active = usePracticeStore.getState().session;
+    const current = active?.questions[active.currentIndex];
+    const answer = active?.answers.find(a => a.questionId === current?.id);
+    const selection = active?.selection?.questionId === current?.id ? active?.selection : undefined;
+    const restoreReveal = !!answer && !isSimulation && !answer.isSkipped;
+    setSelectedId(answer?.selectedAnswerId || selection?.optionId || null);
+    setRevealed(restoreReveal);
+    setLastAnswerCorrect(restoreReveal && !!answer?.isCorrect);
+    setShowExplanation(restoreReveal && showExplanationAuto);
+    explanationAnim.setValue(restoreReveal && showExplanationAuto ? 1 : 0);
+  }, [session?.id, currentQuestionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Whether to show the timer (speed mode OR user enabled showTimerInPractice OR admin forced showTimerAlways)
   const showTimer = isSimulation || isSpeedMode || showTimerInPractice || practiceSettings.showTimerAlways;
@@ -330,6 +339,7 @@ export default function PracticeSession() {
     simulationDeadlineRef.current = null;
     const firstSection = generated.sections[0];
     beginSession({
+      simulation: { deadlineMs: Date.now() + totalSimulationSeconds * 1000, sectionIndex: 0, passingScore: Number(template.passingScore ?? examSettings.defaultPassingScore), sections: generated.sections.map(section => ({ ruleId: section.ruleId, ruleName: section.ruleName, topicId: section.topicId, count: section.questions.length, timeLimitSeconds: section.timeLimitSeconds, useAdaptive: section.useAdaptive })) },
       targetId: targetId ?? template.targetId ?? '',
       topicId: firstSection?.topicId ?? topicId ?? '',
       mode: 'simulation',
@@ -388,10 +398,47 @@ export default function PracticeSession() {
     if (
       resumableSession?.sourceKey === sessionSourceKey
       && resumableSession.questions.length > 0
-      && resumableSession.answers.length < resumableSession.questions.length
+      && resumableSession.answers.length <= resumableSession.questions.length
+      && resumableSession.questions.every(q => canAccessQuestion(q, hasPremiumAccess))
+      && (resumableSession.adaptiveCandidates ?? []).every(q => canAccessQuestion(q, hasPremiumAccess))
+      && (!topic || canAccessTopic(topic, hasPremiumAccess, premiumConfig))
+      && canAccessMode(effectiveMode, hasPremiumAccess, premiumConfig, practiceSettings.premiumOnlyModes)
+      && (!isSimulation || !!resumableSession.simulation)
     ) {
+      if (isSimulation && resumableSession.simulation) {
+        const snapshot = resumableSession.simulation;
+        let offset = 0;
+        const sections = snapshot.sections.map(section => {
+          const questions = resumableSession.questions.slice(offset, offset + section.count);
+          offset += section.count;
+          return { ...section, questions };
+        });
+        setExamSections(sections);
+        setCurrentSectionIdx(snapshot.sectionIndex);
+        const remaining = secondsLeft(snapshot.deadlineMs, Date.now());
+        simulationRemainingRef.current = remaining;
+        setSimulationRemaining(remaining);
+        if (snapshot.pausedUntilMs && snapshot.pausedUntilMs > Date.now()) {
+          const restUntil = snapshot.pausedUntilMs;
+          setShowRestScreen(true);
+          setRestCountdown(secondsLeft(restUntil, Date.now()));
+          restTimerRef.current = setInterval(() => {
+            const left = secondsLeft(restUntil, Date.now());
+            setRestCountdown(left);
+            if (!left) {
+              if (restTimerRef.current) clearInterval(restTimerRef.current);
+              setCurrentSectionIdx(snapshot.sectionIndex);
+              setShowRestScreen(false);
+            }
+          }, 250);
+        }
+      }
       ownSessionIdRef.current = resumableSession.id;
       setOwnSessionId(resumableSession.id);
+      if (resumableSession.answers.length >= resumableSession.questions.length || (isSimulation && resumableSession.answers.some(a => a.questionId === resumableSession.questions[resumableSession.currentIndex]?.id))) {
+        if (resumableSession.answers.length >= resumableSession.questions.length) setTimeout(() => finishSessionRef.current(), 0);
+        else nextQuestion();
+      }
       setLoadError(false);
       return cleanup;
     }
@@ -559,13 +606,9 @@ export default function PracticeSession() {
         exitToPractice();
         return;
       }
-      if (difficulty === 'easy') filtered = filtered.filter(q => q.difficulty <= 4);
-      else if (difficulty === 'medium') filtered = filtered.filter(q => q.difficulty >= 3 && q.difficulty <= 7);
-      else if (difficulty === 'hard') filtered = filtered.filter(q => q.difficulty >= 6);
-      filtered = filtered.filter(q => canAccessQuestion(q, hasPremiumAccess));
-      if (filtered.length === 0) filtered = questions.filter(q => canAccessQuestion(q, hasPremiumAccess)); // fallback to all allowed
+      filtered = difficultyPool(filtered.filter(q => q.generalPracticeEligible !== false), difficulty);
       if (filtered.length === 0) {
-        Alert.alert('פרימיום בלבד', 'אין שאלות זמינות להרשאה הנוכחית.');
+        Alert.alert('אין שאלות בסינון הזה', 'בחר רמת קושי אחרת או את כל הרמות. לא שינינו את רמת הקושי שבחרת.');
         exitToPractice();
         return;
       }
@@ -602,12 +645,31 @@ export default function PracticeSession() {
           options: shuffleOptionsSafely(q.options, shuffleArray),
         }));
       }
+      let history: HistoryEntry[] = [];
+      if (userId && !isAdminPreview) {
+        const records = await Promise.race([loadUserSessionHistory(userId, 40).catch(() => []), new Promise<Awaited<ReturnType<typeof loadUserSessionHistory>>>(resolve => setTimeout(() => resolve([]), 1800))]);
+        history = records.slice().reverse().flatMap(record => record.answers.map(answer => ({ questionId: answer.questionId, isCorrect: answer.isCorrect, isSkipped: answer.isSkipped, date: record.completedAt })));
+      }
+      if (cancelled) return;
+      const prior = estimateAbility(topicPerformance[topicId ?? '']?.history ?? []).value;
+      const ordered = prioritizeQuestions(shuffleArray(questionPool), history, effectiveMode === 'review', Date.now());
+      const plan = buildTrainingPlan(ordered, effectiveLimit, effectiveMode === 'adaptive', prior);
+      if (!plan.questions.length) {
+        Alert.alert('אין שאלות זמינות', 'לא נמצאו שאלות מאושרות שמתאימות לבחירה. נסה נושא או רמה אחרים.');
+        exitToPractice();
+        return;
+      }
+      if (plan.questions.length < effectiveLimit) {
+        Alert.alert('אימון קצר יותר', `נמצאו ${plan.questions.length} שאלות ייחודיות ברמה שבחרת, מתוך ${effectiveLimit}. האימון כולל רק שאלות מתאימות.`);
+      }
       if (!(await claimQuotaIfNeeded()) || cancelled) return;
       beginSession({
         targetId: targetId ?? '',
         topicId: topicId ?? '',
         mode: effectiveMode,
-        questions: shuffleArray(questionPool).slice(0, effectiveLimit),
+        questions: plan.questions,
+        adaptiveCandidates: plan.candidates,
+        abilityPrior: prior,
         initialLevel: userLevel,
       });
     }).catch((error: unknown) => {
@@ -621,7 +683,7 @@ export default function PracticeSession() {
       setLoadError(true);
     });
     return cleanup;
-  }, [rootNavigationReady, hasHydratedSession, sessionSourceKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rootNavigationReady, hasHydratedSession, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Active simulations are intentionally immutable snapshots.
   // Supabase/template edits apply to the next simulation only, preventing
@@ -637,9 +699,8 @@ export default function PracticeSession() {
   const finishSessionRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (!isSimulation || !session || session.id !== ownSessionIdRef.current || showRestScreen) return;
-    if (simulationRemainingRef.current <= 0) return;
     if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
-    simulationDeadlineRef.current = Date.now() + simulationRemainingRef.current * 1000;
+    simulationDeadlineRef.current = session.simulation?.deadlineMs ?? (Date.now() + simulationRemainingRef.current * 1000);
 
     const tick = () => {
       const deadline = simulationDeadlineRef.current;
@@ -654,6 +715,7 @@ export default function PracticeSession() {
       }
     };
 
+    tick();
     simulationTimerRef.current = setInterval(tick, 1000);
     const appStateSub = AppState.addEventListener('change', state => {
       if (state === 'active') tick();
@@ -670,30 +732,32 @@ export default function PracticeSession() {
 
   // Speed mode timer (only in speed mode — showTimerInPractice shows timer but doesn't auto-skip)
   useEffect(() => {
-    if (!isSpeedMode || !session || revealed) return;
-    const seconds = practiceSettings.speedModeSecondsPerQuestion;
-    const deadline = Date.now() + seconds * 1000;
-    setTimer(seconds);
-    timerRef.current = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    if (!isSpeedMode || !session || session.id !== ownSessionIdRef.current || revealed || session.answers.some(a => a.questionId === session.questions[session.currentIndex]?.id)) return;
+    const seconds = Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60);
+    const deadline = session.questionStartedAt.getTime() + seconds * 1000;
+    const tick = () => {
+      const remaining = secondsLeft(deadline, Date.now());
       setTimer(remaining);
-      if (remaining <= 0) {
+      if (!remaining) {
         if (timerRef.current) clearInterval(timerRef.current);
         handleTimeUp();
       }
-    }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [session?.id, session?.currentIndex, revealed, handleTimeUp]); // eslint-disable-line react-hooks/exhaustive-deps
+    };
+    timerRef.current = setInterval(tick, 1000);
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') tick(); });
+    tick();
+    return () => { if (timerRef.current) clearInterval(timerRef.current); sub.remove(); };
+  }, [session?.id, ownSessionId, currentQuestionId, revealed, handleTimeUp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Non-speed timer display (counts up to SPEED_LIMIT for display only).
   // Skipped when the timer is hidden or in simulations so the screen doesn't re-render every second.
   const [practiceTimer, setPracticeTimer] = useState(0);
   useEffect(() => {
     if (!session || isSpeedMode || isSimulation || !showTimer || revealed) return;
-    setPracticeTimer(0);
-    const id = setInterval(() => {
-      setPracticeTimer(prev => prev + 1);
-    }, 1000);
+    const started = session.questionStartedAt.getTime();
+    const tick = () => setPracticeTimer(Math.floor(elapsedMs(started, Date.now()) / 1000));
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [session?.id, session?.currentIndex, revealed, isSpeedMode, isSimulation, showTimer]);
 
@@ -716,12 +780,15 @@ export default function PracticeSession() {
 
   const handleSelect = (optId: string) => {
     if (revealed) return;
+    recordSelection(optId);
     Haptics.selectionAsync();
     setSelectedId(optId);
   };
 
   const handleConfirm = () => {
     if (!selectedId || revealed || !session) return;
+    if (isSimulation && simulationDeadlineRef.current !== null && Date.now() >= simulationDeadlineRef.current) { finishSessionRef.current(); return; }
+    if (isSpeedMode && secondsLeft(session.questionStartedAt.getTime() + Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60)*1000, Date.now()) === 0) { handleTimeUp(); return; }
     const question = claimQuestionAction();
     if (!question) return;
     if (!isSimulation && timerRef.current) clearInterval(timerRef.current);
@@ -797,7 +864,7 @@ export default function PracticeSession() {
         finishSession();
         return;
       }
-      getAdaptiveNext();
+      if (!getAdaptiveNext()) finishSession();
       return;
     }
 
@@ -805,6 +872,8 @@ export default function PracticeSession() {
   };
 
   const handleNext = () => {
+    const active = usePracticeStore.getState().session;
+    if (!active || !active.answers.some(a => a.questionId === active.questions[active.currentIndex]?.id)) return;
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     resetQuestionState();
     if (effectiveMode === 'adaptive') {
@@ -813,7 +882,7 @@ export default function PracticeSession() {
         finishSession();
         return;
       }
-      getAdaptiveNext();
+      if (!getAdaptiveNext()) finishSession();
     } else {
       advanceOrEnd();
     }
@@ -835,6 +904,8 @@ export default function PracticeSession() {
       setShowRestScreen(true);
       setRestCountdown(restTime);
       const restDeadline = Date.now() + restTime * 1000;
+      const snapshot = usePracticeStore.getState().session?.simulation;
+      if (snapshot) updateSimulation({ ...snapshot, sectionIndex: nextSectionIdx, pausedUntilMs: restDeadline, deadlineMs: restDeadline + Math.max(0, simulationRemainingRef.current)*1000 });
       if (restTimerRef.current) clearInterval(restTimerRef.current);
       restTimerRef.current = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((restDeadline - Date.now()) / 1000));
@@ -847,6 +918,8 @@ export default function PracticeSession() {
       }, 1000);
       return;
     }
+    const snapshot = usePracticeStore.getState().session?.simulation;
+    if (snapshot) updateSimulation({ ...snapshot, sectionIndex: nextSectionIdx, pausedUntilMs: undefined });
     setCurrentSectionIdx(nextSectionIdx);
   };
 
@@ -885,7 +958,7 @@ export default function PracticeSession() {
     const finished = endSession();
     if (!finished) { finishingRef.current = false; setIsFinishing(false); return; }
     const template = isSimulation ? templates.find(t => t.id === templateId) : undefined;
-    const simulationPassingScore = Number(template?.passingScore ?? examSettings.defaultPassingScore);
+    const simulationPassingScore = Number(finished.simulation?.passingScore ?? template?.passingScore ?? examSettings.defaultPassingScore);
     const genericScores = calcAllScores(finished.answers);
     const correct = finished.answers.filter(a => a.isCorrect).length;
     const simulationScores = isSimulation
@@ -937,6 +1010,9 @@ export default function PracticeSession() {
         isSkipped: a.isSkipped ?? false,
         timeSpent: a.timeSpent,
         difficulty: a.questionDifficulty ?? 5,
+        timeSpentMs: a.timeSpentMs,
+        firstSelectionMs: a.firstSelectionMs,
+        answerChanges: a.answerChanges,
       })),
     };
     let sessionPersisted = isAdminPreview;
@@ -1123,8 +1199,10 @@ export default function PracticeSession() {
           <Pressable
             onPress={() => {
               if (restTimerRef.current) clearInterval(restTimerRef.current);
+              const snapshot = usePracticeStore.getState().session?.simulation;
+              if (snapshot) updateSimulation({ ...snapshot, pausedUntilMs: undefined, deadlineMs: Date.now() + Math.max(0, snapshot.deadlineMs - (snapshot.pausedUntilMs ?? Date.now())) });
               setShowRestScreen(false);
-              setCurrentSectionIdx(prev => prev + 1);
+              setCurrentSectionIdx(snapshot?.sectionIndex ?? currentSectionIdx + 1);
             }}
             style={styles.restSkipBtn}
           >
@@ -1153,6 +1231,7 @@ export default function PracticeSession() {
           ) : loadError ? (
             <>
               <Text style={styles.loadingText}>לא ניתן לטעון שאלות. בדוק חיבור לאינטרנט.</Text>
+              <Pressable onPress={() => setLoadAttempt(value => value + 1)} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>נסה שוב</Text></Pressable>
               <Pressable onPress={exitToPractice} style={styles.loadErrorBtn}>
                 <Text style={styles.loadErrorBtnText}>חזרה</Text>
               </Pressable>
@@ -1181,6 +1260,8 @@ export default function PracticeSession() {
     : session.currentIndex + 1 >= session.questions.length;
   const progress = displayPosition / session.questions.length;
   const correct = session.answers.filter(a => a.isCorrect).length;
+  const live = summarizeBehavior(session.answers);
+  const ability = estimateAbility(session.answers.map(a => ({ isCorrect: a.isCorrect, difficulty: a.questionDifficulty, isSkipped: a.isSkipped })), session.abilityPrior ?? 5);
 
   // Timer display values
   const displayTimer = isSimulation ? simulationRemaining : isSpeedMode ? timer : practiceTimer;
@@ -1236,6 +1317,16 @@ export default function PracticeSession() {
         />
       </View>
 
+      {!isSimulation && (
+        <View style={{ paddingHorizontal: 14, paddingVertical: 4, gap: 5 }}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showLive }} onPress={() => setShowLive(v => !v)} style={{ minHeight: 32, justifyContent: 'center' }}>
+            <Text style={{ color: Colors.primaryLight, fontFamily: FontFamily.bold, textAlign: 'right', fontSize: 13 }}>{showLive ? 'הסתר מדדים בזמן אמת' : 'הצג מדדים בזמן אמת'} · קושי {question.difficulty}/10</Text>
+          </Pressable>
+          {showLive && <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[[ 'דיוק', live.accuracy === null ? '—' : `${live.accuracy}%` ], ['רצף נכון', String(live.streak)], ['זמן חציוני', live.medianMs === null ? '—' : `${Math.round(live.medianMs/1000)} שנ׳`], ...(isAdaptive ? [['מדד אימון', ability.attempts ? `${ability.value}/10` : '—']] : [])].map(([label,value]) => <View key={label} style={{ flex: 1, minWidth: 0, paddingVertical: 7, paddingHorizontal: 3, borderRadius: 10, backgroundColor: '#182238' }}><Text style={{ color: Colors.text, fontFamily: FontFamily.bold, textAlign: 'center', fontSize: 14 }}>{value}</Text><Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'center', fontSize: 10 }}>{label}</Text></View>)}
+          </View>}
+        </View>
+      )}
       {/* Question */}
       <ScrollView
         style={styles.scroll}
