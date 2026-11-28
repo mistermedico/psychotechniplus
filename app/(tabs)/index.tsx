@@ -47,7 +47,7 @@ export default function Dashboard() {
     selectedTargetId, getTopicLevel, getTopicAccuracy, topicPerformance, isPremium, userId,
   } = useUserStore();
 
-  const { dailyChallenges, targets, topics, appConfig, premiumConfig, practiceSettings, isAdmin } = useAdminStore();
+  const { dailyChallenges, targets, topics, appConfig, premiumConfig, practiceSettings, isAdmin, freePracticeLimit } = useAdminStore();
 
   const selectedTarget =
     targets.find(t => t.id === 'target_psychometric' && t.isActive !== false && !t.comingSoon);
@@ -60,6 +60,7 @@ export default function Dashboard() {
   const practicedTopics = availableTopics.filter(t => (topicPerformance[t.id]?.history.length ?? 0) > 0);
   const weakest = [...practicedTopics].sort((a, b) => getTopicAccuracy(a.id) - getTopicAccuracy(b.id))[0];
   const mainTopic = weakest ?? availableTopics[0] ?? null;
+  const recommendedCount = isPremium ? 10 : Math.max(1, Math.min(10, freePracticeLimit || 10, premiumConfig.freeUserDailyQuestionLimit || 10));
   const recommendedMode = canAccessMode('adaptive', isPremium, premiumConfig, practiceSettings.premiumOnlyModes) ? 'adaptive' : 'practice';
   const showDailyChallenge =
     appConfig.featureFlags.dailyChallenge !== false &&
@@ -162,7 +163,7 @@ export default function Dashboard() {
           {/* ── Practice CTA ── */}
           <Animated.View style={[styles.ctaWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
             <Pressable
-              onPress={() => mainTopic && go(mainTopic.id, { mode: recommendedMode, questionLimit: '10' })}
+              onPress={() => mainTopic && go(mainTopic.id, { mode: recommendedMode, questionLimit: String(recommendedCount) })}
               disabled={!mainTopic}
               accessibilityRole="button"
               accessibilityLabel={mainTopic ? `האימון המומלץ · ${mainTopic.name}` : 'אין כרגע נושאים זמינים לתרגול'}
@@ -182,7 +183,7 @@ export default function Dashboard() {
                 <View style={styles.ctaRight}>
                   <Text style={styles.ctaTitle}>{mainTopic ? (totalAnswered > 0 ? 'האימון המומלץ עבורך' : 'האימון הראשון שלך') : 'אין נושאים זמינים כרגע'}</Text>
                   <Text style={styles.ctaSub}>
-                    {mainTopic ? `${mainTopic.name} · ${recommendedMode === 'adaptive' ? 'תרגול מותאם לרמה' : 'תרגול ממוקד'} · 10 שאלות` : 'נסה לרענן או לחזור מאוחר יותר'}
+                    {mainTopic ? `${mainTopic.name} · ${recommendedMode === 'adaptive' ? 'תרגול מותאם לרמה' : 'תרגול ממוקד'} · ${recommendedCount} שאלות` : 'נסה לרענן או לחזור מאוחר יותר'}
                   </Text>
                 </View>
                 <View style={styles.ctaArrow}>
