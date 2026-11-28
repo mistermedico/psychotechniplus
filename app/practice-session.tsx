@@ -724,45 +724,40 @@ export default function PracticeSession() {
   // paused JS thread cannot extend the exam. Paused during rest breaks: the remaining time is
   // saved on cleanup and a new deadline is set when the next section starts.
   const finishSessionRef = useRef<() => void>(() => {});
-  useEffect(() => {
-    if (!isSimulation || !session || session.id !== ownSessionIdRef.current || showRestScreen) return;
-    if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
-    simulationDeadlineRef.current = session.simulation?.deadlineMs ?? (Date.now() + simulationRemainingRef.current * 1000);
-
-    const tick = () => {
-      const deadline = simulationDeadlineRef.current;
-      if (deadline === null) return;
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      simulationRemainingRef.current = remaining;
-      setSimulationRemaining(remaining);
-      if (remaining <= 0) {
-        if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
-        simulationDeadlineRef.current = null;
-        finishSessionRef.current();
+  useEffect(()=>{
+    if(!isSimulation||!session||session.id!==ownSessionIdRef.current||session.finalizedAt)return;
+    const id=session.id;
+    const tick=()=>{
+      const active=usePracticeStore.getState().session;
+      if(!active||active.id!==id||active.finalizedAt||ownerOfSource(active.sourceKey)!==useUserStore.getState().userId||finishingRef.current)return;
+      const clock=active.simulation;if(!clock)return;
+      const now=Date.now();
+      if(clock.pausedUntilMs!==undefined){
+        const left=secondsLeft(clock.pausedUntilMs,now);
+        if(left>0){setRestCountdown(left);setCurrentSectionIdx(Math.max(0,clock.sectionIndex-1));setShowRestScreen(true);return;}
+        const ended=endExamBreak(clock,now);updateSimulation(ended.clock,ended.questionStartedAtMs);
       }
+      const live=usePracticeStore.getState().session?.simulation??clock;
+      setShowRestScreen(false);setCurrentSectionIdx(live.sectionIndex);
+      simulationDeadlineRef.current=live.deadlineMs;
+      const remaining=secondsLeft(live.deadlineMs,now);
+      simulationRemainingRef.current=remaining;setSimulationRemaining(remaining);
+      if(!remaining)finishSessionRef.current();
     };
-
-    simulationTimerRef.current = setInterval(tick, 1000);
-    tick();
-    const appStateSub = AppState.addEventListener('change', state => {
-      if (state === 'active') tick();
-    });
-    return () => {
-      if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
-      appStateSub.remove();
-      if (simulationDeadlineRef.current !== null) {
-        simulationRemainingRef.current = Math.max(0, Math.ceil((simulationDeadlineRef.current - Date.now()) / 1000));
-        simulationDeadlineRef.current = null;
-      }
-    };
-  }, [isSimulation, session?.id, ownSessionId, showRestScreen]); // eslint-disable-line react-hooks/exhaustive-deps
+    const interval=setInterval(tick,250);
+    simulationTimerRef.current=interval;tick();
+    const sub=AppState.addEventListener('change',state=>{if(state==='active')tick();});
+    return()=>{clearInterval(interval);sub.remove();};
+  },[isSimulation,session?.id,ownSessionId]);
 
   // Speed mode timer (only in speed mode — showTimerInPractice shows timer but doesn't auto-skip)
   useEffect(() => {
-    if (!isSpeedMode || !session || session.id !== ownSessionIdRef.current || revealed || session.answers.some(a => a.questionId === session.questions[session.currentIndex]?.id)) return;
+    if (!isSpeedMode || !session || session.finalizedAt || session.id !== ownSessionIdRef.current || revealed || session.answers.some(a => a.questionId === session.questions[session.currentIndex]?.id)) return;
     const seconds = session.speedSecondsPerQuestion ?? Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60);
     const deadline = session.questionStartedAt.getTime() + seconds * 1000;
     const tick = () => {
+      const current=usePracticeStore.getState().session;
+      if(!current||current.id!==session.id||current.finalizedAt||current.questions[current.currentIndex]?.id!==currentQuestionId||ownerOfSource(current.sourceKey)!==useUserStore.getState().userId)return;
       const remaining = secondsLeft(deadline, Date.now());
       setTimer(remaining);
       if (!remaining) {
@@ -780,7 +775,7 @@ export default function PracticeSession() {
   // Skipped when the timer is hidden or in simulations so the screen doesn't re-render every second.
   const [practiceTimer, setPracticeTimer] = useState(0);
   useEffect(() => {
-    if (!session || isSpeedMode || isSimulation || !showTimer || revealed) return;
+    if (!session || session.finalizedAt || isSpeedMode || isSimulation || !showTimer || revealed) return;
     const started = session.questionStartedAt.getTime();
     const tick = () => setPracticeTimer(Math.floor(elapsedMs(started, Date.now()) / 1000));
     tick();
@@ -790,7 +785,7 @@ export default function PracticeSession() {
 
   // Auto-advance after answer is revealed — also drives the live countdown banner
   useEffect(() => {
-    if (!revealed || autoAdvanceDelay === 0) return;
+    if (!revealed || autoAdvanceDelay === 0 || session?.finalizedAt) return;
     setAutoAdvanceCountdown(autoAdvanceDelay);
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     autoAdvanceRef.current = setTimeout(() => {
@@ -806,7 +801,8 @@ export default function PracticeSession() {
   }, [revealed, autoAdvanceDelay, currentQuestionId]);
 
   const handleSelect = (optId: string) => {
-    if (revealed || finishingRef.current || getCurrentQuestion()?.id!==currentQuestionId) return;
+    const active=usePracticeStore.getState().session;
+    if(!active||active.finalizedAt||active.id!==ownSessionIdRef.current||ownerOfSource(active.sourceKey)!==useUserStore.getState().userId||revealed||finishingRef.current||getCurrentQuestion()?.id!==currentQuestionId||active.answers.some(a=>a.questionId===currentQuestionId))return;
     recordSelection(optId);
     Haptics.selectionAsync();
     setSelectedId(optId);
@@ -816,7 +812,9 @@ export default function PracticeSession() {
     if (!selectedId || revealed || !session || finishingRef.current || getCurrentQuestion()?.id!==currentQuestionId) return;
     const activeSelection=usePracticeStore.getState().session?.selection;
     if(activeSelection?.questionId!==currentQuestionId||activeSelection.optionId!==selectedId)return;
-    if (isSimulation && Date.now() >= (session.simulation?.deadlineMs ?? simulationDeadlineRef.current ?? Infinity)) { finishSessionRef.current(); return; }
+    const clock=usePracticeStore.getState().session?.simulation;
+    if(isSimulation&&clock?.pausedUntilMs!==undefined)return;
+    if (isSimulation && examExpired(clock,Date.now())) { finishSessionRef.current(); return; }
     if (isSpeedMode && secondsLeft(session.questionStartedAt.getTime() + (session.speedSecondsPerQuestion ?? Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60))*1000, Date.now()) === 0) { handleTimeUp(currentQuestionId); return; }
     const question = claimQuestionAction();
     if (!question) return;
@@ -881,6 +879,9 @@ export default function PracticeSession() {
 
   const handleSkip = () => {
     if (finishingRef.current || getCurrentQuestion()?.id!==currentQuestionId || (isSimulation && !examSettings.allowSkipInExam)) return;
+    const clock=usePracticeStore.getState().session?.simulation;
+    if(isSimulation&&clock?.pausedUntilMs!==undefined)return;
+    if(isSimulation&&examExpired(clock,Date.now())){finishSessionRef.current();return;}
     const skippedQuestion = claimQuestionAction();
     if (!skippedQuestion) return;
     if (!isSimulation && timerRef.current) clearInterval(timerRef.current);
@@ -902,7 +903,7 @@ export default function PracticeSession() {
 
   const handleNext = (expectedId?:string) => {
     const active = usePracticeStore.getState().session;
-    if (!active || (expectedId && active.questions[active.currentIndex]?.id !== expectedId) || !active.answers.some(a => a.questionId === active.questions[active.currentIndex]?.id)) return;
+    if (!active || active.finalizedAt || finishingRef.current || active.id!==ownSessionIdRef.current || ownerOfSource(active.sourceKey)!==useUserStore.getState().userId || (expectedId && active.questions[active.currentIndex]?.id !== expectedId) || !active.answers.some(a => a.questionId === active.questions[active.currentIndex]?.id)) return;
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     resetQuestionState();
     if (effectiveMode === 'adaptive') {
@@ -917,68 +918,29 @@ export default function PracticeSession() {
     }
   };
 
-  const getSectionEndIndex = (sectionIndex: number) => (
-    examSections
-      .slice(0, sectionIndex + 1)
-      .reduce((sum, section) => sum + section.questions.length, 0) - 1
-  );
-
-  const startSectionBreak = (nextSectionIdx: number) => {
-    const template = templates.find(t => t.id === templateId);
-    // Template value wins; otherwise the admin default rest time between sections.
-    const restTime = Math.max(0, Math.round(Number(
-      template?.restTimeBetweenRules ?? examSettings.defaultRestTimeBetweenRules ?? 0,
-    ) || 0));
-    if (restTime > 0) {
-      setShowRestScreen(true);
-      setRestCountdown(restTime);
-      const restDeadline = Date.now() + restTime * 1000;
-      const snapshot = usePracticeStore.getState().session?.simulation;
-      if (snapshot) updateSimulation({ ...snapshot, sectionIndex: nextSectionIdx, pausedUntilMs: restDeadline, deadlineMs: restDeadline + Math.max(0, snapshot.deadlineMs-Date.now()) });
-      if (restTimerRef.current) clearInterval(restTimerRef.current);
-      restTimerRef.current = setInterval(() => {
-        const remaining = Math.max(0, Math.ceil((restDeadline - Date.now()) / 1000));
-        setRestCountdown(remaining);
-        if (remaining <= 0) {
-          if (restTimerRef.current) clearInterval(restTimerRef.current);
-          setShowRestScreen(false);
-          setCurrentSectionIdx(nextSectionIdx);
-        }
-      }, 1000);
-      return;
-    }
-    const snapshot = usePracticeStore.getState().session?.simulation;
-    if (snapshot) updateSimulation({ ...snapshot, sectionIndex: nextSectionIdx, pausedUntilMs: undefined });
-    setCurrentSectionIdx(nextSectionIdx);
-  };
-
   const advanceOrEnd = () => {
-    const activeSession = usePracticeStore.getState().session;
-    const indexBeforeAdvance = activeSession?.currentIndex ?? session?.currentIndex ?? 0;
-    const nextSectionIdx = currentSectionIdx + 1;
-    const shouldPauseBetweenSections =
-      isSimulation &&
-      examSections.length > 1 &&
-      nextSectionIdx < examSections.length &&
-      indexBeforeAdvance >= getSectionEndIndex(currentSectionIdx);
-
-    const hasMore = nextQuestion();
-    if (hasMore && shouldPauseBetweenSections) {
-      startSectionBreak(nextSectionIdx);
-      return;
-    }
-
-    if (!hasMore) {
-      finishSession();
+    const active=usePracticeStore.getState().session;
+    if(!active||active.id!==ownSessionIdRef.current||active.finalizedAt)return;
+    const previous=active.simulation;
+    const now=Date.now();
+    if(previous&&examExpired(previous,now)){finishSessionRef.current();return;}
+    const clock=previous?advanceExamClock(previous,active.currentIndex+1,now,previous.restSeconds??0):undefined;
+    if(!nextQuestion(clock,clock?.pausedUntilMs??now)){finishSessionRef.current();return;}
+    if(clock){
+      if(clock.pausedUntilMs!==undefined){
+        setCurrentSectionIdx(Math.max(0,clock.sectionIndex-1));setRestCountdown(secondsLeft(clock.pausedUntilMs,now));setShowRestScreen(true);
+      }else setCurrentSectionIdx(clock.sectionIndex);
     }
   };
 
   const finishSession = async () => {
     if (finishingRef.current) return;
     const ownId = ownSessionIdRef.current;
-    if (!ownId || usePracticeStore.getState().session?.id !== ownId) return;
+    const current=usePracticeStore.getState().session;
+    if (!ownId || !current || current.id!==ownId || ownerOfSource(current.sourceKey)!==useUserStore.getState().userId) return;
     finishingRef.current = true;
     setIsFinishing(true);
+    setFinishSaveFailed(false);
     if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
     if (timerRef.current) clearInterval(timerRef.current);
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
@@ -1030,7 +992,7 @@ export default function PracticeSession() {
       score: scores.score,
       timeSpentSeconds: finished.answers.reduce((s: number, a: any) => s + a.timeSpent, 0),
       startedAt: finished.startedAt.toISOString(),
-      completedAt: new Date().toISOString(),
+      completedAt: finished.finalizedAt??new Date().toISOString(),
       answers: finished.answers.map((a: any) => ({
         questionId: a.questionId,
         selectedAnswerId: a.selectedAnswerId,
@@ -1044,26 +1006,31 @@ export default function PracticeSession() {
         answerChanges: a.answerChanges,
       })),
     };
-    // Keep the active snapshot until at least the report/save attempt finishes.
-    // A restart during submission resumes the same ID; server upserts are idempotent.
-    await persistCurrentPracticeSession();
-    let sessionPersisted = isAdminPreview;
-    if (userId && !isAdminPreview) {
-      try {
-        sessionPersisted = await Promise.race([addSessionRecord(sessionRec), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 6500))]);
-      } catch (error: unknown) {
-        logger.error('practiceSession:finish', 'שמירת הסשן נכשלה', error instanceof Error ? error.message : String(error));
-        sessionPersisted = false;
+    // Persist the report and canonical retry record BEFORE attempting the network.
+    const report={id:finished.id,userId,kind:'practice' as const,title:template?.name??topic?.name??'תרגול פסיכוטכני',topicId:finished.topicId,startedAt:sessionRec.startedAt,completedAt:sessionRec.completedAt,total:finished.answers.length,correct,skipped:sessionRec.skippedQuestions,score:scores.score,durationMs:Math.max(0,Date.parse(sessionRec.completedAt)-Date.parse(sessionRec.startedAt)),answers:finished.answers,canonicalSaved:false};
+    const snapshotSaved=await persistCurrentPracticeSession();
+    let locallySaved=false;
+    let sessionPersisted=isAdminPreview;
+    if(userId&&!isAdminPreview){
+      locallySaved=await saveTrainingReport(report,sessionRec,true);
+      if(useUserStore.getState().userId===userId){
+        try{sessionPersisted=await Promise.race([addSessionRecord(sessionRec),new Promise<boolean>(resolve=>setTimeout(()=>resolve(false),6500))]);}
+        catch(error){logger.error('practiceSession:finish','שמירת הסשן נכשלה',error instanceof Error?error.message:String(error));}
       }
+      const updated=await saveTrainingReport({...report,canonicalSaved:sessionPersisted},sessionPersisted?undefined:sessionRec);
+      locallySaved=locallySaved||updated;
     }
-
-    let locallySaved = false;
-    if (userId && !isAdminPreview) {
-      locallySaved = await saveTrainingReport({ id: finished.id, userId, kind: 'practice', title: template?.name ?? topic?.name ?? 'תרגול פסיכוטכני', topicId: finished.topicId, startedAt: sessionRec.startedAt, completedAt: sessionRec.completedAt, total: finished.answers.length, correct, skipped: sessionRec.skippedQuestions, score: scores.score, durationMs: Math.max(0,Date.parse(sessionRec.completedAt)-Date.parse(sessionRec.startedAt)), answers: finished.answers, canonicalSaved: sessionPersisted }, sessionPersisted ? undefined : sessionRec);
+    const sameOwner=useUserStore.getState().userId===userId&&usePracticeStore.getState().session?.id===finished.id;
+    if(!sameOwner||!mountedRef.current)return;
+    if(!isAdminPreview&&!sessionPersisted&&!locallySaved){
+      // Never clear the only copy of an unsaved result.
+      finishingRef.current=false;setIsFinishing(false);setFinishSaveFailed(true);
+      if(!snapshotSaved)logger.warn('practiceSession:finish','שמירת הדוח המקומי נכשלה; הסשן עדיין בזיכרון');
+      return;
     }
-    if(usePracticeStore.getState().session?.id===finished.id)endSession();
+    endSession();
     logger.info('practiceSession:finish', `סשן הסתיים — ${correct}/${finished.answers.length} נכון, ציון: ${scores.score}`);
-    if (!isAdminPreview && sessionPersisted) {
+    if (!isAdminPreview && sessionPersisted && useUserStore.getState().userId===userId) {
       // Commit topic performance only after the canonical session was saved.
       // Abandoned/failed sessions must not alter accuracy, ELO or badges.
       // Skipped / unreached questions are not attempts and must not count as wrong answers.
@@ -1104,6 +1071,7 @@ export default function PracticeSession() {
       );
     }
 
+    if(!mountedRef.current||useUserStore.getState().userId!==userId)return;
     router.replace({
       pathname: '/results',
       params: {
@@ -1140,6 +1108,7 @@ export default function PracticeSession() {
 
   const handleQuit = () => {
     const quit = () => {
+      if(finishingRef.current||usePracticeStore.getState().session?.id!==ownSessionIdRef.current)return;
       if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
       if (timerRef.current) clearInterval(timerRef.current);
       if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
@@ -1224,7 +1193,7 @@ export default function PracticeSession() {
   );
 
   // REST SCREEN between simulation sections
-  if (showRestScreen) {
+  if (showRestScreen && session?.id===ownSessionIdRef.current && session?.sourceKey===sessionSourceKey && !isFinishing && !finishSaveFailed) {
     const template = templates.find(t => t.id === templateId);
     const nextSection = examSections[currentSectionIdx + 1];
     const nextTopic = nextSection ? topics.find(t => t.id === nextSection.topicId) : null;
@@ -1246,11 +1215,11 @@ export default function PracticeSession() {
           </View>
           <Pressable
             onPress={() => {
-              if (restTimerRef.current) clearInterval(restTimerRef.current);
-              const snapshot = usePracticeStore.getState().session?.simulation;
-              if (snapshot) updateSimulation({ ...snapshot, pausedUntilMs: undefined, deadlineMs: Date.now() + Math.max(0, snapshot.deadlineMs - (snapshot.pausedUntilMs ?? Date.now())) });
-              setShowRestScreen(false);
-              setCurrentSectionIdx(snapshot?.sectionIndex ?? currentSectionIdx + 1);
+              const active=usePracticeStore.getState().session;
+              const snapshot=active?.simulation;
+              if(!active||active.id!==ownSessionIdRef.current||active.finalizedAt||snapshot?.pausedUntilMs===undefined||finishingRef.current)return;
+              const ended=endExamBreak(snapshot,Date.now());updateSimulation(ended.clock,ended.questionStartedAtMs);
+              setShowRestScreen(false);setCurrentSectionIdx(snapshot.sectionIndex);
             }}
             style={styles.restSkipBtn}
           >
@@ -1270,13 +1239,20 @@ export default function PracticeSession() {
   }
 
   // Also covers a stale session in the store that this screen did not start.
-  if (isFinishing || !session || session.id !== ownSessionIdRef.current) {
+  if (isFinishing || finishSaveFailed || resumeBlocked || !session || session.id !== ownSessionIdRef.current || session.sourceKey!==sessionSourceKey) {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.loading}>
           {isFinishing ? (
             <Text style={styles.loadingText}>שומר תוצאות...</Text>
-          ) : loadError ? (
+          ) : finishSaveFailed ? (<>
+            <Text style={styles.loadingText}>לא ניתן לשמור כרגע. התוצאות נשארו באימון; אין צורך לענות שוב.</Text>
+            <Pressable onPress={()=>finishSessionRef.current()} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>נסה לשמור שוב</Text></Pressable>
+          </>) : resumeBlocked ? (<>
+            <Text style={styles.loadingText}>קיים אימון שמור. חזור לבית כדי להמשיך בו, או בחר להתחיל אימון חדש במקומו.</Text>
+            <Pressable onPress={()=>router.replace('/(tabs)')} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>חזרה לבית</Text></Pressable>
+            <Pressable onPress={()=>{const active=usePracticeStore.getState().session;if(active&&ownerOfSource(active.sourceKey)===userId){discardSession();setLoadAttempt(v=>v+1);}}} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>מחק את האימון השמור והתחל חדש</Text></Pressable>
+          </>) : loadError ? (
             <>
               <Text style={styles.loadingText}>לא ניתן לטעון שאלות. בדוק חיבור לאינטרנט.</Text>
               <Pressable onPress={() => setLoadAttempt(value => value + 1)} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>נסה שוב</Text></Pressable>
