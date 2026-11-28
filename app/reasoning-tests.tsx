@@ -12,6 +12,7 @@ import { VisualSearch } from '../components/VisualSearch';
 import { ConstructionPractice } from '../components/ConstructionPractice';
 import { constructionItems } from '../data/constructionTests';
 import { multipleChoiceDetail, percent } from '../data/practiceScoring';
+import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 
 const notice = 'זהו תרגול בסגנון IQ, לא מבחן IQ מתוקנן ולא אבחון. הציונים מתארים דיוק במבחן הזה בלבד ואינם מיועדים להשוואה לאוכלוסייה.';
 const attentionNotice = 'זהו תרגול דיוק במשימות ריכוז, לא אבחון קשב (ADHD). לא נועד להשוואה לאוכלוסייה.';
@@ -49,6 +50,7 @@ function Action({ title, onPress, secondary=false, disabled=false }: { title:str
 
 export default function ReasoningTestsScreen() {
   const scroll = useRef<ScrollView>(null);
+  const reportStorage=useSpecialTrainingReport('reasoning');
   const [visual,setVisual] = useState(false);
   const [construction,setConstruction] = useState(false);
   const [onlyIncorrect,setOnlyIncorrect] = useState(false);
@@ -70,6 +72,7 @@ export default function ReasoningTestsScreen() {
   const [submitConfirm,setSubmitConfirm] = useState(false);
   const question = form?.items[index];
   const result = form && complete ? multipleChoiceDetail(form,answers) : null;
+  useEffect(()=>{ if(result&&form) reportStorage.save({title: 'מבחן חשיבה וריכוז · '+form.id,total:result.total,correct:result.correct,skipped:result.skipped,score:result.overallAccuracy===null?null:Math.round(result.overallAccuracy*100),durationMs:usedMs??undefined}); },[complete,form,answers,usedMs]);
 
   const isAttention = form?.id === 'scan' || form?.id === 'rules';
   const answered = answers.filter(a => a !== null).length;
@@ -113,7 +116,7 @@ export default function ReasoningTestsScreen() {
     setShowTimer(true);
   }
   function menu() { resetClock(null); setForm(null); setIndex(0); setAnswers([]); setComplete(false); setConfirm(false); setReview(false); setOnlyIncorrect(false); setChecking(false); setReviewJump(false); setSubmitConfirm(false); }
-  function start(f:ReasoningForm,minutes?: number) { resetClock(minutes===undefined?null:Date.now()+minutes*60000); setForm(f); setIndex(0); setAnswers(Array(f.items.length).fill(null)); setComplete(false); setConfirm(false); setReview(false); setOnlyIncorrect(false); setChecking(false); setReviewJump(false); setSubmitConfirm(false); }
+  function start(f:ReasoningForm,minutes?: number) { reportStorage.begin(); resetClock(minutes===undefined?null:Date.now()+minutes*60000); setForm(f); setIndex(0); setAnswers(Array(f.items.length).fill(null)); setComplete(false); setConfirm(false); setReview(false); setOnlyIncorrect(false); setChecking(false); setReviewJump(false); setSubmitConfirm(false); }
   function leave() {
     if (submitConfirm) { setSubmitConfirm(false); return; }
     if (form && !complete) { setConfirm(true); scroll.current?.scrollTo({y:0,animated:false}); return; }
@@ -216,7 +219,7 @@ export default function ReasoningTestsScreen() {
             <Action title={minutesForForm(f.id)!==undefined?`${f.title} · ללא הגבלת זמן`:`להתחיל את ${f.title}`} onPress={()=>start(f)} secondary={minutesForForm(f.id)!==undefined}/>
           </View>)}
         </View>)}
-        <Text style={styles.note}>התוצאות מוצגות במכשיר בסיום ולא נשמרות בפרופיל.</Text>
+        <Text style={styles.note}>תוצאות האימון נשמרות בהיסטוריית האימונים האישית; הן אינן ציון IQ מתוקנן.</Text>
       </> : result ? <>
         <View style={styles.hero}>
           <Text style={styles.kicker}>{form.title} · תוצאות</Text>

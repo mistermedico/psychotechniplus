@@ -5,6 +5,7 @@ import { Colors } from '../constants/colors';
 import { FontFamily, Radius } from '../constants/theme';
 import { visualSearchItems, type VisualSearchItem } from '../data/attentionTests';
 import { hitScore, percent, scoreVisual } from '../data/practiceScoring';
+import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 
 type Markings = readonly number[] | null;
 const allKinds=[...new Set(visualSearchItems.map(q=>q.kind))];
@@ -50,6 +51,7 @@ function Button({title,onPress,secondary=false,disabled=false}: {
 
 export function VisualSearch({onExit}:{onExit:()=>void}){
   const scroll=useRef<ScrollView>(null);
+  const reportStorage=useSpecialTrainingReport('visual');
   const [items,setItems]=useState<readonly VisualSearchItem[]>([]);
   const [answers,setAnswers]=useState<Markings[]>([]);
   const [index,setIndex]=useState(0);
@@ -63,9 +65,11 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
   const total=items.length;
   const answered=answers.filter(a=>a!==null).length;
   const stats=useMemo(()=>done?scoreVisual(items,answers):null,[items,answers,done]);
+  useEffect(()=>{ if(stats&&stats.total) reportStorage.save({title:'חיפוש חזותי',total:stats.total,correct:stats.exact,skipped:stats.skipped,score:stats.index===null?null:Math.round(stats.index*100)}); },[stats]);
   const focus=stats?.skipped!==stats?.total
     ? stats?.byKind.filter(r=>r.skipped<r.total&&r.index!==null&&r.index<1).sort((a,b)=>(a.index??1)-(b.index??1))[0] : undefined;
   function start(list:readonly VisualSearchItem[]){
+    if(list.length) reportStorage.begin();
     setItems(list);
     setAnswers(Array(list.length).fill(null));
     setIndex(0);setDone(false);setConfirm(false);setQuit(false);setReviewIndex(null);setOnlyMisses(false);

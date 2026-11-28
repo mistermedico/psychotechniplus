@@ -1,3 +1,4 @@
+import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 import React, {useEffect,useRef,useState} from 'react';
 import {BackHandler,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -116,6 +117,7 @@ function Explain({item,answer}:{item:ConstructionItem;answer:ConstructionAnswer}
 
 export function ConstructionPractice({onExit}:{onExit:()=>void}){
   const scroll=useRef<ScrollView>(null);
+  const reportStorage=useSpecialTrainingReport('construction');
   const [items,setItems]=useState<readonly ConstructionItem[]>([]);
   const [answers,setAnswers]=useState<ConstructionAnswer[]>([]);
   const [index,setIndex]=useState(0);
@@ -128,7 +130,9 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
   const grades=items.map((q,i)=>constructionGrade(q,answers[i]??null));
   const done=grades.filter(g=>g.complete).length;
   const report=page==='result'?scoreConstruction(items,answers):null;
+  useEffect(()=>{if(report&&report.total) reportStorage.save({title:'מעבדת חשיבה',total:report.total,correct:report.correct,skipped:report.skipped,score:report.index===null?null:Math.round(report.index*100)});},[page,items,answers]);
   function start(next:readonly ConstructionItem[]){
+    if(next.length) reportStorage.begin();
     setItems(next);setAnswers(Array(next.length).fill(null));setIndex(0);setPage('work');setReviewIndex(null);setOnlyPractice(false);setConfirmed(false);
   }
   function mixed(){start(kinds.map((label,i)=>{
@@ -159,7 +163,7 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
           <Text style={s.body}>{constructionItems.length} משימות ב־{kinds.length} סוגים: סדרו פריטים, סמנו קבוצות, בנו לוחות והקלידו תשובות.</Text>
           <Button title={`אתגר מעורב · ${kinds.length} משימות`} onPress={mixed}/>
           <Button title={`כל המשימות · ${constructionItems.length}`} onPress={()=>start(constructionItems)} alt/>
-          <Text style={s.note}>תרגול ללא טיימר. התוצאות אינן נשמרות בפרופיל ואינן ציון IQ מתוקנן.</Text>
+          <Text style={s.note}>תרגול ללא טיימר. התוצאות נשמרות בהיסטוריית האימונים ואינן ציון IQ מתוקנן.</Text>
         </View>
         <View style={s.panel}>
           <Text accessibilityRole="header" style={s.section}>תרגול לפי יכולת</Text>

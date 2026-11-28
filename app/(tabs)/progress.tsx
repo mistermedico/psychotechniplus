@@ -23,6 +23,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { serverDateKey, serverDateKeyDaysAgo, normalizeStoredDateKey } from '../../utils/date';
 import { PremiumUpgradeCard } from '../../components/PremiumUpgradeCard';
 import { AdBanner } from '../../components/AdBanner';
+import { TrainingHistory } from '../../components/TrainingHistory';
 
 const BADGE_INFO: Record<string, { icon: string; label: string; desc: string }> = {
   first_session: { icon: '🌱', label: 'סשן ראשון', desc: 'השלמת את הסשן הראשון שלך' },
@@ -110,7 +111,7 @@ export default function ProgressTab() {
     return (
       <View style={{ flex: 1, backgroundColor: Colors.background }}>
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <View style={[styles.emptyStateContainer, { paddingBottom: insets.bottom + BOTTOM_TAB_CLEARANCE }]}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + BOTTOM_TAB_CLEARANCE, gap: 18 }}>
           <Text style={styles.emptyStateEmoji}>🎯</Text>
           <Text style={styles.emptyStateTitle}>עוד אין נתונים</Text>
           <Text style={styles.emptyStateBody}>
@@ -130,7 +131,8 @@ export default function ProgressTab() {
           >
             <Text style={styles.emptyStateCtaText}>→ לתרגול</Text>
           </Pressable>
-        </View>
+          <TrainingHistory />
+        </ScrollView>
       </SafeAreaView>
       </View>
     );
@@ -146,6 +148,7 @@ export default function ProgressTab() {
         bounces={Platform.OS === 'ios'}
         decelerationRate={Platform.OS === 'ios' ? 'normal' : 'fast'}
       >
+        <TrainingHistory />
         <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="profile" />
         {/* ── Gradient Hero Banner ── */}
         <LinearGradient

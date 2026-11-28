@@ -106,6 +106,9 @@ export interface UserAnswer {
   timeSpent: number;
   isSkipped: boolean;
   questionDifficulty: number;
+  timeSpentMs?: number;
+  firstSelectionMs?: number;
+  answerChanges?: number;
 }
 
 export interface UserSkill {

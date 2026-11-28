@@ -22,6 +22,8 @@ import { detectDir, textAlign as ta } from '../utils/textDirection';
 import { canShowAdsForUser, showInterstitialAfterSession } from '../lib/ads';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../components/PremiumUpgradeCard';
+import { summarizeBehavior } from '../utils/trainingEngine';
+import { canAccessQuestion } from '../lib/accessControl';
 
 
 function getTrustedBreakdown(answers: any[]) {
@@ -62,8 +64,10 @@ export default function Results() {
   const socialSharingEnabled = useAdminStore(s => s.appConfig.featureFlags.socialSharing);
   const isPremium = useUserStore(s => s.isPremium);
   const completedSessions = useUserStore(s => s.totalSessions);
+  const userId = useUserStore(s=>s.userId);
   const completedSession = usePracticeStore(s => s.completedSession);
-  const reviewSession = completedSession?.id === params.sessionId ? completedSession : null;
+  const reviewSession = completedSession && completedSession.id === params.sessionId && completedSession.sourceKey?.split('|').at(-1) === userId && completedSession.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin)) ? completedSession : null;
+  const behavior = summarizeBehavior(reviewSession?.answers ?? []);
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
   const timeSpent = reviewSession?.answers.reduce((sum, answer) => sum + answer.timeSpent, 0) ?? 0;
@@ -219,7 +223,7 @@ export default function Results() {
             <StatCard icon="✅" label="נכון" value={`${correct}/${total}`} color={Colors.success} />
             <StatCard icon="⏱️" label="זמן ממוצע" value={formatTime(avgTime)} color={Colors.primary} />
             {(!isSimulationReview || examSettings.showPercentileRankInResults) && (
-              <StatCard icon="📊" label="אחוזון משוער" value={`${percentile}%`} color={Colors.accent} />
+              <StatCard icon="📊" label="מדד פנימי" value={`${percentile}%`} color={Colors.accent} />
             )}
           </View>
 
@@ -233,16 +237,16 @@ export default function Results() {
               <View style={styles.advancedCard}>
                 <ScoreRow icon="⚖️" label="ניקוד משוקלל קושי" value={difficultyScore} desc="מתחשב ברמת קושי כל שאלה" color={Colors.primary} />
                 <ScoreRow icon="⚡" label="ניקוד מהירות" value={speedScore} desc="בונוס על תשובות מהירות לשאלות קשות" color={Colors.warning} />
-                <ScoreRow icon="📈" label="יציבות" value={stability} desc="עד כמה הביצועים שלך עקביים" color={Colors.success} isLast />
+                <ScoreRow icon="📈" label="עקביות" value={stability} desc="מדד תנודות, לא רמת יכולת. גם טעויות עקביות עשויות לקבל ערך גבוה." color={Colors.success} isLast />
               </View>
             </>
           )}
 
           {(!isSimulationReview || examSettings.showPercentileRankInResults) && (
             <View style={styles.percentileCard}>
-              <Text style={styles.percentileTitle}>📊 אחוזון ביצוע משוער</Text>
+              <Text style={styles.percentileTitle}>📊 מדד ביצוע פנימי</Text>
               <Text style={styles.percentileDesc}>
-                הערכה יחסית המבוססת על הציון והקושי במבחן הזה. היא אינה דירוג ישיר מול כלל המשתמשים.
+                מדד פנימי המבוסס על נוסחת הציון והקושי. אינו אחוזון אוכלוסייה, אבחון או ציון IQ.
               </Text>
               <View style={styles.percentileBarTrack}>
                 <View style={[styles.percentileBarFill, { width: `${percentile}%` as any, backgroundColor: color }]} />
@@ -253,7 +257,7 @@ export default function Results() {
             </View>
           )}
 
-          {isSimulationReview && examSettings.showCorrectAnswersAfterExam && reviewSession && (
+          {(!isSimulationReview || examSettings.showCorrectAnswersAfterExam) && reviewSession && (
             <>
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionSub}>REVIEW</Text>
@@ -272,6 +276,17 @@ export default function Results() {
             </>
           )}
 
+          <View style={[styles.advancedCard,{gap:8,padding:14}]}>
+            <Text style={styles.sectionTitle}>ניתוח התנהגות באימון</Text>
+            {[
+              ['דיוק מבין שאלות שנענו', behavior.accuracy===null?'—':behavior.accuracy+'%'],
+              ['דילוגים',String(behavior.skipped)],
+              ['זמן חציוני לפתרון',behavior.medianMs===null?'—':(behavior.medianMs/1000).toFixed(1)+' שנ׳'],
+              ['שאלות שבהן שונתה תשובה',behavior.tracked?behavior.changed+' מתוך '+behavior.tracked:'—'],
+              ['זמן ממוצע עד בחירה ראשונה',behavior.firstMeanMs===null?'—':(behavior.firstMeanMs/1000).toFixed(1)+' שנ׳'],
+            ].map(([label,value])=><View key={label} style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:10}}><Text style={{flex:1,color:Colors.textSecondary,fontFamily:FontFamily.medium,textAlign:'right'}}>{label}</Text><Text style={{color:Colors.text,fontFamily:FontFamily.bold}}>{value}</Text></View>)}
+            <Text style={{fontFamily:FontFamily.regular,color:Colors.textSecondary,fontSize:12,textAlign:'right'}}>זמני פתרון עשויים לכלול זמן ברקע. הנתונים מתארים התנהגות באימון, ולא אבחון של קשב או יכולת.</Text>
+          </View>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionSub}>NEXT STEPS</Text>
             <Text style={styles.sectionTitle}>מה הלאה?</Text>
@@ -280,8 +295,8 @@ export default function Results() {
           <View style={styles.recsContainer}>
             {score < 70 && (
               <RecommendCard
-                icon="🎯" title="תרגל את החולשות שלך" desc="זיהינו תחומים לשיפור — תרגל שאלות ממוקדות" color={Colors.danger}
-                onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'practice', questionLimit: params.total } })}
+                icon="🎯" title="חזרה על טעויות" desc="תרגל שאלות שטעית בהן וחזרות שהגיע זמנן" color={Colors.danger}
+                onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'review', questionLimit: params.total } })}
               />
             )}
             <RecommendCard

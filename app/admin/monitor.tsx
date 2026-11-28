@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { supabase } from '../../lib/supabase';
+import { AppState, View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAdminStore, SessionRecord } from '../../store/adminStore';
@@ -21,17 +23,23 @@ interface UsageRow {
 }
 
 export default function PracticeMonitorScreen() {
-  const { sessionHistory, questions, topics, templates, loadSessionHistory } = useAdminStore();
+  const { sessionHistory, questions, topics, templates, loadSessionHistory, isAdmin } = useAdminStore();
+  const [lastRefresh,setLastRefresh]=useState<number|null>(null);
   const [tab, setTab] = useState<TabKey>('questions');
   const [loading, setLoading] = useState(false);
   const [selectedSession, setSelectedSession] = useState<SessionRecord | null>(null);
   const [sessionSearch, setSessionSearch] = useState('');
   const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
 
-  useEffect(() => {
-    setLoading(true);
-    loadSessionHistory().finally(() => setLoading(false));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useFocusEffect(useCallback(()=>{
+    if(!isAdmin)return;
+    let live=true,busy=false;
+    const refresh=async()=>{if(!live||busy||AppState.currentState==='background')return;busy=true;try{await loadSessionHistory();if(live)setLastRefresh(Date.now());}finally{busy=false;if(live)setLoading(false);}};
+    setLoading(true);void refresh();
+    const interval=setInterval(()=>void refresh(),30000);
+    const sub=supabase.channel('training-monitor-refresh').on('postgres_changes',{event:'INSERT',schema:'public',table:'practice_sessions'},()=>void refresh()).subscribe();
+    return()=>{live=false;clearInterval(interval);void supabase.removeChannel(sub);};
+  },[isAdmin,loadSessionHistory]));
 
   const data = useMemo(() => buildMonitorData(sessionHistory, questions, topics, templates), [sessionHistory, questions, topics, templates]);
   const activeRows =
@@ -77,6 +85,7 @@ export default function PracticeMonitorScreen() {
           <Text style={styles.heroSub}>
             צפייה אוטומטית בכל סשן, שאלה, פרק ומבחן: שימוש, דיוק, זמן ממוצע ושאלות שמצריכות טיפול.
           </Text>
+          <Text style={styles.heroSub}>סשנים שהושלמו בלבד · רענון אוטומטי כל 30 שניות{lastRefresh ? ` · רענון אחרון ${new Date(lastRefresh).toLocaleTimeString('he-IL')}` : ''}</Text>
           {loading && (
             <View style={styles.loadingPill}>
               <ActivityIndicator color="#fff" size="small" />
@@ -275,8 +284,8 @@ function buildMonitorData(
   const questionRows = finalize([...byQuestion.values()]);
   const topicRows = finalize([...byTopic.values()]);
   const examRows = finalize([...byExam.values()]);
-  const hardest = [...questionRows].filter(r => r.attempts > 0).sort((a, b) => a.score - b.score)[0];
-  const slowest = [...questionRows].filter(r => r.attempts > 0).sort((a, b) => b.avgTime - a.avgTime)[0];
+  const hardest = [...questionRows].filter(r => r.attempts >= 15 && r.score <= 30).sort((a, b) => a.score - b.score)[0];
+  const slowest = [...questionRows].filter(r => r.attempts >= 15).sort((a, b) => b.avgTime - a.avgTime)[0];
   const hottest = topicRows[0];
 
   return {
@@ -285,12 +294,12 @@ function buildMonitorData(
     exams: examRows,
     insights: [
       {
-        title: 'שאלה בעייתית',
-        text: hardest ? `${hardest.score}% הצלחה · ${hardest.title.slice(0, 72)}` : 'אין עדיין מספיק נתוני שאלות.',
+        title: 'שאלה לבדיקה (15 ניסיונות לפחות)',
+        text: hardest ? `${hardest.score}% הצלחה · ${hardest.title.slice(0, 72)}` : 'אין כרגע חריגת דיוק עם מדגם מספיק.',
         color: Colors.danger,
       },
       {
-        title: 'שאלה איטית',
+        title: 'זמן פתרון גבוה (15 ניסיונות לפחות)',
         text: slowest ? `${slowest.avgTime}s בממוצע · ${slowest.title.slice(0, 72)}` : 'אין עדיין נתוני זמן.',
         color: Colors.warning,
       },
