@@ -19,6 +19,7 @@ interface Props {
   selectedId: string | null;
   revealed: boolean;
   onSelect: (id: string) => void;
+  stableOptions?: boolean;
 }
 
 const fontSizeMap: Record<FontSizeOption, number> = {
@@ -27,7 +28,7 @@ const fontSizeMap: Record<FontSizeOption, number> = {
   large: FontSize.xl,
 };
 
-export function QuestionCard({ question, selectedId, revealed, onSelect }: Props) {
+export function QuestionCard({ question, selectedId, revealed, onSelect, stableOptions = false }: Props) {
   const { width } = useWindowDimensions();
   const compact = width < 360;
   const reducedMotion = useReducedMotion();
@@ -50,7 +51,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect }: Props
 
   if (lastQuestionIdRef.current !== displayQuestion.id) {
     lastQuestionIdRef.current = displayQuestion.id;
-    shuffledOptionsRef.current = shuffleOptions
+    shuffledOptionsRef.current = shuffleOptions && !stableOptions
       ? shuffleOptionsSafely(displayQuestion.options, shuffleArray)
       : displayQuestion.options;
   }
