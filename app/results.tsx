@@ -23,6 +23,7 @@ import { canShowAdsForUser, showInterstitialAfterSession } from '../lib/ads';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../components/PremiumUpgradeCard';
 import { summarizeBehavior } from '../utils/trainingEngine';
+import { canAccessQuestion } from '../lib/accessControl';
 
 
 function getTrustedBreakdown(answers: any[]) {
@@ -65,7 +66,7 @@ export default function Results() {
   const completedSessions = useUserStore(s => s.totalSessions);
   const userId = useUserStore(s=>s.userId);
   const completedSession = usePracticeStore(s => s.completedSession);
-  const reviewSession = completedSession && completedSession.id === params.sessionId && completedSession.sourceKey?.split('|').at(-1) === userId ? completedSession : null;
+  const reviewSession = completedSession && completedSession.id === params.sessionId && completedSession.sourceKey?.split('|').at(-1) === userId && completedSession.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin)) ? completedSession : null;
   const behavior = summarizeBehavior(reviewSession?.answers ?? []);
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
