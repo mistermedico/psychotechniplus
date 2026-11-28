@@ -14,7 +14,7 @@ import { SponsoredOfferCard } from '../components/SponsoredOfferCard';
 import { calcAllScores, getPerformanceLevel, formatTime } from '../utils/scoring';
 import { calcSmartExamScore } from '../utils/smartExam';
 import { StatCard } from '../components/StatCard';
-import { usePracticeStore } from '../store/practiceStore';
+import { usePracticeStore, readCompletedPracticeSession, type ActiveSession } from '../store/practiceStore';
 import { useAdminStore } from '../store/adminStore';
 import { useUserStore } from '../store/userStore';
 import { Question } from '../data/types';
@@ -58,16 +58,34 @@ export default function Results() {
     return Math.min(max, Math.max(min, parsed));
   };
 
-  const topic = useAdminStore(s => s.topics.find(t => t.id === (params.topicId ?? '')));
+  const allTopics=useAdminStore(s=>s.topics);
   const isAdmin = useAdminStore(s => s.isAdmin);
   const examSettings = useAdminStore(s => s.examSettings);
-  const template = useAdminStore(s => s.templates.find(t => t.id === (params.templateId ?? '')));
+  const allTemplates=useAdminStore(s=>s.templates);
   const socialSharingEnabled = useAdminStore(s => s.appConfig.featureFlags.socialSharing);
   const isPremium = useUserStore(s => s.isPremium);
   const completedSessions = useUserStore(s => s.totalSessions);
   const userId = useUserStore(s=>s.userId);
   const completedSession = usePracticeStore(s => s.completedSession);
-  const reviewSession = completedSession && completedSession.id === params.sessionId && ownerOfSource(completedSession.sourceKey) === userId && completedSession.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin)) ? completedSession : null;
+  const [restored,setRestored]=useState<ActiveSession|null>(null);
+  const [restoring,setRestoring]=useState(false);
+  const isLoaded=useUserStore(s=>s.isLoaded);
+  const resultId=typeof params.sessionId==='string'?params.sessionId:'';
+  const owned=(s:ActiveSession|null)=>!!s&&s.id===resultId&&ownerOfSource(s.sourceKey)===userId&&s.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin))&&(s.mode!=='simulation'||isPremium||isAdmin);
+  const reviewSession=isLoaded?(owned(completedSession)?completedSession:owned(restored)?restored:null):null;
+  useEffect(()=>{
+    let active=true;
+    setRestored(null);
+    if(!isLoaded||!userId||!resultId||owned(completedSession)){setRestoring(!isLoaded);return;}
+    setRestoring(true);
+    void readCompletedPracticeSession(userId,resultId).then(s=>{if(active)setRestored(s);}).finally(()=>{if(active)setRestoring(false);});
+    return()=>{active=false;};
+  },[userId,resultId,completedSession,isPremium,isAdmin,isLoaded]);
+  const trustedTopicId=reviewSession?.topicId??'';
+  const trustedTargetId=reviewSession?.targetId??'';
+  const trustedTemplateId=reviewSession?.sourceKey?.split('|')[3]??'';
+  const topic=allTopics.find(t=>t.id===trustedTopicId);
+  const template=allTemplates.find(t=>t.id===trustedTemplateId);
   const behavior = summarizeBehavior(reviewSession?.answers ?? []);
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
@@ -119,12 +137,12 @@ export default function Results() {
 
 
   useEffect(() => {
-    if (!canShowAdsForUser(isPremium, isAdmin)) return;
+    if (!reviewSession || !canShowAdsForUser(isPremium, isAdmin)) return;
     const timer = setTimeout(() => {
       showInterstitialAfterSession().catch(() => null);
     }, 1300);
     return () => clearTimeout(timer);
-  }, [isPremium, isAdmin]);
+  }, [isPremium, isAdmin, reviewSession?.id]);
 
   const avgTime = total > 0 ? Math.round(timeSpent / total) : 0;
 
@@ -147,12 +165,12 @@ export default function Results() {
       <LinearGradient colors={['#060912', '#0D1425', '#1A0F2E']} style={{ flex: 1 }}>
         <SafeAreaView style={[styles.safe, { justifyContent: 'center', padding: 24 }]} edges={['top', 'bottom']}>
           <View style={styles.hero}>
-            <Text style={styles.heroLabel}>אין תוצאה שמורה להצגה</Text>
+            <Text style={styles.heroLabel}>{restoring?'טוען את הדוח השמור...':'אין תוצאה שמורה להצגה'}</Text>
             <Text style={{ color: Colors.textSecondary, textAlign: 'center', fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 24, marginTop: 10 }}>
-              תוצאות מוצגות רק לאחר סיום סשן אמיתי במכשיר הזה. נתונים שמוזנים בכתובת אינם משמשים לחישוב התוצאה.
+              {restoring?'הדוח נטען מהאחסון המקומי.':'אפשר למצוא את נתוני האימונים הקודמים במסך ההתקדמות. נתונים שמוזנים בכתובת אינם משמשים לחישוב התוצאה.'}
             </Text>
-            <Pressable onPress={() => router.replace('/(tabs)/practice')} style={{ marginTop: 20, alignSelf: 'center', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 22, paddingVertical: 12 }}>
-              <Text style={{ color: '#fff', fontFamily: FontFamily.bold }}>חזרה לתרגול</Text>
+            <Pressable onPress={() => router.replace('/(tabs)/progress')} style={{ marginTop: 20, alignSelf: 'center', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 22, paddingVertical: 12 }}>
+              <Text style={{ color: '#fff', fontFamily: FontFamily.bold }}>להיסטוריית האימונים</Text>
             </Pressable>
           </View>
         </SafeAreaView>
@@ -297,16 +315,16 @@ export default function Results() {
             {score < 70 && (
               <RecommendCard
                 icon="🎯" title="חזרה על טעויות" desc="תרגל שאלות שטעית בהן וחזרות שהגיע זמנן" color={Colors.danger}
-                onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'review', questionLimit: params.total } })}
+                onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'review', questionLimit: String(Math.min(30,Math.max(1,total))) } })}
               />
             )}
             <RecommendCard
               icon="🔄" title="תרגל שוב" desc="חזור על אותו נושא לחיזוק" color={Colors.primary}
-              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'practice', questionLimit: params.total } })}
+              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'practice', questionLimit: String(Math.min(30,Math.max(1,total))) } })}
             />
             <RecommendCard
               icon="⚡" title="אתגר מהירות" desc="נסה את אותו נושא במצב מהירות" color={Colors.warning}
-              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'speed', questionLimit: params.total } })}
+              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'speed', questionLimit: String(Math.min(30,Math.max(1,total))) } })}
             />
           </View>
 
@@ -340,19 +358,19 @@ export default function Results() {
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            if (isSimulationReview && params.templateId) {
+            if (isSimulationReview && trustedTemplateId) {
               router.replace({
                 pathname: '/practice-session',
                 params: {
-                  topicId: params.topicId,
-                  targetId: params.targetId,
+                  topicId: trustedTopicId,
+                  targetId: trustedTargetId,
                   mode: 'simulation',
-                  templateId: params.templateId,
+                  templateId: trustedTemplateId,
                 },
               });
               return;
             }
-            router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'practice', questionLimit: params.total } });
+            router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'practice', questionLimit: String(Math.min(30,Math.max(1,total))) } });
           }}
           style={({ pressed }) => [styles.againBtn, { opacity: pressed ? 0.75 : 1 }]}
         >

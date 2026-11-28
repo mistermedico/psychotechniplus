@@ -15,6 +15,7 @@ import { SuezOne_400Regular } from '@expo-google-fonts/suez-one';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useUserStore, isUserAuthTransitionInProgress } from '../store/userStore';
+import {retryPendingTrainingReports} from '../lib/trainingReports';
 import { useAdminStore } from '../store/adminStore';
 import { usePurchaseStore } from '../store/purchaseStore';
 import { ensureDbSeeded } from '../lib/db';
@@ -392,7 +393,8 @@ export default function RootLayout() {
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') {
         loadPublicData(true).catch(() => null);
-        const { isAuthenticated, isGuest } = useUserStore.getState();
+        const { isAuthenticated, isGuest,userId } = useUserStore.getState();
+        if(isAuthenticated&&userId)void retryPendingTrainingReports(userId);
         if (isAuthenticated && !isGuest) {
           refreshUserFromServer().catch(() => null);
           checkPurchaseStatus().catch(() => null);
@@ -401,7 +403,9 @@ export default function RootLayout() {
         startPublicRealtimeSync();
       }
     });
-    return () => subscription.remove();
+    const retryOnline=()=>{const {userId,isAuthenticated}=useUserStore.getState();if(userId&&isAuthenticated)void retryPendingTrainingReports(userId);};
+    if(Platform.OS==='web'&&typeof window!=='undefined')window.addEventListener('online',retryOnline);
+    return()=>{subscription.remove();if(Platform.OS==='web'&&typeof window!=='undefined')window.removeEventListener('online',retryOnline);};
   }, [
     checkPurchaseStatus,
     loadPublicData,

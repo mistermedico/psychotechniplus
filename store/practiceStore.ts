@@ -4,6 +4,7 @@ import { Question, UserAnswer, SessionMode } from '../data/types';
 import { computeAdaptiveLevel, PerformanceLevel } from '../utils/adaptive';
 import { advanceAdaptive, elapsedMs } from '../utils/trainingEngine';
 import { compactSnapshot, expandSnapshot, ownerOfSource, validExamClock } from '../utils/trainingSafety';
+import {isCompletedSnapshot,normalizedElapsed} from '../utils/trainingReliability';
 import { ensureSpatialVisualAssets, isSpatialQuestion } from '../utils/spatialVisualAssets';
 
 // Option order is decided by the caller (admin shuffle setting in practice-session)
@@ -14,6 +15,7 @@ function normalizeSessionQuestion(question: Question): Question {
 
 const LEGACY_SESSION_STORAGE_KEY = '@psychotechniplus/activePracticeSession';
 const activeKey = (owner:string) => `${LEGACY_SESSION_STORAGE_KEY}:v2:${encodeURIComponent(owner)}`;
+const completedKey=(owner:string)=>`@psychotechniplus/completedPracticeSession:v1:${encodeURIComponent(owner)}`;
 let hydrationEpoch=0;
 let hydration:{owner:string;promise:Promise<ActiveSession|null>}|null=null;
 
@@ -45,6 +47,7 @@ interface PracticeState {
   lastCompletedSessionId: string | null;
   hasHydratedSession: boolean;
   hydratedOwner: string | null;
+  hydrationFailed: boolean;
 
   startSession: (config: {
     targetId: string;
@@ -85,12 +88,14 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   lastCompletedSessionId: null,
   hasHydratedSession: false,
   hydratedOwner: null,
+  hydrationFailed:false,
 
   startSession: ({ targetId, topicId, mode, questions, initialLevel = 'beginner', sourceKey, adaptiveCandidates, abilityPrior, simulation, speedSecondsPerQuestion }) => {
     const owner=ownerOfSource(sourceKey);
-    if(!owner||get().hydratedOwner!==owner||!get().hasHydratedSession||!questions.length)return;
+    if(!owner||get().hydratedOwner!==owner||!get().hasHydratedSession||get().hydrationFailed||get().session||!questions.length)return;
     const now = new Date();
     const normalizedQuestions = questions.map(normalizeSessionQuestion);
+    if(normalizedQuestions.length>500||new Set(normalizedQuestions.map(q=>q.id)).size!==normalizedQuestions.length||normalizedQuestions.some(q=>!q.id||!Array.isArray(q.options)||!q.options.some(o=>o.id===q.correctAnswer))||(mode==='simulation'&&!validExamClock(simulation,normalizedQuestions.length)))return;
     set({
       completedSession: null,
       lastCompletedSessionId: null,
@@ -119,14 +124,19 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if(get().hydratedOwner===owner&&get().hasHydratedSession)return Promise.resolve(get().session);
     if(hydration?.owner===owner)return hydration.promise;
     const epoch=++hydrationEpoch;
-    set({hydratedOwner:owner,hasHydratedSession:false,session:null,completedSession:null,lastCompletedSessionId:null});
+    set({hydratedOwner:owner,hasHydratedSession:false,hydrationFailed:false,session:null,completedSession:null,lastCompletedSessionId:null});
     const promise=(async()=>{
       try{
         // Drain pending writes before reading this account's snapshot.
         await flushSnapshots();
-        let raw=await AsyncStorage.getItem(activeKey(owner));
+        const key=activeKey(owner);
+        // If the last device write failed, retain the newer in-memory copy
+        // when the same account returns instead of restoring older answers.
+        const hasUnsaved=failedSnapshots.has(key);
+        const unsaved=failedSnapshots.get(key);
+        let raw=hasUnsaved?(unsaved?compactSnapshot(unsaved):null):await AsyncStorage.getItem(key);
         let legacy=false;
-        if(!raw){
+        if(!raw&&!hasUnsaved){
           const candidate=await AsyncStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
           if(candidate){
             try{const old=expandSnapshot(candidate) as ActiveSession;if(ownerOfSource(old?.sourceKey)===owner){raw=candidate;legacy=true;}}catch{}
@@ -134,7 +144,15 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         }
         if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
         if(!raw){set({hasHydratedSession:true});return null;}
-        const parsed=expandSnapshot(raw) as ActiveSession;
+        let parsed:ActiveSession;
+        try{parsed=expandSnapshot(raw) as ActiveSession;}catch{
+          // Preserve the unreadable snapshot instead of deleting the only copy.
+          await AsyncStorage.setItem(activeKey(owner)+':recovery:'+Date.now(),raw);
+          // Do not remove here: an overlapping hydration could have written
+          // a newer value while the recovery backup was being created.
+          if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
+          return null;
+        }
         const validQuestion=(q:Question)=>!!q&&typeof q.id==='string'&&q.id.length>0&&
           Number.isFinite(q.difficulty)&&q.difficulty>=1&&q.difficulty<=10&&Array.isArray(q.options)&&
           q.options.length>=2&&q.options.every(o=>o&&typeof o.id==='string')&&
@@ -149,12 +167,29 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
           new Set(parsed.answers.map(a=>a.questionId)).size===parsed.answers.length&&
           Number.isInteger(parsed.currentIndex)&&parsed.currentIndex>=0&&parsed.currentIndex<parsed.questions.length&&
           (parsed.mode!=='simulation'||validExamClock(parsed.simulation,parsed.questions.length));
-        if(!valid){set({hasHydratedSession:true,session:null});return null;}
+        if(!valid){
+          await AsyncStorage.setItem(activeKey(owner)+':recovery:'+Date.now(),raw);
+          // The next explicit start replaces the backed-up invalid snapshot.
+          if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
+          return null;
+        }
+        // An interrupted cleanup must not reopen an already saved result and
+        // apply its local progress counters a second time.
+        const completed=await readCompletedPracticeSession(owner,parsed.id);
+        if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
+        if(completed){
+          set({hasHydratedSession:true,session:null,completedSession:completed,lastCompletedSessionId:completed.id});
+          pendingSnapshots.set(key,null);void flushSnapshots();
+          return null;
+        }
         const restored:ActiveSession={...parsed,questions:parsed.questions.map(normalizeSessionQuestion),
           adaptiveCandidates:parsed.adaptiveCandidates?.map(normalizeSessionQuestion),
           startedAt:new Date(parsed.startedAt),questionStartedAt:new Date(parsed.questionStartedAt)};
         if(Number.isNaN(restored.startedAt.getTime()))restored.startedAt=new Date();
         if(Number.isNaN(restored.questionStartedAt.getTime()))restored.questionStartedAt=new Date();
+        const current=restored.questions[restored.currentIndex];
+        if(restored.selection&&(restored.selection.questionId!==current.id||!current.options.some(o=>o.id===restored.selection?.optionId)||!Number.isFinite(restored.selection.firstMs)||restored.selection.firstMs<0||!Number.isSafeInteger(restored.selection.changes)||restored.selection.changes<0))restored.selection=undefined;
+        if(restored.finalizedAt&&!isCompletedSnapshot(restored,restored.id,owner,ownerOfSource))restored.finalizedAt=undefined;
         if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
         set({hasHydratedSession:true,session:restored});
         if(legacy){
@@ -167,7 +202,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         }
         return restored;
       }catch{
-        if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
+        if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:false,hydrationFailed:true,session:null});
         return null;
       }
     })().finally(()=>{if(hydration?.owner===owner&&epoch===hydrationEpoch)hydration=null;});
@@ -179,36 +214,9 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     set({ session: null });
   },
 
-  refreshSessionQuestions: (questions) => {
-    const { session } = get();
-    if (!session || questions.length === 0) return;
-
-    const normalizedQuestions = questions.map(normalizeSessionQuestion);
-    const incomingById = new Map(normalizedQuestions.map(question => [question.id, question]));
-    const answeredIds = new Set(session.answers.map(answer => answer.questionId));
-    const oldCurrentId = session.questions[session.currentIndex]?.id;
-
-    const mergedExisting = session.questions
-      .map(question => incomingById.get(question.id) ?? (answeredIds.has(question.id) ? question : null))
-      .filter((question): question is Question => Boolean(question));
-
-    const existingIds = new Set(mergedExisting.map(question => question.id));
-    const additions = normalizedQuestions.filter(question => !existingIds.has(question.id));
-    const nextQuestions = [...mergedExisting, ...additions];
-    if (nextQuestions.length === 0) return;
-
-    let nextIndex = nextQuestions.findIndex(question => question.id === oldCurrentId);
-    if (nextIndex === -1) nextIndex = Math.min(session.currentIndex, nextQuestions.length - 1);
-    const nextCurrentId = nextQuestions[nextIndex]?.id;
-
-    set({
-      session: {
-        ...session,
-        questions: nextQuestions,
-        currentIndex: nextIndex,
-        questionStartedAt: nextCurrentId !== oldCurrentId ? new Date() : session.questionStartedAt,
-      },
-    });
+  refreshSessionQuestions: (_questions) => {
+    // Existing attempts intentionally keep a frozen question and option order.
+    // Updates to the bank apply to the next session only.
   },
 
   recordSelection: (optionId) => {
@@ -217,7 +225,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if (!session || session.finalizedAt || !question || !question.options.some(o => o.id === optionId) || session.answers.some(a => a.questionId === question.id)) return;
     const previous = session.selection?.questionId === question.id ? session.selection : undefined;
     if (previous?.optionId === optionId) return;
-    const selection = { questionId: question.id, optionId, firstMs: previous?.firstMs ?? elapsedMs(session.questionStartedAt.getTime(), Date.now()), changes: previous ? previous.changes + 1 : 0 };
+    const selection = { questionId: question.id, optionId, firstMs: previous?.firstMs ?? normalizedElapsed(session.questionStartedAt.getTime(), Date.now()), changes: previous ? Math.min(10000,previous.changes + 1) : 0 };
     set({ session: { ...session, selection } });
   },
 
@@ -252,7 +260,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       isCorrect,
       timeSpent,
       timeSpentMs,
-      firstSelectionMs: selection?.firstMs,
+      firstSelectionMs: selection ? Math.min(timeSpentMs,selection.firstMs) : undefined,
       answerChanges: selection?.changes,
       isSkipped: false,
       questionDifficulty: question.difficulty,
@@ -303,7 +311,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     const { session } = get();
     if (!session) return;
     const answeredIds = new Set(session.answers.map(answer => answer.questionId));
-    const now = Date.now();
+    const now = Math.max(session.startedAt.getTime(),Date.now());
     const skippedAnswers = session.questions
       .map((question, index) => ({ question, index }))
       .filter(({ question }) => !answeredIds.has(question.id))
@@ -312,7 +320,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         selectedAnswerId: '',
         isCorrect: false,
         timeSpent: index === session.currentIndex
-          ? Math.max(0, Math.round((now - session.questionStartedAt.getTime()) / 1000))
+          ? Math.round(normalizedElapsed(session.questionStartedAt.getTime(),now)/1000)
           : 0,
         isSkipped: true,
         questionDifficulty: question.difficulty,
@@ -351,7 +359,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
 
   endSession: () => {
     const { session } = get();
-    if (!session) return null;
+    if (!session||!session.finalizedAt) return null;
     set(state => ({
       lastCompletedSessionId: state.session?.id ?? null,
       completedSession: state.session,
@@ -374,7 +382,43 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   },
 }));
 
+// Keep only the latest finalized, owner-bound result. Do not retain unused
+// adaptive candidates or administrator preview question snapshots.
+const completedWrites=new Map<string,Promise<boolean>>();
+export async function persistCompletedPracticeSession(session:ActiveSession):Promise<boolean>{
+  const owner=ownerOfSource(session.sourceKey);
+  if(!owner||session.sourceKey?.split('|')[9]!=='user'||!isCompletedSnapshot(session,session.id,owner,ownerOfSource))return false;
+  // A delayed write for an earlier session cannot replace a newer result.
+  const previous=completedWrites.get(owner)??Promise.resolve(false);
+  const next=previous.catch(()=>false).then(async()=>{
+    try{
+      const raw=await AsyncStorage.getItem(completedKey(owner));
+      if(raw){
+        let saved:ActiveSession|null=null;
+        try{saved=expandSnapshot(raw) as ActiveSession;}catch{}
+        if(saved&&saved.id!==session.id&&ownerOfSource(saved.sourceKey)===owner&&Date.parse(saved.finalizedAt??'')>Date.parse(session.finalizedAt??''))return false;
+      }
+      await AsyncStorage.setItem(completedKey(owner),compactSnapshot({...session,adaptiveCandidates:undefined}));return true;
+    }catch{return false;}
+  });
+  completedWrites.set(owner,next);
+  void next.finally(()=>{if(completedWrites.get(owner)===next)completedWrites.delete(owner);});
+  return next;
+}
+export async function readCompletedPracticeSession(owner:string,id:string):Promise<ActiveSession|null>{
+  if(!owner||!id)return null;
+  try{
+    const raw=await AsyncStorage.getItem(completedKey(owner));if(!raw)return null;
+    const parsed=expandSnapshot(raw) as ActiveSession;
+    if(!isCompletedSnapshot(parsed,id,owner,ownerOfSource))return null;
+    if(parsed.sourceKey?.split('|')[9]!=='user'||!parsed.questions.every(q=>q&&typeof q.questionText==='string'&&Array.isArray(q.options)&&q.options.some(o=>o?.id===q.correctAnswer)&&Number.isFinite(q.difficulty)))return null;
+    if(!parsed.answers.every(a=>a&&typeof a.isCorrect==='boolean'&&typeof a.isSkipped==='boolean'&&Number.isFinite(a.timeSpent)&&Number.isFinite(a.questionDifficulty)))return null;
+    if(parsed.mode==='simulation'&&!validExamClock(parsed.simulation,parsed.questions.length))return null;
+    return {...parsed,questions:parsed.questions.map(normalizeSessionQuestion),startedAt:new Date(parsed.startedAt),questionStartedAt:new Date(parsed.questionStartedAt)};
+  }catch{return null;}
+}
 const pendingSnapshots = new Map<string,ActiveSession|null>();
+const failedSnapshots = new Map<string,ActiveSession|null>();
 const lastWrite = new Map<string,boolean>();
 let persistence:Promise<void>|null=null;
 function flushSnapshots():Promise<void>{
@@ -388,15 +432,15 @@ function flushSnapshots():Promise<void>{
       try{
         if(snapshot)await AsyncStorage.setItem(key,compactSnapshot(snapshot));
         else await AsyncStorage.removeItem(key);
-        lastWrite.set(key,true);
-      }catch{lastWrite.set(key,false);}
+        lastWrite.set(key,true);failedSnapshots.delete(key);
+      }catch{lastWrite.set(key,false);if(!pendingSnapshots.has(key))failedSnapshots.set(key,snapshot);}
     }
   }).finally(()=>{persistence=null;if(pendingSnapshots.size)void flushSnapshots();});
   return persistence;
 }
 export async function persistCurrentPracticeSession():Promise<boolean>{
   const state=usePracticeStore.getState();
-  if(!state.hydratedOwner||!state.hasHydratedSession)return false;
+  if(!state.hydratedOwner||!state.hasHydratedSession||state.hydrationFailed)return false;
   const key=activeKey(state.hydratedOwner);
   if(state.session&&ownerOfSource(state.session.sourceKey)!==state.hydratedOwner)return false;
   pendingSnapshots.set(key,state.session);
@@ -404,7 +448,7 @@ export async function persistCurrentPracticeSession():Promise<boolean>{
   return lastWrite.get(key)===true;
 }
 usePracticeStore.subscribe((state,previous)=>{
-  if(state.session===previous.session||!state.hydratedOwner||!state.hasHydratedSession)return;
+  if(state.session===previous.session||!state.hydratedOwner||!state.hasHydratedSession||state.hydrationFailed)return;
   if(state.session&&ownerOfSource(state.session.sourceKey)!==state.hydratedOwner)return;
   // Switching identities does not delete the previous owner's active session.
   if(!state.session&&state.hydratedOwner!==previous.hydratedOwner)return;

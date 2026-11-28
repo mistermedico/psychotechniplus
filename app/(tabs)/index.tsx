@@ -85,7 +85,7 @@ export default function Dashboard() {
   const savedParams=resumeParams(activeTraining?.sourceKey,userId);
   const savedTopic=topics.find(t=>t.id===activeTraining?.topicId);
   const canResume=!!activeTraining&&!!savedParams&&(!savedTopic||canAccessTopic(savedTopic,isPremium,premiumConfig))&&canAccessMode(activeTraining.mode,isPremium,premiumConfig,practiceSettings.premiumOnlyModes)&&(activeTraining.mode!=='simulation'||isPremium)&&[...activeTraining.questions,...(activeTraining.adaptiveCandidates??[])].every(q=>canAccessQuestion(q,isPremium));
-  const resumeTraining=()=>{if(canResume&&savedParams)router.navigate({pathname:'/practice-session',params:savedParams});};
+  const resumeTraining=()=>{if(canResume&&savedParams&&activeTraining)router.navigate({pathname:'/practice-session',params:{...savedParams,resumeSessionId:activeTraining.id}});};
 
   useEffect(() => {
     let cancelled = false;
