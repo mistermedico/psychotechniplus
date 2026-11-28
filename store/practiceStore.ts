@@ -109,6 +109,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if (get().hasHydratedSession) return get().session;
     try {
       const raw = await AsyncStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+      if(get().hasHydratedSession) return get().session;
       if (!raw) {
         set({ hasHydratedSession: true });
         return null;
@@ -142,6 +143,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       set({ hasHydratedSession: true, session: restored });
       return restored;
     } catch {
+      if(get().hasHydratedSession) return get().session;
       await AsyncStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY).catch(() => null);
       set({ hasHydratedSession: true, session: null });
       return null;
@@ -351,23 +353,32 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
 }));
 
 let lastPersistedSession: ActiveSession | null = null;
-let sessionPersistenceQueue: Promise<void> = Promise.resolve();
-usePracticeStore.subscribe(state => {
-  if (state.session === lastPersistedSession) return;
-  lastPersistedSession = state.session;
-  const serializedSession = state.session ? JSON.stringify(state.session) : null;
-  const shouldRemove = !state.session && state.hasHydratedSession;
-
-  // AsyncStorage writes can finish out of order. Serializing them prevents an
-  // older save from resurrecting a session after it was completed or discarded.
-  sessionPersistenceQueue = sessionPersistenceQueue
-    .catch(() => undefined)
-    .then(async () => {
-      if (serializedSession) {
-        await AsyncStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, serializedSession);
-      } else if (shouldRemove) {
-        await AsyncStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
-      }
-    })
-    .catch(() => undefined);
+let pendingSnapshot: {session:ActiveSession|null;remove:boolean}|null=null;
+let persistence: Promise<boolean>|null=null;
+function flushSnapshots():Promise<boolean>{
+  if(persistence)return persistence;
+  persistence=(async()=>{
+    let ok=true;
+    while(pendingSnapshot){
+      const snapshot=pendingSnapshot; pendingSnapshot=null;
+      try{
+        if(snapshot.session)await AsyncStorage.setItem(ACTIVE_SESSION_STORAGE_KEY,JSON.stringify(snapshot.session));
+        else if(snapshot.remove)await AsyncStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+        ok=true;
+      }catch{ok=false;}
+    }
+    return ok;
+  })().finally(()=>{persistence=null;if(pendingSnapshot)void flushSnapshots();});
+  return persistence;
+}
+export async function persistCurrentPracticeSession():Promise<boolean>{
+  const state=usePracticeStore.getState();
+  pendingSnapshot={session:state.session,remove:state.hasHydratedSession};
+  return flushSnapshots();
+}
+usePracticeStore.subscribe(state=>{
+  if(state.session===lastPersistedSession)return;
+  lastPersistedSession=state.session;
+  pendingSnapshot={session:state.session,remove:state.hasHydratedSession};
+  void flushSnapshots();
 });
