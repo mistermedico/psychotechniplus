@@ -262,11 +262,13 @@ export default function PracticeSession() {
     try {
       const claim = await claimFreePracticeSession({
         userId: userId ?? '',
+        attemptKey:sessionSourceKey,
         isGuest,
         dailyLimit: Math.max(1, premiumConfig.freeUserSessionLimit),
         cooldownMinutes: Math.max(0, appConfig.sessionCooldownMinutes),
       });
 
+      if(!mountedRef.current||useUserStore.getState().userId!==userId)return false;
       if (claim.allowed) return true;
 
       Alert.alert(
@@ -298,6 +300,7 @@ export default function PracticeSession() {
     questionId,
     challengeQuestionId,
     userId,
+    sessionSourceKey,
     isGuest,
     premiumConfig.freeUserSessionLimit,
     appConfig.sessionCooldownMinutes,
@@ -536,6 +539,7 @@ export default function PracticeSession() {
             router.replace('/paywall');
             return;
           }
+          if(cancelled||!mountedRef.current||useUserStore.getState().userId!==userId)return;
           if (!(await claimQuotaIfNeeded()) || cancelled) return;
           beginSession({
             targetId: targetId ?? previewQuestion.targetIds[0] ?? 'target_psychometric',
@@ -692,6 +696,7 @@ export default function PracticeSession() {
       if (plan.questions.length < effectiveLimit) {
         Alert.alert('אימון קצר יותר', `נמצאו ${plan.questions.length} שאלות ייחודיות ברמה שבחרת, מתוך ${effectiveLimit}. האימון כולל רק שאלות מתאימות.`);
       }
+      if(cancelled||!mountedRef.current||useUserStore.getState().userId!==userId)return;
       if (!(await claimQuotaIfNeeded()) || cancelled) return;
       beginSession({
         targetId: targetId ?? '',
