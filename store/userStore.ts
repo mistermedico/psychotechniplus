@@ -563,15 +563,9 @@ export const useUserStore = create<UserState>((set, get) => ({
       },
     });
 
-    if (isGuest) {
-      const state = get();
-      AsyncStorage.getItem(GUEST_STATE_KEY).then(raw => {
-        let snapshot: any = {};
-        try { snapshot = raw ? JSON.parse(raw) : {}; } catch {}
-        snapshot.topicPerformance = state.topicPerformance;
-        return AsyncStorage.setItem(GUEST_STATE_KEY, JSON.stringify(snapshot));
-      }).catch(() => null);
-    }
+    // recordSession persists guest history together with the completed totals.
+    // Per-answer read/modify/write calls can finish later and overwrite that
+    // complete snapshot with stale data containing only topicPerformance.
 
     if (userId && !isGuest) {
       saveUserElo(

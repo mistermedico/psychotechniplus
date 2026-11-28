@@ -175,7 +175,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         }
         // An interrupted cleanup must not reopen an already saved result and
         // apply its local progress counters a second time.
-        const completed=await readCompletedPracticeSession(owner,parsed.id);
+        const completed=await readCompletedPracticeSession(owner,parsed.id,true);
         if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
         if(completed){
           set({hasHydratedSession:true,session:null,completedSession:completed,lastCompletedSessionId:completed.id});
@@ -405,10 +405,13 @@ export async function persistCompletedPracticeSession(session:ActiveSession):Pro
   void next.finally(()=>{if(completedWrites.get(owner)===next)completedWrites.delete(owner);});
   return next;
 }
-export async function readCompletedPracticeSession(owner:string,id:string):Promise<ActiveSession|null>{
+export async function readCompletedPracticeSession(owner:string,id:string,strictRead=false):Promise<ActiveSession|null>{
   if(!owner||!id)return null;
+  let raw:string|null;
+  try{raw=await AsyncStorage.getItem(completedKey(owner));}
+  catch(error){if(strictRead)throw error;return null;}
+  if(!raw)return null;
   try{
-    const raw=await AsyncStorage.getItem(completedKey(owner));if(!raw)return null;
     const parsed=expandSnapshot(raw) as ActiveSession;
     if(!isCompletedSnapshot(parsed,id,owner,ownerOfSource))return null;
     if(parsed.sourceKey?.split('|')[9]!=='user'||!parsed.questions.every(q=>q&&typeof q.questionText==='string'&&Array.isArray(q.options)&&q.options.some(o=>o?.id===q.correctAnswer)&&Number.isFinite(q.difficulty)))return null;

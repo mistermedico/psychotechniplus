@@ -120,6 +120,9 @@ export async function loadTrainingReports(userId:string):Promise<TrainingReport[
     }
   } catch { /* local history remains available */ }
   const map=new Map(remote.map(r=>[r.id,r]));
+  // A later storage read can fail independently of the successful first read.
+  // Retain those reports while allowing freshly synchronized entries to win.
+  for(const e of entries)map.set(e.report.id,e.report);
   for(const e of await readEntries(userId))map.set(e.report.id,e.report);
   return [...map.values()].sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt)).slice(0,LIMIT);
 }

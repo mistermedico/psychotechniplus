@@ -62,6 +62,8 @@ function runtime(fixture,backend=backendFixture()){
   [resolve(root,'lib/supabase.ts'),{supabase:backend.supabase}],
   [resolve(root,'utils/logger.ts'),{logger:{info(){},warn(){},error(){},success(){}}}],
   [resolve(root,'data/mockData.ts'),{QUESTIONS:[],TOPICS:[],TARGETS:[]}],
+  [resolve(root,'store/adminStore.ts'),{useAdminStore:{getState:()=>({logActivity(){}})}}],
+  [resolve(root,'lib/purchases.ts'),{logOutPurchases:async()=>{}}],
  ]);
  function load(file){
   const abs=resolve(root,file);
@@ -171,6 +173,46 @@ test('real practice store: invalid cached data is backed up; an older result can
  assert.equal(await api.persistCompletedPracticeSession(older),false);
  assert.equal((await api.readCompletedPracticeSession('A','newer')).id,'newer');
 });
+
+test('real practice store: completed-result read failure blocks replay of an already saved attempt',async()=>{
+ const f=storageFixture();const api=runtime(f).load('store/practiceStore.ts');const s=api.usePracticeStore;
+ await s.getState().hydrateSession('A');s.getState().startSession(config('A'));
+ s.getState().completeUnansweredAsSkipped();const final=s.getState().session;
+ assert.equal(await api.persistCurrentPracticeSession(),true);
+ assert.equal(await api.persistCompletedPracticeSession(final),true);
+ f.failures.remove=activeKey('A');s.getState().endSession();
+ assert.equal(await api.persistCurrentPracticeSession(),false);
+ f.failures.remove=false;f.failures.read=completedKey('A');
+ const restart=runtime(f).load('store/practiceStore.ts');const restored=restart.usePracticeStore;
+ assert.equal(await restored.getState().hydrateSession('A'),null);
+ assert.equal(restored.getState().hydrationFailed,true);
+ restored.getState().startSession(config('A'));
+ assert.equal(restored.getState().session,null);
+ assert.ok(f.data.has(activeKey('A')));
+ f.failures.read=false;
+ assert.equal(await restored.getState().hydrateSession('A'),null);
+ assert.equal(restored.getState().hydrationFailed,false);
+ assert.equal(restored.getState().lastCompletedSessionId,final.id);
+ assert.equal(restored.getState().session,null);
+ await restart.persistCurrentPracticeSession();assert.equal(f.data.has(activeKey('A')),false);
+});
+
+test('real report history: successful local read survives an offline refresh and a second storage read failure',async()=>{
+ const f=storageFixture();const backend=backendFixture();
+ backend.supabase.auth.getSession=async()=>{throw Error('offline');};
+ const saved=report('session_offline_history');
+ f.data.set(reportKey('A'),JSON.stringify([{report:saved,remoteSaved:false}]));
+ let reads=0;const getItem=f.storage.getItem;
+ f.storage.getItem=async key=>{
+  if(key===reportKey('A')&&++reads>1)throw Error('transient storage read failure');
+  return getItem(key);
+ };
+ const api=runtime(f,backend).load('lib/trainingReports.ts');
+ assert.deepEqual((await api.loadTrainingReports('A')).map(r=>r.id),[saved.id]);
+ assert.equal(reads,2);
+ assert.equal(backend.state.reportCalls.length,0);
+ assert.equal(JSON.parse(f.data.get(reportKey('A')))[0].report.id,saved.id);
+});
 test('real DB adapter: overlapping same-session saves share one request and account changes reject another owner',async()=>{
  const f=storageFixture();const rt=runtime(f);const {state}=rt.backend;const db=rt.load('lib/db.ts');
  let release;state.gate=new Promise(r=>{release=r;});
@@ -211,4 +253,36 @@ test('real report queue: offline completion stays pending, reconnect confirms ca
  await api.retryPendingTrainingReports('A');await tick();
  assert.equal(state.remote.size,1);assert.equal(state.canonicalCalls.length,2);
  assert.equal((await api.loadTrainingReports('A')).length,1);
+});
+
+test('real guest progress: completing a batch preserves totals and topic history after pending reads and reload',async()=>{
+ const f=storageFixture();const backend=backendFixture();
+ const guestKey='@psychotechniplus/guestState';
+ const pendingReads=[];const getItem=f.storage.getItem;
+ // Capture the pre-completion value now, but deliver it only after the full
+ // session snapshot is written, as asynchronous native/browser storage can.
+ f.storage.getItem=key=>key===guestKey?new Promise(resolve=>{
+  const value=f.data.get(key)??null;pendingReads.push(()=>resolve(value));
+ }):getItem(key);
+ const user=runtime(f,backend).load('store/userStore.ts').useUserStore;
+ user.setState({userId:'A',isGuest:true,isAuthenticated:true,isLoaded:true});
+ for(let i=0;i<10;i++)user.getState().recordAnswer('topic_logic',3,i===0);
+ user.getState().recordSession(1,10);
+ for(const release of pendingReads)release();
+ await tick();await tick();
+ const saved=JSON.parse(f.data.get(guestKey));
+ assert.equal(saved.totalSessions,1);assert.equal(saved.totalAnswered,10);
+ assert.equal(saved.totalCorrect,1);assert.equal(saved.xp,30);
+ assert.equal(saved.topicPerformance.topic_logic.history.length,10);
+ assert.ok(saved.badges.some(b=>b.badgeType==='first_session'));
+ f.storage.getItem=getItem;
+ backend.supabase.auth.getSession=async()=>({data:{session:{user:{id:'A',is_anonymous:true}}}});
+ const from=backend.supabase.from;
+ backend.supabase.from=table=>table==='user_profiles'?{upsert:async()=>({error:null})}:from(table);
+ const reloaded=runtime(f,backend).load('store/userStore.ts').useUserStore;
+ await reloaded.getState().initialize();
+ assert.equal(reloaded.getState().isGuest,true);
+ assert.equal(reloaded.getState().totalSessions,1);assert.equal(reloaded.getState().totalAnswered,10);
+ assert.equal(reloaded.getState().totalCorrect,1);assert.equal(reloaded.getState().xp,30);
+ assert.equal(reloaded.getState().topicPerformance.topic_logic.history.length,10);
 });
