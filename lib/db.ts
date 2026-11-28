@@ -832,6 +832,9 @@ export interface SessionRecord {
     isSkipped: boolean;
     timeSpent: number;
     difficulty: number;
+    timeSpentMs?: number;
+    firstSelectionMs?: number;
+    answerChanges?: number;
   }>;
 }
 
