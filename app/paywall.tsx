@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable,
-  ActivityIndicator, Alert, Animated, Platform,
+  ActivityIndicator, Alert, Animated, Platform, Linking,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useRootNavigationState } from 'expo-router';
+import { router, useRootNavigationState, useLocalSearchParams } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { usePurchaseStore } from '../store/purchaseStore';
 import { useUserStore } from '../store/userStore';
@@ -13,9 +13,10 @@ import { PurchasePackage } from '../lib/purchases';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { createFunnelJourney, trackPremiumFunnel } from '../lib/premiumFunnel';
 
 const BENEFITS = [
-  { icon: '♾️', title: 'שאלות ללא הגבלה', desc: 'גישה לכל המאגר — מעל 1,000 שאלות תרגול פעילות' },
+  { icon: '♾️', title: 'שאלות ללא הגבלה', desc: 'גישה לכל מאגר השאלות הזמין במסגרת הפרימיום' },
   { icon: '🧠', title: 'מעקב רמה חכם', desc: 'ניתוח ביצועים לפי נושאים ורמות קושי לאורך זמן' },
   { icon: '🏆', title: 'כל הסימולציות', desc: 'סימולציות מלאות המדמות תרגול תחת זמן' },
   { icon: '⚡', title: 'אתגרים יומיים', desc: 'בונוס XP ומשימות מיוחדות מדי יום' },
@@ -25,7 +26,7 @@ const BENEFITS = [
 
 const PLAN_META: Record<string, { label: string; badge?: string; period: string; badgeColor: string }> = {
   weekly:   { label: 'שבועי',    period: 'לשבוע',    badgeColor: Colors.cyan,    badge: undefined },
-  monthly:  { label: 'חודשי',    period: 'לחודש',    badgeColor: Colors.primary, badge: 'הכי פופולרי' },
+  monthly:  { label: 'חודשי',    period: 'לחודש',    badgeColor: Colors.primary, badge: 'מתחדש מדי חודש' },
   lifetime: { label: 'לצמיתות', period: 'חד-פעמי',  badgeColor: Colors.warning, badge: 'ללא מנוי' },
 };
 
@@ -43,10 +44,25 @@ export default function PaywallScreen() {
     packages, isPurchasing, isRestoring, loadError,
     fetchOfferings, purchase, restore,
   } = usePurchaseStore();
-  const { isPremium, isGuest } = useUserStore();
+  const { isPremium, isGuest, userId } = useUserStore();
+  const params = useLocalSearchParams<{ source?: string; journey?: string }>();
+  const journey = useRef(typeof params.journey === 'string' && /^purchase_[a-z0-9_]{6,90}$/.test(params.journey) ? params.journey : createFunnelJourney()).current;
+  const source = typeof params.source === 'string' ? params.source : undefined;
+  const viewedFor = useRef('');
+  const track = (stage: Parameters<typeof trackPremiumFunnel>[1], plan?: string) => trackPremiumFunnel(journey, stage, source, plan);
+  useEffect(() => {
+    if (!userId || isPremium || viewedFor.current === userId) return;
+    viewedFor.current = userId;
+    trackPremiumFunnel(journey, 'paywall_view', source);
+  }, [userId, isPremium, journey, source]);
   const isNativeStore = Platform.OS === 'ios' || Platform.OS === 'android';
   const storeName = Platform.OS === 'android' ? 'Google Play' : 'App Store';
   const [selected, setSelected] = useState<string>('monthly');
+  const selectedPkg: PurchasePackage | undefined = packages.find(p => p.identifier === selected) ?? packages.find(p => p.identifier === 'monthly') ?? packages[0];
+  const requestAuth = (mode: 'register' | 'login') => {
+    track('auth_required');
+    router.push({ pathname: '/auth', params: { redirect: 'paywall', mode, journey, source: source ?? 'other' } });
+  };
 
   const fadeIn = useRef(new Animated.Value(0)).current;
   const slideUp = useRef(new Animated.Value(28)).current;
@@ -62,7 +78,7 @@ export default function PaywallScreen() {
       ]).start();
     }
 
-    if (!isGuest && isNativeStore && packages.length === 0) {
+    if (isNativeStore && packages.length === 0) {
       fetchOfferings().catch(() => null);
     }
   }, [isGuest, isNativeStore, reducedMotion]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -73,6 +89,7 @@ export default function PaywallScreen() {
   const close = () => {
     if (closedRef.current) return;
     closedRef.current = true;
+    if (!isPremium && !isPurchasing) track('paywall_close');
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   };
@@ -87,21 +104,25 @@ export default function PaywallScreen() {
   }, [isPremium, rootNavigationKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePurchase = async () => {
+    if (isPurchasing || !isNativeStore) return;
     if (isGuest) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      router.push({ pathname: '/auth', params: { redirect: 'paywall', mode: 'register' } });
+      requestAuth('register');
       return;
     }
 
-    const pkg = packages.find(p => p.identifier === selected);
+    const pkg = selectedPkg;
     if (!pkg) return;
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const result = await purchase(pkg);
+    track('plan_select', pkg.identifier);
+    track('checkout_start', pkg.identifier);
+    const result = await purchase(pkg).catch(() => ({ success: false, cancelled: false, error: 'הרכישה לא הושלמה. נסה שנית.' }));
 
-    if (result.cancelled) return; // user cancelled — no alert needed
+    if (result.cancelled) { track('checkout_cancel', pkg.identifier); return; }
 
     if (result.success) {
+      track('checkout_success', pkg.identifier);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert(
         '🎉 ברוך הבא לפרימיום!',
@@ -110,24 +131,28 @@ export default function PaywallScreen() {
       );
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      track('checkout_error', pkg.identifier);
       Alert.alert('שגיאה ברכישה', result.error ?? 'הרכישה לא הושלמה. נסה שנית.');
     }
   };
 
   const handleRestore = async () => {
     Haptics.selectionAsync();
-    const result = await restore();
+    if (isRestoring) return;
+    track('restore_start');
+    const result = await restore().catch(() => ({ isPremium: false, error: 'לא ניתן לשחזר כרגע' }));
     if (result.isPremium) {
+      track('restore_success');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert('✅ שוחזר', 'המנוי שלך שוחזר בהצלחה', [{ text: 'המשך', onPress: close }]);
     } else if (result.error) {
+      track('restore_error');
       Alert.alert('שגיאה', result.error);
     } else {
       Alert.alert('לא נמצא מנוי', 'לא נמצאו רכישות קודמות לשחזור עבור חשבון זה.');
     }
   };
 
-  const selectedPkg: PurchasePackage | undefined = packages.find(p => p.identifier === selected);
 
   return (
     <View style={styles.root}>
@@ -169,21 +194,27 @@ export default function PaywallScreen() {
             <View style={styles.heroPremiumBadge}>
               <Text style={styles.heroPremiumBadgeText}>פרימיום</Text>
             </View>
-            <Text style={styles.heroSub}>כלים מתקדמים לתרגול פסיכוטכני מסודר</Text>
+            <Text style={styles.heroSub}>כל השאלות, הסימולציות, מעבדות החשיבה והניתוחים המתקדמים — במקום אחד</Text>
           </Animated.View>
 
           {isGuest && (
             <Animated.View style={[styles.guestUpgradeCard, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
               <Text style={styles.guestUpgradeIcon}>💎</Text>
-              <Text style={styles.guestUpgradeTitle}>כדי לרכוש פרימיום צריך חשבון</Text>
+              <Text style={styles.guestUpgradeTitle}>{isNativeStore ? 'כדי לרכוש פרימיום צריך חשבון' : 'סנכרון פרימיום עם החשבון שלך'}</Text>
               <Text style={styles.guestUpgradeText}>
-                התחבר או צור חשבון, ואז נחזיר אותך לכאן כדי להשלים רכישה. כך המנוי יישמר ויזוהה גם במכשירים הבאים.
+                {isNativeStore ? 'צור חשבון או התחבר, ואז תוכל לבחור תוכנית ולרכוש דרך החנות.' : 'ניתן ליצור חשבון חינם. רכישה חדשה מתבצעת באפליקציה, והזכאות מסתנכרנת לחשבון.'}
               </Text>
 
+              {isNativeStore && packages.length > 0 && (
+                <View style={{ width: '100%', gap: 6, marginVertical: 10 }}>
+                  <Text style={[styles.unlockNote, { textAlign: 'right' }]}>מחירים מאומתים בחנות · כל התוכניות מקנות גישה לפרימיום</Text>
+                  {packages.map(pkg => <Text key={pkg.identifier} style={[styles.storeNoticeText, { textAlign: 'right' }]}>{PLAN_META[pkg.identifier]?.label} · {pkg.priceString} {PLAN_META[pkg.identifier]?.period}</Text>)}
+                </View>
+              )}
               <Pressable
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  router.push({ pathname: '/auth', params: { redirect: 'paywall', mode: 'register' } });
+                  requestAuth('register');
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="יצירת חשבון ורכישת פרימיום"
@@ -195,14 +226,14 @@ export default function PaywallScreen() {
                   end={{ x: 1, y: 0 }}
                   style={styles.guestPrimaryGrad}
                 >
-                  <Text style={styles.guestPrimaryText}>צור חשבון ורכוש פרימיום</Text>
+                  <Text style={styles.guestPrimaryText}>{isNativeStore ? 'צור חשבון והמשך לבחירת תוכנית' : 'צור חשבון בחינם'}</Text>
                 </LinearGradient>
               </Pressable>
 
               <Pressable
                 onPress={() => {
                   Haptics.selectionAsync();
-                  router.push({ pathname: '/auth', params: { redirect: 'paywall', mode: 'login' } });
+                  requestAuth('login');
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="כבר יש לי חשבון"
@@ -213,39 +244,12 @@ export default function PaywallScreen() {
             </Animated.View>
           )}
 
-          {/* Benefits */}
-          <Animated.View style={[styles.benefitsCard, { opacity: fadeIn }]}>
-            <View style={styles.cardGlow} />
-            {BENEFITS.map((b, i) => (
-              <View key={b.title} style={[styles.benefitRow, i < BENEFITS.length - 1 && styles.benefitBorder]}>
-                <Text style={styles.benefitCheck}>✓</Text>
-                <View style={styles.benefitInfo}>
-                  <Text style={styles.benefitTitle}>{b.title}</Text>
-                  <Text style={styles.benefitDesc}>{b.desc}</Text>
-                </View>
-                <Text style={styles.benefitIcon}>{b.icon}</Text>
-              </View>
-            ))}
-          </Animated.View>
-
-          <Animated.View style={[styles.unlocksCard, { opacity: fadeIn }]}>
-            <Text style={styles.unlocksTitle}>מה נפתח בפרימיום?</Text>
-            {PREMIUM_UNLOCKS.map(item => (
-              <View key={item} style={styles.unlockRow}>
-                <Text style={styles.unlockCheck}>✓</Text>
-                <Text style={styles.unlockText}>{item}</Text>
-              </View>
-            ))}
-            <Text style={styles.unlockNote}>
-              משתמש חינמי ממשיך לקבל תרגול בסיסי. פרימיום מקבל גישה מלאה ונקי ממודעות בכל מסכי האפליקציה.
-            </Text>
-          </Animated.View>
-
           {!isGuest && (
             <>
           {/* Plans */}
           <Animated.View style={{ opacity: fadeIn, transform: [{ translateY: slideUp }] }}>
-            <Text style={styles.plansTitle}>בחר תוכנית</Text>
+            <Text style={styles.plansTitle}>{isNativeStore ? 'בחר תוכנית' : 'איך מצטרפים לפרימיום?'}</Text>
+            {isNativeStore && <Text style={[styles.unlockNote, { textAlign: 'center', marginBottom: 12 }]}>אותה גישה מלאה · בחר את תקופת החיוב המתאימה לך. המחירים מעודכנים מהחנות.</Text>}
 
             {!isNativeStore && (
               <View style={styles.storeNotice}>
@@ -275,13 +279,13 @@ export default function PaywallScreen() {
               <ActivityIndicator color={Colors.primaryLight} style={{ marginVertical: 24 }} />
             )}
 
-            {packages.map(pkg => {
-              const isSelected = pkg.identifier === selected;
+            {isNativeStore && packages.map(pkg => {
+              const isSelected = pkg.identifier === selectedPkg?.identifier;
               const meta = PLAN_META[pkg.identifier] ?? PLAN_META.monthly;
               return (
                 <Pressable
                   key={pkg.identifier}
-                  onPress={() => { setSelected(pkg.identifier); Haptics.selectionAsync(); }}
+                  onPress={() => { setSelected(pkg.identifier); track('plan_select', pkg.identifier); Haptics.selectionAsync(); }}
                   style={({ pressed }) => [
                     styles.planCard,
                     isSelected && styles.planCardSelected,
@@ -391,6 +395,42 @@ export default function PaywallScreen() {
             </>
           )}
 
+          {/* Benefits */}
+          <Animated.View style={[styles.benefitsCard, { opacity: fadeIn }]}>
+            <View style={styles.cardGlow} />
+            {BENEFITS.map((b, i) => (
+              <View key={b.title} style={[styles.benefitRow, i < BENEFITS.length - 1 && styles.benefitBorder]}>
+                <Text style={styles.benefitCheck}>✓</Text>
+                <View style={styles.benefitInfo}>
+                  <Text style={styles.benefitTitle}>{b.title}</Text>
+                  <Text style={styles.benefitDesc}>{b.desc}</Text>
+                </View>
+                <Text style={styles.benefitIcon}>{b.icon}</Text>
+              </View>
+            ))}
+          </Animated.View>
+
+          <Animated.View style={[styles.unlocksCard, { opacity: fadeIn }]}>
+            <Text style={styles.unlocksTitle}>מה נפתח בפרימיום?</Text>
+            {PREMIUM_UNLOCKS.map(item => (
+              <View key={item} style={styles.unlockRow}>
+                <Text style={styles.unlockCheck}>✓</Text>
+                <Text style={styles.unlockText}>{item}</Text>
+              </View>
+            ))}
+            <Text style={styles.unlockNote}>
+              משתמש חינמי ממשיך לקבל תרגול בסיסי. פרימיום מקבל גישה מלאה ונקי ממודעות בכל מסכי האפליקציה.
+            </Text>
+          </Animated.View>
+
+          {!isNativeStore && (
+            <Pressable accessibilityRole="link" accessibilityLabel="פתיחת פסיכוטכני פלוס ב-App Store" style={styles.purchaseBtn}
+              onPress={() => Linking.openURL('https://apps.apple.com/app/id6776568241').catch(() => Alert.alert('לא ניתן לפתוח את החנות כרגע'))}>
+              <LinearGradient colors={Colors.gradients.primary} style={styles.purchaseBtnGrad}>
+                <Text style={styles.purchaseBtnText}>פתיחת האפליקציה ב-App Store ←</Text>
+              </LinearGradient>
+            </Pressable>
+          )}
           {/* Legal links */}
           <View style={styles.legalLinks}>
             <Pressable
