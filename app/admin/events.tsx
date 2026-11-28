@@ -166,9 +166,9 @@ export default function AdminEventsScreen() {
             <View key={platform} style={{ backgroundColor: '#202C42', padding: 12, borderRadius: 12, gap: 5 }}>
               <Text style={[styles.heroSub, { fontFamily: FontFamily.bold }]}>{platform === 'ios' ? 'iPhone' : platform === 'web' ? 'דפדפן' : platform === 'android' ? 'Android' : 'אחר'}</Text>
               {[
-                ['paywall_view','צפייה בפרימיום'], ['plan_select','בחירת תוכנית'], ['auth_required','מעבר להרשמה או כניסה'],
+                ['upgrade_click','לחיצה על שדרוג'], ['paywall_view','צפייה בפרימיום'], ['plan_select','בחירת תוכנית'], ['auth_required','מעבר להרשמה או כניסה'],
                 ['checkout_start','התחלת תשלום'], ['checkout_success','הצלחה לפי האפליקציה'], ['checkout_cancel','ביטול בחנות'],
-                ['checkout_error','שגיאה ברכישה'], ['paywall_close','סגירת מסך פרימיום'], ['restore_success','שחזור רכישה']
+                ['checkout_error','שגיאה ברכישה'], ['checkout_unfinished','התחילו תשלום ללא הצלחה מדווחת (24 ש׳+)'], ['paywall_close','סגירת מסך פרימיום'], ['restore_success','שחזור רכישה']
               ].map(([stage,label]) => <View key={stage} style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={{ flex: 1, color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'right' }}>{label}</Text>
                 <Text style={{ color: Colors.text, fontFamily: FontFamily.bold }}>{Number(funnel.find(row => row.platform === platform && row.stage === stage)?.journeys ?? 0)}</Text>
