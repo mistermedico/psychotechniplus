@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { serverDateKey } from '../utils/date';
+import {singleFlight,withDeadline} from '../utils/trainingReliability';
 
 export interface FreePracticeUsage {
   date: string;
@@ -49,7 +50,9 @@ export async function loadFreePracticeUsage(
 ): Promise<FreePracticeUsage> {
   if (!userId) return emptyFreePracticeUsage();
 
-  const { data, error } = await supabase.rpc('get_my_free_practice_usage');
+  const auth=await withDeadline(()=>supabase.auth.getSession(),5000);
+  if(auth.data.session?.user?.id!==userId)throw new Error('Authorization changed');
+  const { data, error } = await withDeadline(signal=>supabase.rpc('get_my_free_practice_usage').abortSignal(signal),8000);
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
   return {
@@ -59,12 +62,12 @@ export async function loadFreePracticeUsage(
   };
 }
 
-export async function claimFreePracticeSession(input: {
-  userId: string;
-  isGuest: boolean;
-  dailyLimit: number;
-  cooldownMinutes: number;
-}): Promise<FreePracticeClaim> {
+type ClaimInput={userId:string;isGuest:boolean;dailyLimit:number;cooldownMinutes:number;attemptKey?:string};
+const claimOnce=singleFlight<string,FreePracticeClaim>();
+export function claimFreePracticeSession(input:ClaimInput):Promise<FreePracticeClaim>{
+  return claimOnce(input.userId+':'+(input.attemptKey??'practice'),()=>claimFreePracticeSessionInternal(input));
+}
+async function claimFreePracticeSessionInternal(input:ClaimInput):Promise<FreePracticeClaim>{
   const dailyLimit = Math.max(1, input.dailyLimit);
   const cooldownMinutes = Math.max(0, input.cooldownMinutes);
 
@@ -76,12 +79,12 @@ export async function claimFreePracticeSession(input: {
     };
   }
 
-  const {data:auth}=await supabase.auth.getSession();
+  const {data:auth}=await withDeadline(()=>supabase.auth.getSession(),5000);
   if(auth.session?.user?.id!==input.userId)throw new Error('Authorization changed during session startup');
-  const { data, error } = await supabase.rpc('claim_free_practice_session', {
+  const { data, error } = await withDeadline(signal=>supabase.rpc('claim_free_practice_session', {
     p_daily_limit: dailyLimit,
     p_cooldown_minutes: cooldownMinutes,
-  });
+  }).abortSignal(signal),8000);
   if (error) throw error;
 
   const row = Array.isArray(data) ? data[0] : data;
