@@ -138,7 +138,14 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         }
         if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
         if(!raw){set({hasHydratedSession:true});return null;}
-        const parsed=expandSnapshot(raw) as ActiveSession;
+        let parsed:ActiveSession;
+        try{parsed=expandSnapshot(raw) as ActiveSession;}catch{
+          // Preserve the unreadable snapshot instead of deleting the only copy.
+          await AsyncStorage.setItem(activeKey(owner)+':recovery:'+Date.now(),raw);
+          if(!legacy)await AsyncStorage.removeItem(activeKey(owner));
+          if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
+          return null;
+        }
         const validQuestion=(q:Question)=>!!q&&typeof q.id==='string'&&q.id.length>0&&
           Number.isFinite(q.difficulty)&&q.difficulty>=1&&q.difficulty<=10&&Array.isArray(q.options)&&
           q.options.length>=2&&q.options.every(o=>o&&typeof o.id==='string')&&
@@ -153,7 +160,12 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
           new Set(parsed.answers.map(a=>a.questionId)).size===parsed.answers.length&&
           Number.isInteger(parsed.currentIndex)&&parsed.currentIndex>=0&&parsed.currentIndex<parsed.questions.length&&
           (parsed.mode!=='simulation'||validExamClock(parsed.simulation,parsed.questions.length));
-        if(!valid){set({hasHydratedSession:true,session:null});return null;}
+        if(!valid){
+          await AsyncStorage.setItem(activeKey(owner)+':recovery:'+Date.now(),raw);
+          if(!legacy)await AsyncStorage.removeItem(activeKey(owner));
+          if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
+          return null;
+        }
         const restored:ActiveSession={...parsed,questions:parsed.questions.map(normalizeSessionQuestion),
           adaptiveCandidates:parsed.adaptiveCandidates?.map(normalizeSessionQuestion),
           startedAt:new Date(parsed.startedAt),questionStartedAt:new Date(parsed.questionStartedAt)};
