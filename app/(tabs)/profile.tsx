@@ -1,3 +1,4 @@
+import { createFunnelJourney, trackPremiumFunnel } from '../../lib/premiumFunnel';
 import React, { useRef, useState } from 'react';
 import {
   ActionSheetIOS,
@@ -87,6 +88,12 @@ const FONT_SIZE_LABELS: Record<string, string> = {
   medium: 'בינוני',
   large: 'גדול',
 };
+
+function openProfilePremium() {
+  const journey = createFunnelJourney();
+  trackPremiumFunnel(journey, 'upgrade_click', '/profile');
+  router.push({ pathname: '/paywall', params: { source: '/profile', journey } });
+}
 
 const ACHIEVEMENT_BADGE_DEFS = [
   { icon: '🌱', label: 'סשן ראשון', type: 'first_session' },
@@ -424,7 +431,7 @@ export default function ProfileTab() {
           </View>
 
           {!isPremium && (
-            <Pressable style={({ pressed }) => [styles.premiumBanner, { opacity: pressed ? 0.82 : 1 }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/paywall'); }}>
+            <Pressable style={({ pressed }) => [styles.premiumBanner, { opacity: pressed ? 0.82 : 1 }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openProfilePremium(); }}>
               <LinearGradient colors={['#92400E', '#D97706', '#FBBF24']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.premiumBannerGrad}>
                 <Text style={styles.premiumBannerChevron}>‹</Text>
                 <View style={styles.premiumBannerText}>
