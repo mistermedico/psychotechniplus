@@ -128,9 +128,14 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       try{
         // Drain pending writes before reading this account's snapshot.
         await flushSnapshots();
-        let raw=await AsyncStorage.getItem(activeKey(owner));
+        const key=activeKey(owner);
+        // If the last device write failed, retain the newer in-memory copy
+        // when the same account returns instead of restoring older answers.
+        const hasUnsaved=failedSnapshots.has(key);
+        const unsaved=failedSnapshots.get(key);
+        let raw=hasUnsaved?(unsaved?compactSnapshot(unsaved):null):await AsyncStorage.getItem(key);
         let legacy=false;
-        if(!raw){
+        if(!raw&&!hasUnsaved){
           const candidate=await AsyncStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
           if(candidate){
             try{const old=expandSnapshot(candidate) as ActiveSession;if(ownerOfSource(old?.sourceKey)===owner){raw=candidate;legacy=true;}}catch{}
@@ -142,7 +147,8 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         try{parsed=expandSnapshot(raw) as ActiveSession;}catch{
           // Preserve the unreadable snapshot instead of deleting the only copy.
           await AsyncStorage.setItem(activeKey(owner)+':recovery:'+Date.now(),raw);
-          if(!legacy)await AsyncStorage.removeItem(activeKey(owner));
+          // Do not remove here: an overlapping hydration could have written
+          // a newer value while the recovery backup was being created.
           if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
           return null;
         }
@@ -162,8 +168,17 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
           (parsed.mode!=='simulation'||validExamClock(parsed.simulation,parsed.questions.length));
         if(!valid){
           await AsyncStorage.setItem(activeKey(owner)+':recovery:'+Date.now(),raw);
-          if(!legacy)await AsyncStorage.removeItem(activeKey(owner));
+          // The next explicit start replaces the backed-up invalid snapshot.
           if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
+          return null;
+        }
+        // An interrupted cleanup must not reopen an already saved result and
+        // apply its local progress counters a second time.
+        const completed=await readCompletedPracticeSession(owner,parsed.id);
+        if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
+        if(completed){
+          set({hasHydratedSession:true,session:null,completedSession:completed,lastCompletedSessionId:completed.id});
+          pendingSnapshots.set(key,null);void flushSnapshots();
           return null;
         }
         const restored:ActiveSession={...parsed,questions:parsed.questions.map(normalizeSessionQuestion),
@@ -171,6 +186,9 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
           startedAt:new Date(parsed.startedAt),questionStartedAt:new Date(parsed.questionStartedAt)};
         if(Number.isNaN(restored.startedAt.getTime()))restored.startedAt=new Date();
         if(Number.isNaN(restored.questionStartedAt.getTime()))restored.questionStartedAt=new Date();
+        const current=restored.questions[restored.currentIndex];
+        if(restored.selection&&(restored.selection.questionId!==current.id||!current.options.some(o=>o.id===restored.selection?.optionId)||!Number.isFinite(restored.selection.firstMs)||restored.selection.firstMs<0||!Number.isSafeInteger(restored.selection.changes)||restored.selection.changes<0))restored.selection=undefined;
+        if(restored.finalizedAt&&!isCompletedSnapshot(restored,restored.id,owner,ownerOfSource))restored.finalizedAt=undefined;
         if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
         set({hasHydratedSession:true,session:restored});
         if(legacy){
@@ -233,7 +251,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if (!session || session.finalizedAt || !question || !question.options.some(o => o.id === optionId) || session.answers.some(a => a.questionId === question.id)) return;
     const previous = session.selection?.questionId === question.id ? session.selection : undefined;
     if (previous?.optionId === optionId) return;
-    const selection = { questionId: question.id, optionId, firstMs: previous?.firstMs ?? elapsedMs(session.questionStartedAt.getTime(), Date.now()), changes: previous ? previous.changes + 1 : 0 };
+    const selection = { questionId: question.id, optionId, firstMs: previous?.firstMs ?? normalizedElapsed(session.questionStartedAt.getTime(), Date.now()), changes: previous ? Math.min(10000,previous.changes + 1) : 0 };
     set({ session: { ...session, selection } });
   },
 
@@ -268,7 +286,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       isCorrect,
       timeSpent,
       timeSpentMs,
-      firstSelectionMs: selection?.firstMs,
+      firstSelectionMs: selection ? Math.min(timeSpentMs,selection.firstMs) : undefined,
       answerChanges: selection?.changes,
       isSkipped: false,
       questionDifficulty: question.difficulty,
@@ -392,10 +410,26 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
 
 // Keep only the latest finalized, owner-bound result. Do not retain unused
 // adaptive candidates or administrator preview question snapshots.
+const completedWrites=new Map<string,Promise<boolean>>();
 export async function persistCompletedPracticeSession(session:ActiveSession):Promise<boolean>{
   const owner=ownerOfSource(session.sourceKey);
   if(!owner||session.sourceKey?.split('|')[9]!=='user'||!isCompletedSnapshot(session,session.id,owner,ownerOfSource))return false;
-  try{await AsyncStorage.setItem(completedKey(owner),compactSnapshot({...session,adaptiveCandidates:undefined}));return true;}catch{return false;}
+  // A delayed write for an earlier session cannot replace a newer result.
+  const previous=completedWrites.get(owner)??Promise.resolve(false);
+  const next=previous.catch(()=>false).then(async()=>{
+    try{
+      const raw=await AsyncStorage.getItem(completedKey(owner));
+      if(raw){
+        let saved:ActiveSession|null=null;
+        try{saved=expandSnapshot(raw) as ActiveSession;}catch{}
+        if(saved&&saved.id!==session.id&&ownerOfSource(saved.sourceKey)===owner&&Date.parse(saved.finalizedAt??'')>Date.parse(session.finalizedAt??''))return false;
+      }
+      await AsyncStorage.setItem(completedKey(owner),compactSnapshot({...session,adaptiveCandidates:undefined}));return true;
+    }catch{return false;}
+  });
+  completedWrites.set(owner,next);
+  void next.finally(()=>{if(completedWrites.get(owner)===next)completedWrites.delete(owner);});
+  return next;
 }
 export async function readCompletedPracticeSession(owner:string,id:string):Promise<ActiveSession|null>{
   if(!owner||!id)return null;
@@ -410,6 +444,7 @@ export async function readCompletedPracticeSession(owner:string,id:string):Promi
   }catch{return null;}
 }
 const pendingSnapshots = new Map<string,ActiveSession|null>();
+const failedSnapshots = new Map<string,ActiveSession|null>();
 const lastWrite = new Map<string,boolean>();
 let persistence:Promise<void>|null=null;
 function flushSnapshots():Promise<void>{
@@ -423,8 +458,8 @@ function flushSnapshots():Promise<void>{
       try{
         if(snapshot)await AsyncStorage.setItem(key,compactSnapshot(snapshot));
         else await AsyncStorage.removeItem(key);
-        lastWrite.set(key,true);
-      }catch{lastWrite.set(key,false);}
+        lastWrite.set(key,true);failedSnapshots.delete(key);
+      }catch{lastWrite.set(key,false);if(!pendingSnapshots.has(key))failedSnapshots.set(key,snapshot);}
     }
   }).finally(()=>{persistence=null;if(pendingSnapshots.size)void flushSnapshots();});
   return persistence;
