@@ -45,6 +45,7 @@ function practiceQuestionFamilyKey(question: Question): string {
     .replace(/\s+/g, ' ')
     .trim();
 
+  if (question.topicId === 'topic_spatial' && question.mediaUrl) return 'spatial:' + text + ':' + question.mediaUrl;
   // These families are pedagogically the same exercise even when only the
   // numbers/vehicle names change, so keep at most one of each per session.
   if (/(רכבת|רכב|מכונית|אוטובוס).*(לקראת|נוסע.*מול|נעים.*זה.*זה)/u.test(text)) {
@@ -199,12 +200,12 @@ export default function PracticeSession() {
   // Starts a session and remembers its id, so a stale session left in the store
   // (previous visit, another screen) is never rendered or finished by this screen.
   const beginSession = useCallback((config: Parameters<typeof startSession>[0]) => {
-    startSession({ ...config, sourceKey: sessionSourceKey });
+    startSession({ ...config, sourceKey: sessionSourceKey, speedSecondsPerQuestion: effectiveMode==='speed'?Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion)||60):undefined });
     const id = usePracticeStore.getState().session?.id ?? null;
     ownSessionIdRef.current = id;
     setOwnSessionId(id);
     setLoadError(false);
-  }, [sessionSourceKey, startSession]);
+  }, [sessionSourceKey, startSession, effectiveMode, practiceSettings.speedModeSecondsPerQuestion]);
 
   // Fresh selection/reveal state for every new session.
   useEffect(() => {
@@ -350,7 +351,8 @@ export default function PracticeSession() {
     return true;
   }, [adminQuestions, beginSession, exitToPractice, hasPremiumAccess, targetId, templateId, templates, topicId, topicPerformance]);
 
-  const handleTimeUp = useCallback(() => {
+  const handleTimeUp = useCallback((expectedId?:string) => {
+    if (expectedId && getCurrentQuestion()?.id !== expectedId) return;
     if (timerRef.current) clearInterval(timerRef.current);
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     if (revealed) return;
@@ -365,7 +367,7 @@ export default function PracticeSession() {
     skipQuestion();
     const hasMore = nextQuestion();
     if (!hasMore) finishSessionRef.current();
-  }, [revealed, claimQuestionAction]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [revealed, claimQuestionAction, getCurrentQuestion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Initialize session — simulation mode or free practice
   useEffect(() => {
@@ -739,14 +741,14 @@ export default function PracticeSession() {
   // Speed mode timer (only in speed mode — showTimerInPractice shows timer but doesn't auto-skip)
   useEffect(() => {
     if (!isSpeedMode || !session || session.id !== ownSessionIdRef.current || revealed || session.answers.some(a => a.questionId === session.questions[session.currentIndex]?.id)) return;
-    const seconds = Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60);
+    const seconds = session.speedSecondsPerQuestion ?? Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60);
     const deadline = session.questionStartedAt.getTime() + seconds * 1000;
     const tick = () => {
       const remaining = secondsLeft(deadline, Date.now());
       setTimer(remaining);
       if (!remaining) {
         if (timerRef.current) clearInterval(timerRef.current);
-        handleTimeUp();
+        handleTimeUp(currentQuestionId);
       }
     };
     timerRef.current = setInterval(tick, 1000);
@@ -773,7 +775,7 @@ export default function PracticeSession() {
     setAutoAdvanceCountdown(autoAdvanceDelay);
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     autoAdvanceRef.current = setTimeout(() => {
-      handleNext();
+      handleNext(currentQuestionId);
     }, autoAdvanceDelay * 1000);
     const countId = setInterval(() => {
       setAutoAdvanceCountdown(prev => Math.max(0, prev - 1));
@@ -782,7 +784,7 @@ export default function PracticeSession() {
       if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
       clearInterval(countId);
     };
-  }, [revealed, autoAdvanceDelay]);
+  }, [revealed, autoAdvanceDelay, currentQuestionId]);
 
   const handleSelect = (optId: string) => {
     if (revealed) return;
@@ -793,8 +795,8 @@ export default function PracticeSession() {
 
   const handleConfirm = () => {
     if (!selectedId || revealed || !session) return;
-    if (isSimulation && simulationDeadlineRef.current !== null && Date.now() >= simulationDeadlineRef.current) { finishSessionRef.current(); return; }
-    if (isSpeedMode && secondsLeft(session.questionStartedAt.getTime() + Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60)*1000, Date.now()) === 0) { handleTimeUp(); return; }
+    if (isSimulation && Date.now() >= (session.simulation?.deadlineMs ?? simulationDeadlineRef.current ?? Infinity)) { finishSessionRef.current(); return; }
+    if (isSpeedMode && secondsLeft(session.questionStartedAt.getTime() + (session.speedSecondsPerQuestion ?? Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60))*1000, Date.now()) === 0) { handleTimeUp(currentQuestionId); return; }
     const question = claimQuestionAction();
     if (!question) return;
     if (!isSimulation && timerRef.current) clearInterval(timerRef.current);
@@ -877,9 +879,9 @@ export default function PracticeSession() {
     advanceOrEnd();
   };
 
-  const handleNext = () => {
+  const handleNext = (expectedId?:string) => {
     const active = usePracticeStore.getState().session;
-    if (!active || !active.answers.some(a => a.questionId === active.questions[active.currentIndex]?.id)) return;
+    if (!active || (expectedId && active.questions[active.currentIndex]?.id !== expectedId) || !active.answers.some(a => a.questionId === active.questions[active.currentIndex]?.id)) return;
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     resetQuestionState();
     if (effectiveMode === 'adaptive') {
@@ -1491,7 +1493,7 @@ export default function PracticeSession() {
           </View>
         ) : (
           <Pressable
-            onPress={handleNext}
+            onPress={() => handleNext(currentQuestionId)}
             style={({ pressed }) => [styles.nextBtn, pressed && { opacity: 0.9 }]}
           >
             <LinearGradient
