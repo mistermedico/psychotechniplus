@@ -69,17 +69,18 @@ export default function Results() {
   const completedSession = usePracticeStore(s => s.completedSession);
   const [restored,setRestored]=useState<ActiveSession|null>(null);
   const [restoring,setRestoring]=useState(false);
+  const isLoaded=useUserStore(s=>s.isLoaded);
   const resultId=typeof params.sessionId==='string'?params.sessionId:'';
   const owned=(s:ActiveSession|null)=>!!s&&s.id===resultId&&ownerOfSource(s.sourceKey)===userId&&s.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin))&&(s.mode!=='simulation'||isPremium||isAdmin);
-  const reviewSession=owned(completedSession)?completedSession:owned(restored)?restored:null;
+  const reviewSession=isLoaded?(owned(completedSession)?completedSession:owned(restored)?restored:null):null;
   useEffect(()=>{
     let active=true;
     setRestored(null);
-    if(!userId||!resultId||owned(completedSession)){setRestoring(false);return;}
+    if(!isLoaded||!userId||!resultId||owned(completedSession)){setRestoring(!isLoaded);return;}
     setRestoring(true);
     void readCompletedPracticeSession(userId,resultId).then(s=>{if(active)setRestored(s);}).finally(()=>{if(active)setRestoring(false);});
     return()=>{active=false;};
-  },[userId,resultId,completedSession,isPremium,isAdmin]);
+  },[userId,resultId,completedSession,isPremium,isAdmin,isLoaded]);
   const behavior = summarizeBehavior(reviewSession?.answers ?? []);
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
