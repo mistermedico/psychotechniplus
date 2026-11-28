@@ -13,6 +13,8 @@ import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius } from '../../constants/theme';
 import { LEVEL_LABELS } from '../../utils/adaptive';
 import { recommendTopic } from '../../utils/trainingEngine';
+import { usePracticeStore } from '../../store/practiceStore';
+import { useFocusEffect } from 'expo-router';
 import { visiblePracticeTopics } from '../../utils/topicVisibility';
 import { serverDateKey } from '../../utils/date';
 import { canAccessMode, canAccessPremiumFeature, canAccessTopic } from '../../lib/accessControl';
@@ -76,6 +78,16 @@ export default function Dashboard() {
   const recentBadges = badges.slice(-3);
   const [recentSessions, setRecentSessions] = useState<SessionRecord[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const activeTraining = usePracticeStore(s=>s.session);
+  const hydrateTraining = usePracticeStore(s=>s.hydrateSession);
+  useFocusEffect(React.useCallback(()=>{void hydrateTraining();},[hydrateTraining,userId]));
+  const resumeParts = activeTraining?.sourceKey?.split('|');
+  const canResume = !!activeTraining && resumeParts?.length===11 && resumeParts[10]===userId && resumeParts[9]==='user' && activeTraining.questions.every(q=>q.accessLevel!=='premium'||isPremium);
+  const resumeTraining = () => {
+    if(!canResume||!resumeParts)return;
+    const [targetId,topicId,mode,templateId,questionId,challengeQuestionId,challengeId,difficulty,questionLimit]=resumeParts;
+    router.push({pathname:'/practice-session',params:{targetId,topicId,mode,templateId,questionId,challengeQuestionId,challengeId,difficulty,questionLimit}});
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -159,6 +171,7 @@ export default function Dashboard() {
             </View>
           </Animated.View>
 
+          {canResume && <Pressable accessibilityRole="button" onPress={resumeTraining} style={{marginHorizontal:16,marginBottom:12,borderRadius:14,padding:14,borderWidth:1,borderColor:'#818cf8',backgroundColor:'#182238'}}><Text style={{fontFamily:FontFamily.bold,fontSize:17,color:Colors.text,textAlign:'right'}}>המשך אימון שמור ←</Text><Text style={{fontFamily:FontFamily.medium,color:Colors.textSecondary,textAlign:'right'}}>{activeTraining.answers.length} מתוך {activeTraining.questions.length} שאלות{activeTraining.mode==='simulation'||activeTraining.mode==='speed'?' · הזמן ממשיך במבחן מתוזמן':''}</Text></Pressable>}
           {/* ── Practice CTA ── */}
           <Animated.View style={[styles.ctaWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
             <Pressable
