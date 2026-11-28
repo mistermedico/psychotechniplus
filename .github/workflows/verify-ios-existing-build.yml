@@ -1,0 +1,40 @@
+name: Verify iOS 1.0.20 existing build
+on:
+  push:
+    branches: [chatgpt/ios-verify-1-0-20]
+    paths: ['.github/workflows/verify-ios-existing-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Inspect existing EAS build without changing it
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          BUILD_ID: 989ba7c1-91d1-4fe7-a8ce-8d7e307d6bf1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$EXPO_TOKEN"
+          npx --yes eas-cli@20.2.0 build:view "$BUILD_ID" --json > "$RUNNER_TEMP/ptp-eas-build.json"
+          node - "$RUNNER_TEMP/ptp-eas-build.json" <<'NODE'
+          const fs = require('node:fs');
+          const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          console.log(JSON.stringify({
+            id: data.id,
+            status: data.status,
+            platform: data.platform,
+            appVersion: data.appVersion,
+            appBuildVersion: data.appBuildVersion,
+            gitCommitHash: data.gitCommitHash,
+            artifactAvailable: Boolean(data.artifacts?.buildUrl || data.artifacts?.applicationArchiveUrl),
+            completedAt: data.completedAt,
+            errorCode: data.error?.errorCode
+          }));
+          NODE
