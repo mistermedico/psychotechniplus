@@ -30,7 +30,7 @@ function getPasswordResetRedirectUrl(): string {
 
 export default function AuthScreen() {
   const reducedMotion = useReducedMotion();
-  const params = useLocalSearchParams<{ redirect?: string; mode?: AuthMode }>();
+  const params = useLocalSearchParams<{ redirect?: string; mode?: AuthMode; journey?: string; source?: string }>();
   const [mode, setMode] = useState<AuthMode>('login');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -87,7 +87,7 @@ export default function AuthScreen() {
       // Put the app underneath the modal paywall so closing it doesn't land
       // back on the auth screen (or nowhere).
       router.replace(fallback);
-      router.push('/paywall');
+      router.push({ pathname: '/paywall', params: { journey: typeof params.journey === 'string' ? params.journey : '', source: typeof params.source === 'string' ? params.source : 'other' } });
       return;
     }
     router.replace(fallback);
