@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, usePathname } from 'expo-router';
+import { createFunnelJourney, trackPremiumFunnel } from '../lib/premiumFunnel';
 import * as Haptics from '../utils/haptics';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
@@ -22,7 +23,9 @@ export function PremiumUpgradeCard({
   const compactWidth = width < 420;
   const openPaywall = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push({ pathname: '/paywall', params: { source: pathname } });
+    const journey = createFunnelJourney();
+    trackPremiumFunnel(journey, 'upgrade_click', pathname);
+    router.push({ pathname: '/paywall', params: { source: pathname, journey } });
   };
 
   return (
