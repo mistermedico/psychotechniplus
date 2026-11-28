@@ -42,6 +42,7 @@ const DIFFICULTY_OPTIONS: { id: DifficultyFilter; label: string; icon: string; c
 ];
 
 const FREE_MODES = [
+  { id: 'review', icon: '🔁', label: 'חזרה וטעויות', desc: 'תרגול טעויות קודמות וחזרה מרווחת; כשאין היסטוריה מוצגות שאלות חדשות', color: Colors.primary, gradient: Colors.gradients.primary },
   { id: 'adaptive', icon: '🎯', label: 'מותאם לרמה', desc: 'רמת הקושי מתעדכנת לפי הביצועים שלך', color: Colors.primary, gradient: Colors.gradients.primary },
   {
     id: 'practice',
