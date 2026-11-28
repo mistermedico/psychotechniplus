@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Question, UserAnswer, SessionMode } from '../data/types';
-import { selectAdaptiveQuestion, computeAdaptiveLevel, PerformanceLevel } from '../utils/adaptive';
+import { computeAdaptiveLevel, PerformanceLevel } from '../utils/adaptive';
+import { advanceAdaptive, elapsedMs } from '../utils/trainingEngine';
 import { ensureSpatialVisualAssets, isSpatialQuestion } from '../utils/spatialVisualAssets';
 
 // Option order is decided by the caller (admin shuffle setting in practice-session)
@@ -12,7 +13,9 @@ function normalizeSessionQuestion(question: Question): Question {
 
 const ACTIVE_SESSION_STORAGE_KEY = '@psychotechniplus/activePracticeSession';
 
-interface ActiveSession {
+export type SimulationSnapshot = { deadlineMs: number; pausedUntilMs?: number; sectionIndex: number; sections: Array<{ ruleId: string; ruleName: string; topicId: string; count: number; timeLimitSeconds: number; useAdaptive: boolean }>; passingScore: number };
+
+export interface ActiveSession {
   id: string;
   targetId: string;
   topicId: string;
@@ -24,6 +27,10 @@ interface ActiveSession {
   questionStartedAt: Date;
   adaptiveLevel: PerformanceLevel;
   sourceKey?: string;
+  adaptiveCandidates?: Question[];
+  abilityPrior?: number;
+  selection?: { questionId: string; optionId: string; firstMs: number; changes: number };
+  simulation?: SimulationSnapshot;
 }
 
 interface PracticeState {
@@ -39,11 +46,16 @@ interface PracticeState {
     questions: Question[];
     initialLevel?: PerformanceLevel;
     sourceKey?: string;
+    adaptiveCandidates?: Question[];
+    abilityPrior?: number;
+    simulation?: SimulationSnapshot;
   }) => void;
   hydrateSession: () => Promise<ActiveSession | null>;
   discardSession: () => void;
   refreshSessionQuestions: (questions: Question[]) => void;
 
+  recordSelection: (optionId: string) => void;
+  updateSimulation: (snapshot: SimulationSnapshot) => void;
   submitAnswer: (selectedAnswerId: string) => {
     isCorrect: boolean;
     timeSpent: number;
@@ -56,7 +68,7 @@ interface PracticeState {
   endSession: () => ActiveSession | null;
   getCurrentQuestion: () => Question | null;
   getAnswerForCurrent: () => UserAnswer | undefined;
-  getAdaptiveNext: () => void;
+  getAdaptiveNext: () => boolean;
 }
 
 export const usePracticeStore = create<PracticeState>((set, get) => ({
@@ -65,7 +77,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   lastCompletedSessionId: null,
   hasHydratedSession: false,
 
-  startSession: ({ targetId, topicId, mode, questions, initialLevel = 'beginner', sourceKey }) => {
+  startSession: ({ targetId, topicId, mode, questions, initialLevel = 'beginner', sourceKey, adaptiveCandidates, abilityPrior, simulation }) => {
     const now = new Date();
     const normalizedQuestions = questions.map(normalizeSessionQuestion);
     set({
@@ -83,6 +95,9 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         questionStartedAt: now,
         adaptiveLevel: initialLevel,
         sourceKey,
+        adaptiveCandidates: adaptiveCandidates?.map(normalizeSessionQuestion),
+        abilityPrior,
+        simulation,
       },
     });
   },
@@ -101,6 +116,9 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         && Array.isArray(parsed.questions)
         && parsed.questions.length > 0
         && Array.isArray(parsed.answers)
+        && new Set(parsed.questions.map(q => q.id)).size === parsed.questions.length
+        && parsed.answers.every(a => parsed.questions.some(q => q.id === a.questionId))
+        && new Set(parsed.answers.map(a => a.questionId)).size === parsed.answers.length
         && Number.isInteger(parsed.currentIndex)
         && parsed.currentIndex >= 0
         && parsed.currentIndex < parsed.questions.length;
@@ -113,8 +131,10 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         ...parsed,
         questions: parsed.questions.map(normalizeSessionQuestion),
         startedAt: new Date(parsed.startedAt),
-        questionStartedAt: new Date(),
+        questionStartedAt: new Date(parsed.questionStartedAt),
+        adaptiveCandidates: Array.isArray(parsed.adaptiveCandidates) ? parsed.adaptiveCandidates.map(normalizeSessionQuestion) : undefined,
       };
+      if (Number.isNaN(restored.questionStartedAt.getTime())) restored.questionStartedAt = new Date();
       if (Number.isNaN(restored.startedAt.getTime())) restored.startedAt = new Date();
       set({ hasHydratedSession: true, session: restored });
       return restored;
@@ -161,6 +181,21 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     });
   },
 
+  recordSelection: (optionId) => {
+    const { session } = get();
+    const question = session?.questions[session.currentIndex];
+    if (!session || !question || !question.options.some(o => o.id === optionId) || session.answers.some(a => a.questionId === question.id)) return;
+    const previous = session.selection?.questionId === question.id ? session.selection : undefined;
+    if (previous?.optionId === optionId) return;
+    const selection = { questionId: question.id, optionId, firstMs: previous?.firstMs ?? elapsedMs(session.questionStartedAt.getTime(), Date.now()), changes: previous ? previous.changes + 1 : 0 };
+    set({ session: { ...session, selection } });
+  },
+
+  updateSimulation: (snapshot) => {
+    const { session } = get();
+    if (session?.mode === 'simulation') set({ session: { ...session, simulation: snapshot } });
+  },
+
   submitAnswer: (selectedAnswerId) => {
     const { session } = get();
     if (!session) return { isCorrect: false, timeSpent: 0, correctAnswerId: '' };
@@ -175,23 +210,27 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         correctAnswerId: question.correctAnswer,
       };
     }
+    if (!question.options.some(o => o.id === selectedAnswerId)) return { isCorrect: false, timeSpent: 0, correctAnswerId: '' };
     const isCorrect = question.correctAnswer === selectedAnswerId;
-    const timeSpent = Math.round(
-      (Date.now() - session.questionStartedAt.getTime()) / 1000
-    );
+    const timeSpentMs = elapsedMs(session.questionStartedAt.getTime(), Date.now());
+    const timeSpent = Math.round(timeSpentMs / 1000);
+    const selection = session.selection?.questionId === question.id ? session.selection : undefined;
 
     const answer: UserAnswer = {
       questionId: question.id,
       selectedAnswerId,
       isCorrect,
       timeSpent,
+      timeSpentMs,
+      firstSelectionMs: selection?.firstMs,
+      answerChanges: selection?.changes ?? 0,
       isSkipped: false,
       questionDifficulty: question.difficulty,
     };
 
     // Update adaptive level based on session performance so far
     const updatedAnswers = [...session.answers, answer];
-    const history = updatedAnswers.map(a => ({ isCorrect: a.isCorrect, difficulty: a.questionDifficulty }));
+    const history = updatedAnswers.filter(a => !a.isSkipped).map(a => ({ isCorrect: a.isCorrect, difficulty: a.questionDifficulty }));
     const newLevel = computeAdaptiveLevel(history, session.adaptiveLevel);
 
     set(state => ({
@@ -209,19 +248,19 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     const question = session.questions[session.currentIndex];
     if (!question) return;
     if (session.answers.some(answer => answer.questionId === question.id)) return;
-    const timeSpent = Math.round(
-      (Date.now() - session.questionStartedAt.getTime()) / 1000
-    );
+    const timeSpentMs = elapsedMs(session.questionStartedAt.getTime(), Date.now());
+    const timeSpent = Math.round(timeSpentMs / 1000);
     const answer: UserAnswer = {
       questionId: question.id,
       selectedAnswerId: '',
       isCorrect: false,
       timeSpent,
+      timeSpentMs,
       isSkipped: true,
       questionDifficulty: question.difficulty,
     };
     const updatedAnswers = [...session.answers, answer];
-    const history = updatedAnswers.map(a => ({
+    const history = updatedAnswers.filter(a => !a.isSkipped).map(a => ({
       isCorrect: a.isCorrect,
       difficulty: a.questionDifficulty,
     }));
@@ -267,34 +306,20 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if (next >= session.questions.length) return false;
     set(state => ({
       session: state.session
-        ? { ...state.session, currentIndex: next, questionStartedAt: new Date() }
+        ? { ...state.session, currentIndex: next, questionStartedAt: new Date(), selection: undefined }
         : null,
     }));
     return true;
   },
 
-  // Reorder to next best adaptive question within the session pool
+  // Choose from the authorized, frozen candidate snapshot, never from a live edit.
   getAdaptiveNext: () => {
     const { session } = get();
-    if (!session) return;
-    const answeredIds = session.answers.map(a => a.questionId);
-    const next = selectAdaptiveQuestion(
-      session.adaptiveLevel,
-      session.questions,
-      answeredIds,
-      session.answers.map(answer => ({
-        isCorrect: answer.isCorrect,
-        difficulty: answer.questionDifficulty,
-      })),
-    );
-    if (!next) return;
-    const nextIndex = session.questions.findIndex(q => q.id === next.id);
-    if (nextIndex === -1) return;
-    set(state => ({
-      session: state.session
-        ? { ...state.session, currentIndex: nextIndex, questionStartedAt: new Date() }
-        : null,
-    }));
+    if (!session) return false;
+    const next = advanceAdaptive(session.questions, session.adaptiveCandidates ?? session.questions, session.answers, session.currentIndex, session.abilityPrior ?? 5);
+    if (!next) return false;
+    set({ session: { ...session, questions: next.questions, currentIndex: next.index, questionStartedAt: new Date(), selection: undefined } });
+    return true;
   },
 
   endSession: () => {
