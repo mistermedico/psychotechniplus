@@ -37,7 +37,7 @@ jobs:
         run: npm run typecheck
 
       - name: Verify reasoning and visual search
-        run: node --test scripts/verify-reasoning-tests.mjs scripts/verify-timed-reasoning.mjs scripts/verify-visual-search.mjs scripts/verify-construction-tests.mjs scripts/verify-practice-scoring.mjs scripts/verify-training-engine.mjs scripts/verify-training-safety.mjs
+        run: node --test scripts/verify-reasoning-tests.mjs scripts/verify-timed-reasoning.mjs scripts/verify-visual-search.mjs scripts/verify-construction-tests.mjs scripts/verify-practice-scoring.mjs scripts/verify-training-engine.mjs scripts/verify-training-safety.mjs scripts/verify-training-reliability.mjs
 
       - name: Validate newly added question pack
         run: node --test scripts/verify-training-coverage.mjs
