@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { saveSessionRecord, type SessionRecord } from './db';
 import type { TrainingAnswer } from '../utils/trainingEngine';
+import { mergeReportEntry,retainReportEntries,validReportMetrics } from '../utils/trainingSafety';
 
 export type ReportKind = 'practice' | 'cognitive' | 'reasoning' | 'visual' | 'construction';
 export type TrainingReport = {
@@ -15,6 +16,7 @@ const keyFor = (userId:string) => '@psychotechniplus/trainingReports:v1:' + enco
 const LIMIT=50;
 let queue: Promise<unknown>=Promise.resolve();
 const locks=new Set<string>();
+const syncQueues=new Map<string,Promise<void>>();
 export function makeTrainingId() { return 'training_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12); }
 function isValidReport(value:unknown,userId:string):value is TrainingReport {
   if(!value||typeof value!=='object')return false;
@@ -22,7 +24,7 @@ function isValidReport(value:unknown,userId:string):value is TrainingReport {
   return r.userId===userId&&typeof r.id==='string'&&typeof r.title==='string'&&['practice','cognitive','reasoning','visual','construction'].includes(r.kind)
     && typeof r.startedAt==='string'&&typeof r.completedAt==='string'
     && [r.total,r.correct,r.skipped,r.durationMs].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0)
-    && (r.score===null||(typeof r.score==='number'&&Number.isFinite(r.score)&&r.score>=0&&r.score<=100))
+    && validReportMetrics(r)
     && (!r.answers||(Array.isArray(r.answers)&&r.answers.length<=500&&r.answers.every(a=>a&&typeof a.questionId==='string'&&typeof a.isCorrect==='boolean'&&Number.isFinite(a.questionDifficulty)&&Number.isFinite(a.timeSpent))));
 }
 async function readEntries(userId:string):Promise<LocalEntry[]> {
@@ -36,7 +38,9 @@ async function put(entry:LocalEntry):Promise<boolean> {
   const task=queue.catch(()=>undefined).then(async()=>{
     try {
       const old=await readEntries(entry.report.userId);
-      await AsyncStorage.setItem(keyFor(entry.report.userId),JSON.stringify([entry,...old.filter(x=>x.report.id!==entry.report.id)].slice(0,LIMIT)));
+      const merged=mergeReportEntry(old.find(x=>x.report.id===entry.report.id),entry);
+      const retained=retainReportEntries([merged,...old.filter(x=>x.report.id!==entry.report.id)],LIMIT);
+      await AsyncStorage.setItem(keyFor(entry.report.userId),JSON.stringify(retained));
       return true;
     } catch { return false; }
   });
@@ -54,11 +58,11 @@ async function syncEntry(entry:LocalEntry) {
   locks.add(lock);
   try {
     if(!await currentOwner(report.userId)) return;
-    let next=entry;
-    if(entry.pendingSession){
-      if(entry.pendingSession.userId!==report.userId||entry.pendingSession.id!==report.id)return;
-      const ok=await saveSessionRecord(entry.pendingSession);
-      if(ok) { next={...entry,pendingSession:undefined,report:{...report,canonicalSaved:true}}; await put(next); }
+    let next=(await readEntries(report.userId)).find(x=>x.report.id===report.id)??entry;
+    if(next.pendingSession){
+      if(next.pendingSession.userId!==report.userId||next.pendingSession.id!==report.id)return;
+      const ok=await saveSessionRecord(next.pendingSession);
+      if(ok) { next={...next,pendingSession:undefined,report:{...next.report,canonicalSaved:true}}; await put(next); }
     }
     if(!next.remoteSaved && await currentOwner(report.userId)){
       // Reports are observational, not canonical scores, entitlements, or XP.
@@ -70,11 +74,18 @@ async function syncEntry(entry:LocalEntry) {
   } catch { /* saved locally; retry on the next history view */ }
   finally {locks.delete(lock);}
 }
-export async function saveTrainingReport(report:TrainingReport,pendingSession?:SessionRecord):Promise<boolean> {
+function scheduleSync(entry:LocalEntry){
+  const owner=entry.report.userId;
+  const previous=syncQueues.get(owner)??Promise.resolve();
+  const next=previous.catch(()=>undefined).then(()=>syncEntry(entry));
+  syncQueues.set(owner,next);
+  void next.finally(()=>{if(syncQueues.get(owner)===next)syncQueues.delete(owner);});
+}
+export async function saveTrainingReport(report:TrainingReport,pendingSession?:SessionRecord,deferSync=false):Promise<boolean> {
   if(!report.userId||!isValidReport(report,report.userId))return false;
   const entry:LocalEntry={report,remoteSaved:false,pendingSession};
   const saved=await put(entry);
-  void syncEntry(entry);
+  if(!deferSync)scheduleSync(entry);
   return saved;
 }
 export async function loadLocalTrainingReports(userId:string):Promise<TrainingReport[]> {
@@ -84,7 +95,7 @@ export async function loadLocalTrainingReports(userId:string):Promise<TrainingRe
 export async function loadTrainingReports(userId:string):Promise<TrainingReport[]> {
   if(!userId)return [];
   const entries=await readEntries(userId);
-  for(const e of entries) if(!e.remoteSaved||e.pendingSession) void syncEntry(e);
+  for(const e of entries.filter(e=>!e.remoteSaved||e.pendingSession).slice(0,10))scheduleSync(e);
   let remote:TrainingReport[]=[];
   try{
     if(await currentOwner(userId)){

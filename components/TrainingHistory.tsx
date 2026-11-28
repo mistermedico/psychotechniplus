@@ -36,7 +36,10 @@ export function TrainingHistory(){
           topicId:session.topicId,startedAt:session.startedAt,completedAt:session.completedAt,
           total:session.totalQuestions,correct:session.correctAnswers,skipped:session.skippedQuestions,
           score:session.score,durationMs:session.timeSpentSeconds*1000,canonicalSaved:true,
-          answers:old?.answers??session.answers.map(a=>({...a,questionDifficulty:a.difficulty})),
+          answers:session.answers.map(a=>{
+            const metrics=old?.answers?.find(x=>x.questionId===a.questionId&&x.isCorrect===a.isCorrect&&!!x.isSkipped===!!a.isSkipped);
+            return {...a,questionDifficulty:a.difficulty,timeSpentMs:metrics?.timeSpentMs,firstSelectionMs:metrics?.firstSelectionMs,answerChanges:metrics?.answerChanges};
+          }),
         });
       }
       setReports([...map.values()].sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt)).slice(0,50));

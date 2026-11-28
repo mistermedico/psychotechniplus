@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Question, UserAnswer, SessionMode } from '../data/types';
 import { computeAdaptiveLevel, PerformanceLevel } from '../utils/adaptive';
 import { advanceAdaptive, elapsedMs } from '../utils/trainingEngine';
+import { compactSnapshot, expandSnapshot, ownerOfSource, validExamClock } from '../utils/trainingSafety';
 import { ensureSpatialVisualAssets, isSpatialQuestion } from '../utils/spatialVisualAssets';
 
 // Option order is decided by the caller (admin shuffle setting in practice-session)
@@ -11,9 +12,12 @@ function normalizeSessionQuestion(question: Question): Question {
   return isSpatialQuestion(question) ? ensureSpatialVisualAssets(question) : question;
 }
 
-const ACTIVE_SESSION_STORAGE_KEY = '@psychotechniplus/activePracticeSession';
+const LEGACY_SESSION_STORAGE_KEY = '@psychotechniplus/activePracticeSession';
+const activeKey = (owner:string) => `${LEGACY_SESSION_STORAGE_KEY}:v2:${encodeURIComponent(owner)}`;
+let hydrationEpoch=0;
+let hydration:{owner:string;promise:Promise<ActiveSession|null>}|null=null;
 
-export type SimulationSnapshot = { deadlineMs: number; pausedUntilMs?: number; sectionIndex: number; sections: Array<{ ruleId: string; ruleName: string; topicId: string; count: number; timeLimitSeconds: number; useAdaptive: boolean }>; passingScore: number };
+export type SimulationSnapshot = { deadlineMs: number; pausedUntilMs?: number; sectionIndex: number; restSeconds?: number; sections: Array<{ ruleId: string; ruleName: string; topicId: string; count: number; timeLimitSeconds: number; useAdaptive: boolean }>; passingScore: number };
 
 export interface ActiveSession {
   id: string;
@@ -32,6 +36,7 @@ export interface ActiveSession {
   selection?: { questionId: string; optionId: string; firstMs: number; changes: number };
   simulation?: SimulationSnapshot;
   speedSecondsPerQuestion?: number;
+  finalizedAt?: string;
 }
 
 interface PracticeState {
@@ -39,6 +44,7 @@ interface PracticeState {
   completedSession: ActiveSession | null;
   lastCompletedSessionId: string | null;
   hasHydratedSession: boolean;
+  hydratedOwner: string | null;
 
   startSession: (config: {
     targetId: string;
@@ -52,12 +58,12 @@ interface PracticeState {
     simulation?: SimulationSnapshot;
     speedSecondsPerQuestion?: number;
   }) => void;
-  hydrateSession: () => Promise<ActiveSession | null>;
+  hydrateSession: (owner:string) => Promise<ActiveSession | null>;
   discardSession: () => void;
   refreshSessionQuestions: (questions: Question[]) => void;
 
   recordSelection: (optionId: string) => void;
-  updateSimulation: (snapshot: SimulationSnapshot) => void;
+  updateSimulation: (snapshot: SimulationSnapshot, questionStartedAtMs?:number) => void;
   submitAnswer: (selectedAnswerId: string) => {
     isCorrect: boolean;
     timeSpent: number;
@@ -66,7 +72,7 @@ interface PracticeState {
 
   skipQuestion: () => void;
   completeUnansweredAsSkipped: () => void;
-  nextQuestion: () => boolean;
+  nextQuestion: (snapshot?: SimulationSnapshot, questionStartedAtMs?:number) => boolean;
   endSession: () => ActiveSession | null;
   getCurrentQuestion: () => Question | null;
   getAnswerForCurrent: () => UserAnswer | undefined;
@@ -78,8 +84,11 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   completedSession: null,
   lastCompletedSessionId: null,
   hasHydratedSession: false,
+  hydratedOwner: null,
 
   startSession: ({ targetId, topicId, mode, questions, initialLevel = 'beginner', sourceKey, adaptiveCandidates, abilityPrior, simulation, speedSecondsPerQuestion }) => {
+    const owner=ownerOfSource(sourceKey);
+    if(!owner||get().hydratedOwner!==owner||!get().hasHydratedSession||!questions.length)return;
     const now = new Date();
     const normalizedQuestions = questions.map(normalizeSessionQuestion);
     set({
@@ -105,49 +114,65 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     });
   },
 
-  hydrateSession: async () => {
-    if (get().hasHydratedSession) return get().session;
-    try {
-      const raw = await AsyncStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
-      if(get().hasHydratedSession) return get().session;
-      if (!raw) {
-        set({ hasHydratedSession: true });
+  hydrateSession: (owner) => {
+    if(!owner)return Promise.resolve(null);
+    if(get().hydratedOwner===owner&&get().hasHydratedSession)return Promise.resolve(get().session);
+    if(hydration?.owner===owner)return hydration.promise;
+    const epoch=++hydrationEpoch;
+    set({hydratedOwner:owner,hasHydratedSession:false,session:null,completedSession:null,lastCompletedSessionId:null});
+    const promise=(async()=>{
+      try{
+        // Drain pending writes before reading this account's snapshot.
+        await flushSnapshots();
+        let raw=await AsyncStorage.getItem(activeKey(owner));
+        let legacy=false;
+        if(!raw){
+          const candidate=await AsyncStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
+          if(candidate){
+            try{const old=expandSnapshot(candidate) as ActiveSession;if(ownerOfSource(old?.sourceKey)===owner){raw=candidate;legacy=true;}}catch{}
+          }
+        }
+        if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
+        if(!raw){set({hasHydratedSession:true});return null;}
+        const parsed=expandSnapshot(raw) as ActiveSession;
+        const validQuestion=(q:Question)=>!!q&&typeof q.id==='string'&&q.id.length>0&&
+          Number.isFinite(q.difficulty)&&q.difficulty>=1&&q.difficulty<=10&&Array.isArray(q.options)&&
+          q.options.length>=2&&q.options.every(o=>o&&typeof o.id==='string')&&
+          new Set(q.options.map(o=>o.id)).size===q.options.length&&q.options.some(o=>o.id===q.correctAnswer);
+        const valid=parsed&&ownerOfSource(parsed.sourceKey)===owner&&typeof parsed.id==='string'&&
+          ['practice','speed','simulation','review','adaptive'].includes(parsed.mode)&&
+          Array.isArray(parsed.questions)&&parsed.questions.length>0&&parsed.questions.length<=500&&parsed.questions.every(validQuestion)&&
+          new Set(parsed.questions.map(q=>q.id)).size===parsed.questions.length&&
+          (!parsed.adaptiveCandidates||(Array.isArray(parsed.adaptiveCandidates)&&parsed.adaptiveCandidates.length<=500&&parsed.adaptiveCandidates.every(validQuestion)))&&
+          Array.isArray(parsed.answers)&&parsed.answers.every(a=>a&&parsed.questions.some(q=>q.id===a.questionId)&&
+            typeof a.isCorrect==='boolean'&&typeof a.isSkipped==='boolean'&&Number.isFinite(a.timeSpent)&&a.timeSpent>=0)&&
+          new Set(parsed.answers.map(a=>a.questionId)).size===parsed.answers.length&&
+          Number.isInteger(parsed.currentIndex)&&parsed.currentIndex>=0&&parsed.currentIndex<parsed.questions.length&&
+          (parsed.mode!=='simulation'||validExamClock(parsed.simulation,parsed.questions.length));
+        if(!valid){set({hasHydratedSession:true,session:null});return null;}
+        const restored:ActiveSession={...parsed,questions:parsed.questions.map(normalizeSessionQuestion),
+          adaptiveCandidates:parsed.adaptiveCandidates?.map(normalizeSessionQuestion),
+          startedAt:new Date(parsed.startedAt),questionStartedAt:new Date(parsed.questionStartedAt)};
+        if(Number.isNaN(restored.startedAt.getTime()))restored.startedAt=new Date();
+        if(Number.isNaN(restored.questionStartedAt.getTime()))restored.questionStartedAt=new Date();
+        if(epoch!==hydrationEpoch||get().hydratedOwner!==owner)return null;
+        set({hasHydratedSession:true,session:restored});
+        if(legacy){
+          // Do not erase the legacy copy until the owner-specific write succeeds.
+          const saved=await persistCurrentPracticeSession();
+          if(saved&&epoch===hydrationEpoch&&get().hydratedOwner===owner){
+            try{const current=await AsyncStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
+            if(current===raw)await AsyncStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);}catch{}
+          }
+        }
+        return restored;
+      }catch{
+        if(epoch===hydrationEpoch&&get().hydratedOwner===owner)set({hasHydratedSession:true,session:null});
         return null;
       }
-      const parsed = JSON.parse(raw) as ActiveSession;
-      const valid = parsed
-        && typeof parsed.id === 'string'
-        && Array.isArray(parsed.questions)
-        && parsed.questions.length > 0
-        && Array.isArray(parsed.answers)
-        && new Set(parsed.questions.map(q => q.id)).size === parsed.questions.length
-        && parsed.answers.every(a => parsed.questions.some(q => q.id === a.questionId))
-        && new Set(parsed.answers.map(a => a.questionId)).size === parsed.answers.length
-        && Number.isInteger(parsed.currentIndex)
-        && parsed.currentIndex >= 0
-        && parsed.currentIndex < parsed.questions.length;
-      if (!valid) {
-        await AsyncStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
-        set({ hasHydratedSession: true, session: null });
-        return null;
-      }
-      const restored: ActiveSession = {
-        ...parsed,
-        questions: parsed.questions.map(normalizeSessionQuestion),
-        startedAt: new Date(parsed.startedAt),
-        questionStartedAt: new Date(parsed.questionStartedAt),
-        adaptiveCandidates: Array.isArray(parsed.adaptiveCandidates) ? parsed.adaptiveCandidates.map(normalizeSessionQuestion) : undefined,
-      };
-      if (Number.isNaN(restored.questionStartedAt.getTime())) restored.questionStartedAt = new Date();
-      if (Number.isNaN(restored.startedAt.getTime())) restored.startedAt = new Date();
-      set({ hasHydratedSession: true, session: restored });
-      return restored;
-    } catch {
-      if(get().hasHydratedSession) return get().session;
-      await AsyncStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY).catch(() => null);
-      set({ hasHydratedSession: true, session: null });
-      return null;
-    }
+    })().finally(()=>{if(hydration?.owner===owner&&epoch===hydrationEpoch)hydration=null;});
+    hydration={owner,promise};
+    return promise;
   },
 
   discardSession: () => {
@@ -189,21 +214,21 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   recordSelection: (optionId) => {
     const { session } = get();
     const question = session?.questions[session.currentIndex];
-    if (!session || !question || !question.options.some(o => o.id === optionId) || session.answers.some(a => a.questionId === question.id)) return;
+    if (!session || session.finalizedAt || !question || !question.options.some(o => o.id === optionId) || session.answers.some(a => a.questionId === question.id)) return;
     const previous = session.selection?.questionId === question.id ? session.selection : undefined;
     if (previous?.optionId === optionId) return;
     const selection = { questionId: question.id, optionId, firstMs: previous?.firstMs ?? elapsedMs(session.questionStartedAt.getTime(), Date.now()), changes: previous ? previous.changes + 1 : 0 };
     set({ session: { ...session, selection } });
   },
 
-  updateSimulation: (snapshot) => {
+  updateSimulation: (snapshot, questionStartedAtMs) => {
     const { session } = get();
-    if (session?.mode === 'simulation') set({ session: { ...session, simulation: snapshot } });
+    if (session?.mode === 'simulation' && !session.finalizedAt && validExamClock(snapshot,session.questions.length)) set({ session: { ...session, simulation: snapshot, ...(questionStartedAtMs!==undefined?{questionStartedAt:new Date(questionStartedAtMs)}:{}) } });
   },
 
   submitAnswer: (selectedAnswerId) => {
     const { session } = get();
-    if (!session) return { isCorrect: false, timeSpent: 0, correctAnswerId: '' };
+    if (!session || session.finalizedAt) return { isCorrect: false, timeSpent: 0, correctAnswerId: '' };
 
     const question = session.questions[session.currentIndex];
     if (!question) return { isCorrect: false, timeSpent: 0, correctAnswerId: '' };
@@ -217,7 +242,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     }
     if (!question.options.some(o => o.id === selectedAnswerId)) return { isCorrect: false, timeSpent: 0, correctAnswerId: '' };
     const isCorrect = question.correctAnswer === selectedAnswerId;
-    const timeSpentMs = elapsedMs(session.questionStartedAt.getTime(), Date.now());
+    const timeSpentMs = Math.min(86400000,elapsedMs(session.questionStartedAt.getTime(), Date.now()));
     const timeSpent = Math.round(timeSpentMs / 1000);
     const selection = session.selection?.questionId === question.id ? session.selection : undefined;
 
@@ -228,7 +253,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       timeSpent,
       timeSpentMs,
       firstSelectionMs: selection?.firstMs,
-      answerChanges: selection?.changes ?? 0,
+      answerChanges: selection?.changes,
       isSkipped: false,
       questionDifficulty: question.difficulty,
     };
@@ -249,11 +274,11 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
 
   skipQuestion: () => {
     const { session } = get();
-    if (!session) return;
+    if (!session || session.finalizedAt) return;
     const question = session.questions[session.currentIndex];
     if (!question) return;
     if (session.answers.some(answer => answer.questionId === question.id)) return;
-    const timeSpentMs = elapsedMs(session.questionStartedAt.getTime(), Date.now());
+    const timeSpentMs = Math.min(86400000,elapsedMs(session.questionStartedAt.getTime(), Date.now()));
     const timeSpent = Math.round(timeSpentMs / 1000);
     const answer: UserAnswer = {
       questionId: question.id,
@@ -265,11 +290,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       questionDifficulty: question.difficulty,
     };
     const updatedAnswers = [...session.answers, answer];
-    const history = updatedAnswers.filter(a => !a.isSkipped).map(a => ({
-      isCorrect: a.isCorrect,
-      difficulty: a.questionDifficulty,
-    }));
-    const newLevel = computeAdaptiveLevel(history, session.adaptiveLevel);
+    const newLevel = session.adaptiveLevel;
 
     set(state => ({
       session: state.session
@@ -296,22 +317,23 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         isSkipped: true,
         questionDifficulty: question.difficulty,
       }));
-    if (skippedAnswers.length === 0) return;
+    if (session.finalizedAt) return;
     set(state => ({
       session: state.session
-        ? { ...state.session, answers: [...state.session.answers, ...skippedAnswers] }
+        ? { ...state.session, answers: [...state.session.answers, ...skippedAnswers], finalizedAt: new Date(now).toISOString() }
         : null,
     }));
   },
 
-  nextQuestion: () => {
+  nextQuestion: (snapshot, questionStartedAtMs) => {
     const { session } = get();
-    if (!session) return false;
+    if (!session || session.finalizedAt || !session.answers.some(a=>a.questionId===session.questions[session.currentIndex]?.id)) return false;
+    if(snapshot&&!validExamClock(snapshot,session.questions.length))return false;
     const next = session.currentIndex + 1;
     if (next >= session.questions.length) return false;
     set(state => ({
       session: state.session
-        ? { ...state.session, currentIndex: next, questionStartedAt: new Date(), selection: undefined }
+        ? { ...state.session, currentIndex: next, questionStartedAt: new Date(questionStartedAtMs??Date.now()), selection: undefined, ...(snapshot?{simulation:snapshot}:{}) }
         : null,
     }));
     return true;
@@ -320,7 +342,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   // Choose from the authorized, frozen candidate snapshot, never from a live edit.
   getAdaptiveNext: () => {
     const { session } = get();
-    if (!session) return false;
+    if (!session || session.finalizedAt) return false;
     const next = advanceAdaptive(session.questions, session.adaptiveCandidates ?? session.questions, session.answers, session.currentIndex, session.abilityPrior ?? 5);
     if (!next) return false;
     set({ session: { ...session, questions: next.questions, currentIndex: next.index, questionStartedAt: new Date(), selection: undefined } });
@@ -352,33 +374,40 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   },
 }));
 
-let lastPersistedSession: ActiveSession | null = null;
-let pendingSnapshot: {session:ActiveSession|null;remove:boolean}|null=null;
-let persistence: Promise<boolean>|null=null;
-function flushSnapshots():Promise<boolean>{
+const pendingSnapshots = new Map<string,ActiveSession|null>();
+const lastWrite = new Map<string,boolean>();
+let persistence:Promise<void>|null=null;
+function flushSnapshots():Promise<void>{
   if(persistence)return persistence;
-  persistence=(async()=>{
-    let ok=true;
-    while(pendingSnapshot){
-      const snapshot=pendingSnapshot; pendingSnapshot=null;
+  persistence=Promise.resolve().then(async()=>{
+    while(pendingSnapshots.size){
+      const next=pendingSnapshots.entries().next().value;
+      if(!next)break;
+      const [key,snapshot]=next;
+      pendingSnapshots.delete(key);
       try{
-        if(snapshot.session)await AsyncStorage.setItem(ACTIVE_SESSION_STORAGE_KEY,JSON.stringify(snapshot.session));
-        else if(snapshot.remove)await AsyncStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
-        ok=true;
-      }catch{ok=false;}
+        if(snapshot)await AsyncStorage.setItem(key,compactSnapshot(snapshot));
+        else await AsyncStorage.removeItem(key);
+        lastWrite.set(key,true);
+      }catch{lastWrite.set(key,false);}
     }
-    return ok;
-  })().finally(()=>{persistence=null;if(pendingSnapshot)void flushSnapshots();});
+  }).finally(()=>{persistence=null;if(pendingSnapshots.size)void flushSnapshots();});
   return persistence;
 }
 export async function persistCurrentPracticeSession():Promise<boolean>{
   const state=usePracticeStore.getState();
-  pendingSnapshot={session:state.session,remove:state.hasHydratedSession};
-  return flushSnapshots();
+  if(!state.hydratedOwner||!state.hasHydratedSession)return false;
+  const key=activeKey(state.hydratedOwner);
+  if(state.session&&ownerOfSource(state.session.sourceKey)!==state.hydratedOwner)return false;
+  pendingSnapshots.set(key,state.session);
+  do{await flushSnapshots();}while(persistence||pendingSnapshots.has(key));
+  return lastWrite.get(key)===true;
 }
-usePracticeStore.subscribe(state=>{
-  if(state.session===lastPersistedSession)return;
-  lastPersistedSession=state.session;
-  pendingSnapshot={session:state.session,remove:state.hasHydratedSession};
+usePracticeStore.subscribe((state,previous)=>{
+  if(state.session===previous.session||!state.hydratedOwner||!state.hasHydratedSession)return;
+  if(state.session&&ownerOfSource(state.session.sourceKey)!==state.hydratedOwner)return;
+  // Switching identities does not delete the previous owner's active session.
+  if(!state.session&&state.hydratedOwner!==previous.hydratedOwner)return;
+  pendingSnapshots.set(activeKey(state.hydratedOwner),state.session);
   void flushSnapshots();
 });

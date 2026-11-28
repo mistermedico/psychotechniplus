@@ -23,6 +23,7 @@ import { canShowAdsForUser, showInterstitialAfterSession } from '../lib/ads';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../components/PremiumUpgradeCard';
 import { summarizeBehavior } from '../utils/trainingEngine';
+import { ownerOfSource } from '../utils/trainingSafety';
 import { canAccessQuestion } from '../lib/accessControl';
 
 
@@ -66,14 +67,14 @@ export default function Results() {
   const completedSessions = useUserStore(s => s.totalSessions);
   const userId = useUserStore(s=>s.userId);
   const completedSession = usePracticeStore(s => s.completedSession);
-  const reviewSession = completedSession && completedSession.id === params.sessionId && completedSession.sourceKey?.split('|').at(-1) === userId && completedSession.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin)) ? completedSession : null;
+  const reviewSession = completedSession && completedSession.id === params.sessionId && ownerOfSource(completedSession.sourceKey) === userId && completedSession.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin)) ? completedSession : null;
   const behavior = summarizeBehavior(reviewSession?.answers ?? []);
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
   const timeSpent = reviewSession?.answers.reduce((sum, answer) => sum + answer.timeSpent, 0) ?? 0;
   const isSimulationReview = reviewSession?.mode === 'simulation';
   const passingScore = isSimulationReview
-    ? safeInt(params.passingScore, Number(template?.passingScore ?? examSettings.defaultPassingScore), 0, 100)
+    ? safeInt(String(reviewSession?.simulation?.passingScore ?? template?.passingScore ?? examSettings.defaultPassingScore), 60, 0, 100)
     : null;
   // Simulations use the same weighted exam score that finishSession saved and used for the pass badge.
   const simulationScores = reviewSession && isSimulationReview

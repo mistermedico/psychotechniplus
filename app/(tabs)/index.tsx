@@ -13,11 +13,12 @@ import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius } from '../../constants/theme';
 import { LEVEL_LABELS } from '../../utils/adaptive';
 import { recommendTopic } from '../../utils/trainingEngine';
+import { resumeParams } from '../../utils/trainingSafety';
 import { usePracticeStore } from '../../store/practiceStore';
 import { useFocusEffect } from 'expo-router';
 import { visiblePracticeTopics } from '../../utils/topicVisibility';
 import { serverDateKey } from '../../utils/date';
-import { canAccessMode, canAccessPremiumFeature, canAccessTopic } from '../../lib/accessControl';
+import { canAccessMode, canAccessPremiumFeature, canAccessTopic, canAccessQuestion } from '../../lib/accessControl';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../../components/PremiumUpgradeCard';
 import { AdBanner } from '../../components/AdBanner';
@@ -80,14 +81,11 @@ export default function Dashboard() {
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const activeTraining = usePracticeStore(s=>s.session);
   const hydrateTraining = usePracticeStore(s=>s.hydrateSession);
-  useFocusEffect(React.useCallback(()=>{void hydrateTraining();},[hydrateTraining,userId]));
-  const resumeParts = activeTraining?.sourceKey?.split('|');
-  const canResume = !!activeTraining && resumeParts?.length===11 && resumeParts[10]===userId && resumeParts[9]==='user' && activeTraining.questions.every(q=>q.accessLevel!=='premium'||isPremium);
-  const resumeTraining = () => {
-    if(!canResume||!resumeParts)return;
-    const [targetId,topicId,mode,templateId,questionId,challengeQuestionId,challengeId,difficulty,questionLimit]=resumeParts;
-    router.push({pathname:'/practice-session',params:{targetId,topicId,mode,templateId,questionId,challengeQuestionId,challengeId,difficulty,questionLimit}});
-  };
+  useFocusEffect(React.useCallback(()=>{if(userId)void hydrateTraining(userId);},[hydrateTraining,userId]));
+  const savedParams=resumeParams(activeTraining?.sourceKey,userId);
+  const savedTopic=topics.find(t=>t.id===activeTraining?.topicId);
+  const canResume=!!activeTraining&&!!savedParams&&(!savedTopic||canAccessTopic(savedTopic,isPremium,premiumConfig))&&canAccessMode(activeTraining.mode,isPremium,premiumConfig,practiceSettings.premiumOnlyModes)&&(activeTraining.mode!=='simulation'||isPremium)&&[...activeTraining.questions,...(activeTraining.adaptiveCandidates??[])].every(q=>canAccessQuestion(q,isPremium));
+  const resumeTraining=()=>{if(canResume&&savedParams)router.navigate({pathname:'/practice-session',params:savedParams});};
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +93,7 @@ export default function Dashboard() {
       setRecentSessions([]);
       return;
     }
+    setRecentSessions(old=>old.filter(r=>r.userId===userId));
     setSessionsLoading(true);
     loadUserSessionHistory(userId, 8)
       .then(rows => { if (!cancelled) setRecentSessions(rows); })
@@ -139,7 +138,7 @@ export default function Dashboard() {
   const go = (topicId: string, opts?: { questionLimit?: string; mode?: string }) => {
     if (!topicId || !selectedTarget) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push({
+    router.navigate({
       pathname: '/practice-session',
       params: { topicId, targetId: selectedTarget?.id ?? '', mode: opts?.mode ?? 'practice', ...(opts?.questionLimit ? { questionLimit: opts.questionLimit } : {}) },
     });
@@ -378,7 +377,7 @@ export default function Dashboard() {
                 <Text style={styles.sessionEmptyText}>טוען את היסטוריית הסשנים...</Text>
               ) : recentSessions.length === 0 ? (
                 <Text style={styles.sessionEmptyText}>לא השלמת עדיין סשן. התוצאות יופיעו כאן לאחר התרגול הראשון.</Text>
-              ) : recentSessions.map(item => {
+              ) : recentSessions.filter(item=>item.userId===userId).map(item => {
                 const sessionTopic = topics.find(topic => topic.id === item.topicId);
                 const durationMinutes = Math.floor(item.timeSpentSeconds / 60);
                 const durationSeconds = item.timeSpentSeconds % 60;
