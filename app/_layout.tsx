@@ -403,7 +403,9 @@ export default function RootLayout() {
         startPublicRealtimeSync();
       }
     });
-    return () => subscription.remove();
+    const retryOnline=()=>{const {userId,isAuthenticated}=useUserStore.getState();if(userId&&isAuthenticated)void retryPendingTrainingReports(userId);};
+    if(Platform.OS==='web'&&typeof window!=='undefined')window.addEventListener('online',retryOnline);
+    return()=>{subscription.remove();if(Platform.OS==='web'&&typeof window!=='undefined')window.removeEventListener('online',retryOnline);};
   }, [
     checkPurchaseStatus,
     loadPublicData,
