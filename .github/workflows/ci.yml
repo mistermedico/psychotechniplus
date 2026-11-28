@@ -40,7 +40,7 @@ jobs:
         run: node --test scripts/verify-reasoning-tests.mjs scripts/verify-timed-reasoning.mjs scripts/verify-visual-search.mjs scripts/verify-construction-tests.mjs scripts/verify-practice-scoring.mjs scripts/verify-training-engine.mjs
 
       - name: Validate newly added question pack
-        run: node scripts/validate-question-bank.cjs --file data/training-coverage-pack-20261128.json
+        run: node --test scripts/verify-training-coverage.mjs
 
       - name: Web build
         run: npm run build:web
