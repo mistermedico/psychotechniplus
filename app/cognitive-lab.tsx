@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -12,6 +12,8 @@ import { useAdminStore } from '../store/adminStore';
 import { useUserStore } from '../store/userStore';
 import { showInterstitialAfterSession } from '../lib/ads';
 import { logger } from '../utils/logger';
+import { secondsLeft } from '../utils/trainingEngine';
+import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 
 type GameId = 'memory' | 'reaction' | 'pressure' | 'switching' | 'coding' | 'sequence' | 'scanning' | 'spatial' | 'inhibition' | 'dual';
 type Phase = 'menu' | 'intro' | 'memorize' | 'play' | 'result';
@@ -131,6 +133,12 @@ export default function CognitiveLab() {
   const [sequenceRound, setSequenceRound] = useState(makeSequenceRound);
   const [scanningRound, setScanningRound] = useState(makeScanningRound);
   const finishingRef = useRef(false);
+  const clockDeadline = useRef(0);
+  const phaseRef = useRef<Phase>('menu');
+  const attemptCounts = useRef({ score: 0, attempts: 0 });
+  const responseTimes = useRef<number[]>([]);
+  const stimulusAt = useRef(0);
+  const specialReport = useSpecialTrainingReport('cognitive');
   const answerLockedRef = useRef(false);
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const answerUnlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,44 +152,21 @@ export default function CognitiveLab() {
     answerLockedRef.current = true;
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     if (answerUnlockTimerRef.current) clearTimeout(answerUnlockTimerRef.current);
+    phaseRef.current = 'result';
     setPhase('result');
-    const completedAt = new Date();
-    const started = startedAt ?? completedAt;
-    const total = Math.max(1, attempts);
-    const correct = Math.min(score, total);
-    if (userId) {
-      const id = `cognitive_${game}_${Date.now()}`;
-      try {
-        const saved = await addSessionRecord({
-          id,
-          userId,
-          userName: name || undefined,
-          targetId: 'target_psychometric',
-          topicId: `cognitive_${game}`,
-          mode: `cognitive_${game}`,
-          templateName: config.title,
-          totalQuestions: total,
-          correctAnswers: correct,
-          skippedQuestions: 0,
-          score: Math.round((correct / total) * 100),
-          timeSpentSeconds: Math.max(1, Math.round((completedAt.getTime() - started.getTime()) / 1000)),
-          startedAt: started.toISOString(),
-          completedAt: completedAt.toISOString(),
-          answers: [],
-        });
-        if (saved) recordSession(correct, total);
-      } catch (error: any) {
-        logger.warn('cognitive-lab', `Could not persist result: ${error?.message ?? String(error)}`);
-      }
-    }
+    const {score: actualScore, attempts: actualAttempts} = attemptCounts.current;
+    specialReport.save({title: config.title, total: actualAttempts, correct: actualScore, skipped: 0, score: actualAttempts ? Math.round(actualScore/actualAttempts*100) : null, durationMs: Math.max(0,Math.min(config.seconds*1000,Date.now()-(startedAt?.getTime()??Date.now())))});
     if (!isPremium && !isAdmin) showInterstitialAfterSession().catch(() => null);
   }, [addSessionRecord, attempts, config.title, game, isAdmin, isPremium, name, recordSession, score, startedAt, userId]);
 
   useEffect(() => {
-    if ((phase !== 'play' && phase !== 'memorize') || remaining <= 0) return;
-    const timer = setTimeout(() => setRemaining(value => value - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [phase, remaining]);
+    if (phase !== 'play' && phase !== 'memorize') return;
+    const tick = () => setRemaining(secondsLeft(clockDeadline.current,Date.now()));
+    tick();
+    const timer = setInterval(tick, 200);
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') tick(); });
+    return () => { clearInterval(timer); sub.remove(); };
+  }, [phase]);
   useEffect(() => {
     if ((phase === 'play' || phase === 'memorize') && remaining === 0 && startedAt) void finish();
   }, [finish, phase, remaining, startedAt]);
@@ -190,12 +175,18 @@ export default function CognitiveLab() {
     if (answerUnlockTimerRef.current) clearTimeout(answerUnlockTimerRef.current);
   }, []);
 
+  const recordTrial = (correct:boolean) => {
+    attemptCounts.current.attempts++;
+    if(correct) attemptCounts.current.score++;
+    setAttempts(attemptCounts.current.attempts); setScore(attemptCounts.current.score);
+    if (game === 'reaction') responseTimes.current.push(Math.max(0,Date.now()-stimulusAt.current));
+  };
   const acceptSingleAnswer = (correct: boolean, advance: () => void) => {
-    if (answerLockedRef.current || finishingRef.current || remaining <= 0) return;
+    if (answerLockedRef.current || finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current) return;
     answerLockedRef.current = true;
-    setAttempts(value => value + 1);
-    if (correct) setScore(value => value + 1);
+    recordTrial(correct);
     advance();
+    stimulusAt.current = Date.now();
     if (answerUnlockTimerRef.current) clearTimeout(answerUnlockTimerRef.current);
     answerUnlockTimerRef.current = setTimeout(() => { answerLockedRef.current = false; }, 120);
   };
@@ -205,14 +196,19 @@ export default function CognitiveLab() {
     if (answerUnlockTimerRef.current) clearTimeout(answerUnlockTimerRef.current);
     answerLockedRef.current = false;
     finishingRef.current = false;
+    specialReport.begin();
+    clockDeadline.current = Date.now() + config.seconds*1000;
+    attemptCounts.current = {score:0,attempts:0};
+    responseTimes.current = []; stimulusAt.current = Date.now();
+    phaseRef.current = game === 'memory' || game === 'spatial' ? 'memorize' : 'play';
     setScore(0); setAttempts(0); setMemoryInput([]); setRemaining(config.seconds); setStartedAt(new Date());
     if (game === 'memory') {
       setMemorySequence(makeMemorySequence(4));
       setPhase('memorize');
-      revealTimerRef.current = setTimeout(() => setPhase('play'), 2400);
+      revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 2400);
     } else if (game === 'spatial') {
       setSpatialSequence(makeSpatialRound()); setSpatialInput([]); setPhase('memorize');
-      revealTimerRef.current = setTimeout(() => setPhase('play'), 2200);
+      revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 2200);
     } else {
       setReactionRound(makeReactionRound()); setPressureRound(makePressureRound()); setSwitchRound(makeSwitchRound());
       setInhibitionRound(makeInhibitionRound()); setDualRound(makeDualRound()); setCodingRound(makeCodingRound());
@@ -221,17 +217,17 @@ export default function CognitiveLab() {
   };
 
   const chooseMemory = (symbol: string) => {
-    if (finishingRef.current || remaining <= 0) return;
+    if (finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current) return;
     const next = [...memoryInput, symbol];
     setMemoryInput(next);
     if (next.length < memorySequence.length) return;
     const correct = next.every((item, index) => item === memorySequence[index]);
-    setAttempts(value => value + 1);
-    if (correct) setScore(value => value + 1);
+    phaseRef.current = 'memorize';
+    recordTrial(correct);
     const nextLength = Math.min(8, 4 + Math.floor((attempts + 1) / 2));
     setMemoryInput([]); setMemorySequence(makeMemorySequence(nextLength)); setPhase('memorize');
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
-    revealTimerRef.current = setTimeout(() => setPhase('play'), 1600);
+    revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 1600);
   };
   const chooseReaction = (index: number) => {
     acceptSingleAnswer(index === reactionRound.oddIndex, () => setReactionRound(makeReactionRound()));
@@ -243,15 +239,15 @@ export default function CognitiveLab() {
     acceptSingleAnswer(answer === switchRound.correct, () => setSwitchRound(makeSwitchRound()));
   };
   const chooseSpatial = (index: number) => {
-    if (finishingRef.current || remaining <= 0 || spatialInput.includes(index)) return;
+    if (finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current || spatialInput.includes(index)) return;
     const next = [...spatialInput, index];
     setSpatialInput(next);
     if (next.length < spatialSequence.length) return;
-    setAttempts(value => value + 1);
-    if (next.every(item => spatialSequence.includes(item))) setScore(value => value + 1);
+    phaseRef.current = 'memorize';
+    recordTrial(next.every(item => spatialSequence.includes(item)));
     setSpatialSequence(makeSpatialRound()); setSpatialInput([]); setPhase('memorize');
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
-    revealTimerRef.current = setTimeout(() => setPhase('play'), 1500);
+    revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 1500);
   };
   const chooseInhibition = (colorName: string) => {
     acceptSingleAnswer(colorName === inhibitionRound.word.name, () => setInhibitionRound(makeInhibitionRound()));
@@ -276,6 +272,8 @@ export default function CognitiveLab() {
         if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
         if (answerUnlockTimerRef.current) clearTimeout(answerUnlockTimerRef.current);
         answerLockedRef.current = false;
+        phaseRef.current='menu';
+        clockDeadline.current=0;
         setPhase('menu'); setStartedAt(null);
       };
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -316,7 +314,7 @@ export default function CognitiveLab() {
         ) : phase === 'intro' ? (
           <View style={styles.center}><Text style={styles.heroIcon}>{config.icon}</Text><Text style={styles.heroTitle}>{config.title}</Text><Text style={styles.heroBody}>{config.subtitle}</Text><Text style={styles.instructions}>התרגיל מתחיל מיד לאחר הלחיצה. עבוד מהר, אבל אל תנחש: הדיוק חשוב לא פחות מהמהירות.</Text><Pressable onPress={start} style={styles.primaryButton}><Text style={styles.primaryButtonText}>התחל אימון</Text></Pressable></View>
         ) : phase === 'result' ? (
-          <ScrollView contentContainerStyle={[styles.center, { paddingBottom: insets.bottom + 32 }]}><Text style={styles.heroIcon}>🏁</Text><Text style={styles.heroTitle}>האימון הושלם</Text><View style={styles.resultRow}><Result value={String(score)} label="נכונות" /><Result value={`${accuracy}%`} label="דיוק" /><Result value={String(attempts)} label="ניסיונות" /></View><AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="practice" /><Pressable onPress={start} style={styles.primaryButton}><Text style={styles.primaryButtonText}>נסה שוב</Text></Pressable><Pressable onPress={() => setPhase('menu')} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>חזרה לכל האימונים</Text></Pressable></ScrollView>
+          <ScrollView contentContainerStyle={[styles.center, { paddingBottom: insets.bottom + 32 }]}><Text style={styles.heroIcon}>🏁</Text><Text style={styles.heroTitle}>האימון הושלם</Text><View style={styles.resultRow}><Result value={String(score)} label="נכונות" /><Result value={attempts ? `${accuracy}%` : "—"} label="דיוק" /><Result value={String(attempts)} label="ניסיונות" /></View>{game==="reaction" && responseTimes.current.length>0 && <Text style={styles.instructions}>זמן תגובה ממוצע: {Math.round(responseTimes.current.reduce((a,b)=>a+b,0)/responseTimes.current.length)} מילישניות · מדד אימון תלוי מכשיר</Text>}<AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="practice" /><Pressable onPress={start} style={styles.primaryButton}><Text style={styles.primaryButtonText}>נסה שוב</Text></Pressable><Pressable onPress={() => setPhase('menu')} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>חזרה לכל האימונים</Text></Pressable></ScrollView>
         ) : (
           <ScrollView contentContainerStyle={[styles.playArea, { paddingBottom: insets.bottom + 28 }]} showsVerticalScrollIndicator={false}>
             <View style={styles.timerRow}><Text style={styles.timer}>{remaining}</Text><Text style={styles.liveScore}>נכון {score} מתוך {attempts}</Text></View>
