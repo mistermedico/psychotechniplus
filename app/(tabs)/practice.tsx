@@ -17,6 +17,13 @@ import { Target, Topic } from '../../data/types';
 import { visiblePracticeTopics } from '../../utils/topicVisibility';
 import { useSettingsStore } from '../../store/settingsStore';
 import { supabase } from '../../lib/supabase';
+import { createFunnelJourney, trackPremiumFunnel } from '../../lib/premiumFunnel';
+
+function openPracticePremium() {
+  const journey = createFunnelJourney();
+  trackPremiumFunnel(journey, 'upgrade_click', '/practice');
+  router.push({ pathname: '/paywall', params: { source: '/practice', journey } });
+}
 import {
   emptyFreePracticeUsage,
   getFreePracticeBlock,
@@ -176,7 +183,7 @@ export default function PracticeTab() {
     if (!isGuest || isPremium || paywallAutoShownRef.current) return;
     paywallAutoShownRef.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push('/paywall');
+    openPracticePremium();
   }, [isGuest, isPremium, usageBlock]);
 
   const switchTab = (tab: PracticeTab) => {
@@ -189,7 +196,7 @@ export default function PracticeTab() {
     const selectedTopic = topics.find(t => t.id === selectedTopicId);
     if (selectedTopic && !canAccessTopic(selectedTopic, isPremium, premiumConfig)) {
       Alert.alert('פרימיום בלבד', 'הנושא הזה כלול בפרימיום. אפשר לבחור נושא פתוח או להציג את התוכניות.', [
-        { text: 'שדרג', onPress: () => router.push('/paywall') },
+        { text: 'שדרג', onPress: () => openPracticePremium() },
         { text: 'ביטול', style: 'cancel' },
       ]);
       return;
@@ -197,7 +204,7 @@ export default function PracticeTab() {
     if (!isPremium && usageBlock) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Alert.alert('מכסת התרגול הסתיימה', usageBlock, [
-        { text: 'שדרג לפרימיום', onPress: () => router.push('/paywall') },
+        { text: 'שדרג לפרימיום', onPress: () => openPracticePremium() },
         { text: 'הבנתי', style: 'cancel' },
       ]);
       return;
@@ -208,7 +215,7 @@ export default function PracticeTab() {
         'פרימיום בלבד',
         'מצב זה זמין למנויי פרימיום בלבד. שדרג את החשבון שלך.',
         [
-          { text: 'שדרג', onPress: () => router.push('/paywall') },
+          { text: 'שדרג', onPress: () => openPracticePremium() },
           { text: 'ביטול', style: 'cancel' },
         ]
       );
@@ -232,12 +239,12 @@ export default function PracticeTab() {
     if (!tmpl) return;
     if (!isPremium) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      router.push('/paywall');
+      openPracticePremium();
       return;
     }
     if (!canAccessPremiumFeature('simulations', isPremium, premiumConfig)) {
       Alert.alert('פרימיום בלבד', 'מבחנים חכמים נעולים לפי הגדרות המנהל.', [
-        { text: 'שדרג', onPress: () => router.push('/paywall') },
+        { text: 'שדרג', onPress: () => openPracticePremium() },
         { text: 'ביטול', style: 'cancel' },
       ]);
       return;
@@ -343,7 +350,7 @@ export default function PracticeTab() {
             onStart={handleStartSimulation}
             onLockedPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.push('/paywall');
+              openPracticePremium();
             }}
             isPremium={isPremium}
             canStartSimulations={isPremium}
@@ -444,7 +451,7 @@ function FreePracticePane({
           </View>
           {!isPremium && (
             <Pressable
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/paywall'); }}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openPracticePremium(); }}
               style={({ pressed }) => [styles.upgradeChip, { opacity: pressed ? 0.75 : 1 }]}
             >
               <LinearGradient colors={Colors.gradients.primary} style={styles.upgradeChipGrad}>
@@ -487,7 +494,7 @@ function FreePracticePane({
                 onPress={() => {
                   if (isLocked) {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                    router.push('/paywall');
+                    openPracticePremium();
                     return;
                   }
                   Haptics.selectionAsync();
@@ -599,7 +606,7 @@ function FreePracticePane({
                 onPress={() => {
                   if (isLocked) {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                    router.push('/paywall');
+                    openPracticePremium();
                     return;
                   }
                   Haptics.selectionAsync();
