@@ -95,6 +95,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if(!owner||get().hydratedOwner!==owner||!get().hasHydratedSession||get().hydrationFailed||get().session||!questions.length)return;
     const now = new Date();
     const normalizedQuestions = questions.map(normalizeSessionQuestion);
+    if(normalizedQuestions.length>500||new Set(normalizedQuestions.map(q=>q.id)).size!==normalizedQuestions.length||normalizedQuestions.some(q=>!q.id||!Array.isArray(q.options)||!q.options.some(o=>o.id===q.correctAnswer))||(mode==='simulation'&&!validExamClock(simulation,normalizedQuestions.length)))return;
     set({
       completedSession: null,
       lastCompletedSessionId: null,
@@ -213,36 +214,9 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     set({ session: null });
   },
 
-  refreshSessionQuestions: (questions) => {
-    const { session } = get();
-    if (!session || questions.length === 0) return;
-
-    const normalizedQuestions = questions.map(normalizeSessionQuestion);
-    const incomingById = new Map(normalizedQuestions.map(question => [question.id, question]));
-    const answeredIds = new Set(session.answers.map(answer => answer.questionId));
-    const oldCurrentId = session.questions[session.currentIndex]?.id;
-
-    const mergedExisting = session.questions
-      .map(question => incomingById.get(question.id) ?? (answeredIds.has(question.id) ? question : null))
-      .filter((question): question is Question => Boolean(question));
-
-    const existingIds = new Set(mergedExisting.map(question => question.id));
-    const additions = normalizedQuestions.filter(question => !existingIds.has(question.id));
-    const nextQuestions = [...mergedExisting, ...additions];
-    if (nextQuestions.length === 0) return;
-
-    let nextIndex = nextQuestions.findIndex(question => question.id === oldCurrentId);
-    if (nextIndex === -1) nextIndex = Math.min(session.currentIndex, nextQuestions.length - 1);
-    const nextCurrentId = nextQuestions[nextIndex]?.id;
-
-    set({
-      session: {
-        ...session,
-        questions: nextQuestions,
-        currentIndex: nextIndex,
-        questionStartedAt: nextCurrentId !== oldCurrentId ? new Date() : session.questionStartedAt,
-      },
-    });
+  refreshSessionQuestions: (_questions) => {
+    // Existing attempts intentionally keep a frozen question and option order.
+    // Updates to the bank apply to the next session only.
   },
 
   recordSelection: (optionId) => {
