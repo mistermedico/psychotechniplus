@@ -54,27 +54,27 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { value: '499', label: 'שאלות תרגול פעילות' },
+  { value: '✓', label: 'מאגר שאלות לתרגול' },
   { value: '4', label: 'תחומי תרגול' },
-  { value: '12', label: 'סימולציות פעילות' },
+  { value: '✓', label: 'סימולציות ומבחנים' },
 ];
 
 const HOW_STEPS = [
-  { icon: '📋', title: 'הירשם', desc: 'הרשמה מהירה ב-30 שניות' },
+  { icon: '📋', title: 'התחל בחינם', desc: 'אפשר לתרגל מיד גם ללא חשבון' },
   { icon: '🧠', title: 'תרגל', desc: 'שאלות מותאמות לרמתך' },
   { icon: '🚀', title: 'התקדם', desc: 'עקוב אחרי ההתקדמות ותרגל נקודות חולשה' },
 ];
 
 const TESTIMONIALS = [
   {
-    stars: '⭐⭐⭐⭐⭐',
-    text: 'התרגול האדפטיבי עזר לי להבין איפה אני צריך להשתפר.',
-    author: '— משתמש תרגול',
+    stars: 'תרגול מותאם',
+    text: 'בחירת רמת קושי והתמקדות בנושאים שבהם תרצו להשתפר.',
+    author: 'חשיבה כמותית, לוגית, מילולית ומרחבית',
   },
   {
-    stars: '⭐⭐⭐⭐⭐',
-    text: 'הסימולציות עזרו לי לתרגל עבודה עם זמן ולנתח טעויות.',
-    author: '— מתרגל באפליקציה',
+    stars: 'מבחנים חכמים',
+    text: 'תרגול עם מגבלת זמן, ולאחריו דוח תוצאות וניתוח ביצועים.',
+    author: 'סימולציות ומעקב אישי',
   },
 ];
 
@@ -285,13 +285,13 @@ export default function LandingScreen() {
             </View>
 
             <Text style={styles.appName}>פסיכוטכניPlus</Text>
-            <Text style={styles.tagline}>דרך חכמה לתרגל לפסיכוטכני, עם שאלות, סימולציות ומעקב התקדמות אישי.</Text>
+            <Text style={styles.tagline}>התכונן לפסיכוטכני עם תרגול מותאם לרמה, סימולציות, מעבדת ביצועים ומשוב אישי.</Text>
             <Text style={styles.subTagline}>מנוע אדפטיבי · תרגול חכם · סימולציות מלאות</Text>
 
             <View style={styles.heroPreview}>
               <BlurView intensity={28} tint="dark" style={styles.heroPreviewBlur}>
                 <View style={styles.previewHeader}>
-                  <Text style={styles.previewPill}>LIVE ELO</Text>
+                  <Text style={styles.previewPill}>דוגמה לדוח</Text>
                   <Text style={styles.previewTitle}>דיוק אימון בזמן אמת</Text>
                 </View>
                 <View style={styles.previewScoreRow}>
@@ -303,8 +303,8 @@ export default function LandingScreen() {
                   </View>
                 </View>
                 <View style={styles.previewFooter}>
-                  <Text style={styles.previewFooterText}>חולשה מזוהה: סדרות כמותיות</Text>
-                  <Text style={styles.previewFooterBadge}>תוכנית חדשה נבנתה</Text>
+                  <Text style={styles.previewFooterText}>דוגמה לנושא לשיפור: סדרות כמותיות</Text>
+                  <Text style={styles.previewFooterBadge}>המלצת תרגול</Text>
                 </View>
               </BlurView>
             </View>
@@ -419,9 +419,9 @@ export default function LandingScreen() {
           }]}>
             <View style={styles.sectionHeader}>
               <View style={styles.sectionTag}>
-                <Text style={styles.sectionTagText}>מה אומרים עלינו</Text>
+                <Text style={styles.sectionTagText}>מה אפשר לתרגל</Text>
               </View>
-              <Text style={styles.sectionTitle}>משתמשים שמתרגלים בעקביות</Text>
+              <Text style={styles.sectionTitle}>מיומנויות בכל אימון</Text>
             </View>
             <ScrollView
               horizontal
