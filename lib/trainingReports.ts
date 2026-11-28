@@ -64,7 +64,7 @@ export async function saveTrainingReport(report:TrainingReport,pendingSession?:S
   if(!report.userId||!report.id)return false;
   const entry:LocalEntry={report,remoteSaved:false,pendingSession};
   const saved=await put(entry);
-  if(saved) void syncEntry(entry);
+  void syncEntry(entry);
   return saved;
 }
 export async function loadLocalTrainingReports(userId:string):Promise<TrainingReport[]> {
