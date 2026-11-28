@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, useRootNavigationState } from 'expo-router';
 import * as Haptics from '../utils/haptics';
-import { usePracticeStore } from '../store/practiceStore';
+import { usePracticeStore, persistCurrentPracticeSession } from '../store/practiceStore';
 import { useUserStore } from '../store/userStore';
 import { useAdminStore } from '../store/adminStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -440,9 +440,11 @@ export default function PracticeSession() {
       }
       ownSessionIdRef.current = resumableSession.id;
       setOwnSessionId(resumableSession.id);
-      if (resumableSession.answers.length >= resumableSession.questions.length || (isSimulation && resumableSession.answers.some(a => a.questionId === resumableSession.questions[resumableSession.currentIndex]?.id))) {
-        if (resumableSession.answers.length >= resumableSession.questions.length) setTimeout(() => finishSessionRef.current(), 0);
-        else nextQuestion();
+      const answeredCurrent=resumableSession.answers.find(a=>a.questionId===resumableSession.questions[resumableSession.currentIndex]?.id);
+      if(resumableSession.answers.length>=resumableSession.questions.length)setTimeout(()=>finishSessionRef.current(),0);
+      else if(answeredCurrent&&(isSimulation||answeredCurrent.isSkipped)){
+        if(effectiveMode==='adaptive'){if(!getAdaptiveNext())setTimeout(()=>finishSessionRef.current(),0);}
+        else if(!nextQuestion())setTimeout(()=>finishSessionRef.current(),0);
       }
       setLoadError(false);
       return cleanup;
@@ -787,14 +789,16 @@ export default function PracticeSession() {
   }, [revealed, autoAdvanceDelay, currentQuestionId]);
 
   const handleSelect = (optId: string) => {
-    if (revealed) return;
+    if (revealed || finishingRef.current || getCurrentQuestion()?.id!==currentQuestionId) return;
     recordSelection(optId);
     Haptics.selectionAsync();
     setSelectedId(optId);
   };
 
   const handleConfirm = () => {
-    if (!selectedId || revealed || !session) return;
+    if (!selectedId || revealed || !session || finishingRef.current || getCurrentQuestion()?.id!==currentQuestionId) return;
+    const activeSelection=usePracticeStore.getState().session?.selection;
+    if(activeSelection?.questionId!==currentQuestionId||activeSelection.optionId!==selectedId)return;
     if (isSimulation && Date.now() >= (session.simulation?.deadlineMs ?? simulationDeadlineRef.current ?? Infinity)) { finishSessionRef.current(); return; }
     if (isSpeedMode && secondsLeft(session.questionStartedAt.getTime() + (session.speedSecondsPerQuestion ?? Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion) || 60))*1000, Date.now()) === 0) { handleTimeUp(currentQuestionId); return; }
     const question = claimQuestionAction();
@@ -859,7 +863,7 @@ export default function PracticeSession() {
   };
 
   const handleSkip = () => {
-    if (isSimulation && !examSettings.allowSkipInExam) return;
+    if (finishingRef.current || getCurrentQuestion()?.id!==currentQuestionId || (isSimulation && !examSettings.allowSkipInExam)) return;
     const skippedQuestion = claimQuestionAction();
     if (!skippedQuestion) return;
     if (!isSimulation && timerRef.current) clearInterval(timerRef.current);
@@ -963,7 +967,7 @@ export default function PracticeSession() {
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     if (restTimerRef.current) clearInterval(restTimerRef.current);
     completeUnansweredAsSkipped();
-    const finished = endSession();
+    const finished = usePracticeStore.getState().session;
     if (!finished) { finishingRef.current = false; setIsFinishing(false); return; }
     const template = isSimulation ? templates.find(t => t.id === templateId) : undefined;
     const simulationPassingScore = Number(finished.simulation?.passingScore ?? template?.passingScore ?? examSettings.defaultPassingScore);
@@ -1023,6 +1027,9 @@ export default function PracticeSession() {
         answerChanges: a.answerChanges,
       })),
     };
+    // Keep the active snapshot until at least the report/save attempt finishes.
+    // A restart during submission resumes the same ID; server upserts are idempotent.
+    await persistCurrentPracticeSession();
     let sessionPersisted = isAdminPreview;
     if (userId && !isAdminPreview) {
       try {
@@ -1037,6 +1044,7 @@ export default function PracticeSession() {
     if (userId && !isAdminPreview) {
       locallySaved = await saveTrainingReport({ id: finished.id, userId, kind: 'practice', title: template?.name ?? topic?.name ?? 'תרגול פסיכוטכני', topicId: finished.topicId, startedAt: sessionRec.startedAt, completedAt: sessionRec.completedAt, total: finished.answers.length, correct, skipped: sessionRec.skippedQuestions, score: scores.score, durationMs: Math.max(0,Date.parse(sessionRec.completedAt)-Date.parse(sessionRec.startedAt)), answers: finished.answers, canonicalSaved: sessionPersisted }, sessionPersisted ? undefined : sessionRec);
     }
+    if(usePracticeStore.getState().session?.id===finished.id)endSession();
     logger.info('practiceSession:finish', `סשן הסתיים — ${correct}/${finished.answers.length} נכון, ציון: ${scores.score}`);
     if (!isAdminPreview && sessionPersisted) {
       // Commit topic performance only after the canonical session was saved.
@@ -1102,11 +1110,15 @@ export default function PracticeSession() {
   };
   finishSessionRef.current = () => { void finishSession(); };
 
-  const handlePause = () => {
-    if (finishingRef.current) return;
-    // Active snapshot remains in the store and AsyncStorage. Timed attempts
-    // keep their absolute deadlines; free practice remains resumable.
-    router.replace('/(tabs)');
+  const pausingRef=useRef(false);
+  const handlePause = async () => {
+    if(finishingRef.current||pausingRef.current)return;
+    pausingRef.current=true;
+    try{
+      const saved=await persistCurrentPracticeSession();
+      if(!saved){Alert.alert('השמירה במכשיר נכשלה','אפשר להמשיך באימון. בדוק את שטח האחסון לפני יציאה.');return;}
+      if(!finishingRef.current)router.replace('/(tabs)');
+    }finally{pausingRef.current=false;}
   };
 
   const handleQuit = () => {
@@ -1241,7 +1253,7 @@ export default function PracticeSession() {
   }
 
   // Also covers a stale session in the store that this screen did not start.
-  if (!session || session.id !== ownSessionIdRef.current) {
+  if (isFinishing || !session || session.id !== ownSessionIdRef.current) {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.loading}>
