@@ -14,6 +14,7 @@ import { useSettingsStore } from '../store/settingsStore';
 import { fetchQuestionById, fetchQuestions, loadUserSessionHistory } from '../lib/db';
 import { buildTrainingPlan, difficultyPool, estimateAbility, prioritizeQuestions, summarizeBehavior, secondsLeft, elapsedMs } from '../utils/trainingEngine';
 import type { HistoryEntry } from '../utils/trainingEngine';
+import { routeParam, ownerOfSource, trainingLimit, advanceExamClock, endExamBreak, examExpired, validExamClock } from '../utils/trainingSafety';
 import { saveTrainingReport, loadLocalTrainingReports } from '../lib/trainingReports';
 import { shuffleOptionsSafely } from '../utils/optionOrder';
 import { shuffleArray } from '../utils/shuffle';
@@ -70,7 +71,7 @@ function dedupePracticeQuestions(questions: Question[]): Question[] {
 
 export default function PracticeSession() {
   const reducedMotion = useReducedMotion();
-  const { topicId, targetId, mode, templateId, questionLimit, difficulty, questionId, challengeQuestionId, challengeId, adminPreview } = useLocalSearchParams<{
+  const rawParams = useLocalSearchParams<{
     topicId: string;
     targetId: string;
     mode?: SessionMode;
@@ -82,6 +83,9 @@ export default function PracticeSession() {
     challengeId?: string;
     adminPreview?: string;
   }>();
+  const topicId=routeParam(rawParams.topicId),targetId=routeParam(rawParams.targetId),mode=routeParam(rawParams.mode) as SessionMode|undefined;
+  const templateId=routeParam(rawParams.templateId),questionLimit=routeParam(rawParams.questionLimit),difficulty=routeParam(rawParams.difficulty);
+  const questionId=routeParam(rawParams.questionId),challengeQuestionId=routeParam(rawParams.challengeQuestionId),challengeId=routeParam(rawParams.challengeId),adminPreview=routeParam(rawParams.adminPreview);
 
   const rootNavigationState = useRootNavigationState();
   const rootNavigationReady = !!rootNavigationState?.key;
@@ -90,7 +94,7 @@ export default function PracticeSession() {
   const {
     session, startSession, submitAnswer, skipQuestion,
     completeUnansweredAsSkipped, nextQuestion, endSession, discardSession, getCurrentQuestion, getAdaptiveNext,
-    hasHydratedSession, hydrateSession, recordSelection, updateSimulation,
+    hasHydratedSession, hydratedOwner, hydrateSession, recordSelection, updateSimulation,
   } = usePracticeStore();
 
   const {
@@ -131,6 +135,10 @@ export default function PracticeSession() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [showLive, setShowLive] = useState(true);
   const [isFinishing, setIsFinishing] = useState(false);
+  const [finishSaveFailed,setFinishSaveFailed]=useState(false);
+  const [resumeBlocked,setResumeBlocked]=useState(false);
+  const mountedRef=useRef(true);
+  useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
 
   // Favorite & note features — persisted per question id on the device
   const notes = useNotesStore(s => s.notes);
@@ -188,11 +196,12 @@ export default function PracticeSession() {
 
   useEffect(() => {
     questionActionRef.current = null;
-  }, [currentQuestionId]);
+  }, [session?.id,currentQuestionId]);
 
   const claimQuestionAction = useCallback((): Question | null => {
     const current = getCurrentQuestion();
-    if (!current || !ownSessionIdRef.current || usePracticeStore.getState().session?.id !== ownSessionIdRef.current || questionActionRef.current === current.id) return null;
+    const active=usePracticeStore.getState().session;
+    if(!current||!active||active.finalizedAt||!ownSessionIdRef.current||active.id!==ownSessionIdRef.current||ownerOfSource(active.sourceKey)!==useUserStore.getState().userId||active.answers.some(a=>a.questionId===current.id)||questionActionRef.current===current.id)return null;
     questionActionRef.current = current.id;
     return current;
   }, [getCurrentQuestion]);
@@ -200,12 +209,22 @@ export default function PracticeSession() {
   // Starts a session and remembers its id, so a stale session left in the store
   // (previous visit, another screen) is never rendered or finished by this screen.
   const beginSession = useCallback((config: Parameters<typeof startSession>[0]) => {
-    startSession({ ...config, sourceKey: sessionSourceKey, speedSecondsPerQuestion: effectiveMode==='speed'?Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion)||60):undefined });
-    const id = usePracticeStore.getState().session?.id ?? null;
+    if(!mountedRef.current||useUserStore.getState().userId!==userId||usePracticeStore.getState().hydratedOwner!==userId)return;
+    const orderById=new Map<string,Question>();
+    const stabilize=(q:Question)=>{
+      const old=orderById.get(q.id);if(old)return old;
+      const positional=/(?:תשובה|אפשרות|צורה|מסיח)\s*(?:מספר\s*)?[אבגד](?:['׳״"]|\s|$)|(?:תשובה|אפשרות|צורה)\s*[1-4](?:\D|$)|(?:התשובה|האפשרות)\s+(?:הראשונה|השנייה|השלישית|הרביעית)/u.test(q.explanation);
+      const prepared=(practiceSettings.shuffleAnswerOptions||userShuffleOptions)&&!positional?{...q,options:shuffleOptionsSafely(q.options,shuffleArray)}:q;
+      orderById.set(q.id,prepared);return prepared;
+    };
+    startSession({ ...config, questions:config.questions.map(stabilize),adaptiveCandidates:config.adaptiveCandidates?.map(stabilize),sourceKey: sessionSourceKey, speedSecondsPerQuestion: effectiveMode==='speed'?Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion)||60):undefined });
+    const current=usePracticeStore.getState().session;
+    const id=current?.sourceKey===sessionSourceKey?current.id:null;
+    if(!id){setLoadError(true);return;}
     ownSessionIdRef.current = id;
     setOwnSessionId(id);
     setLoadError(false);
-  }, [sessionSourceKey, startSession, effectiveMode, practiceSettings.speedModeSecondsPerQuestion]);
+  }, [sessionSourceKey, startSession, effectiveMode, practiceSettings.speedModeSecondsPerQuestion,practiceSettings.shuffleAnswerOptions,userShuffleOptions,userId]);
 
   // Fresh selection/reveal state for every new session.
   useEffect(() => {
@@ -342,7 +361,7 @@ export default function PracticeSession() {
     simulationDeadlineRef.current = null;
     const firstSection = generated.sections[0];
     beginSession({
-      simulation: { deadlineMs: Date.now() + totalSimulationSeconds * 1000, sectionIndex: 0, passingScore: Number(template.passingScore ?? examSettings.defaultPassingScore), sections: generated.sections.map(section => ({ ruleId: section.ruleId, ruleName: section.ruleName, topicId: section.topicId, count: section.questions.length, timeLimitSeconds: section.timeLimitSeconds, useAdaptive: section.useAdaptive })) },
+      simulation: { deadlineMs: Date.now() + totalSimulationSeconds * 1000, sectionIndex: 0, restSeconds:Math.max(0,Math.min(3600,Number(template.restTimeBetweenRules??examSettings.defaultRestTimeBetweenRules)||0)), passingScore:Math.max(0,Math.min(100,Number(template.passingScore??examSettings.defaultPassingScore)||0)), sections: generated.sections.map(section => ({ ruleId: section.ruleId, ruleName: section.ruleName, topicId: section.topicId, count: section.questions.length, timeLimitSeconds: section.timeLimitSeconds, useAdaptive: section.useAdaptive })) },
       targetId: targetId ?? template.targetId ?? '',
       topicId: firstSection?.topicId ?? topicId ?? '',
       mode: 'simulation',
@@ -371,14 +390,16 @@ export default function PracticeSession() {
 
   // Initialize session — simulation mode or free practice
   useEffect(() => {
-    if (!rootNavigationReady || !isLoaded) return;
-    if (!hasHydratedSession) {
-      hydrateSession().catch(() => null);
+    if (!rootNavigationReady || !isLoaded || !userId) return;
+    if (!hasHydratedSession || hydratedOwner!==userId) {
+      hydrateSession(userId).catch(() => null);
       return;
     }
     let cancelled = false;
     let loadTimeout: ReturnType<typeof setTimeout> | null = null;
+    let scheduledFinish:ReturnType<typeof setTimeout>|null=null;
     finishingRef.current = false;
+    setIsFinishing(false);setFinishSaveFailed(false);setResumeBlocked(false);setShowRestScreen(false);setCurrentSectionIdx(0);setExamSections([]);
 
     const startLoadTimeout = () => {
       setLoadError(false);
@@ -392,6 +413,7 @@ export default function PracticeSession() {
     const cleanup = () => {
       cancelled = true;
       if (loadTimeout) clearTimeout(loadTimeout);
+      if(scheduledFinish)clearTimeout(scheduledFinish);
       if (timerRef.current) clearInterval(timerRef.current);
       if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
       if (restTimerRef.current) clearInterval(restTimerRef.current);
@@ -407,51 +429,52 @@ export default function PracticeSession() {
       && (resumableSession.adaptiveCandidates ?? []).every(q => canAccessQuestion(q, hasPremiumAccess))
       && (!topic || canAccessTopic(topic, hasPremiumAccess, premiumConfig))
       && canAccessMode(effectiveMode, hasPremiumAccess, premiumConfig, practiceSettings.premiumOnlyModes)
-      && (!isSimulation || !!resumableSession.simulation)
+      && (hasPremiumAccess || (!isSimulation && [...resumableSession.questions,...(resumableSession.adaptiveCandidates??[])].every(q=>q.difficulty<=Math.min(premiumConfig.freeUserMaxDifficulty,practiceSettings.freeUserMaxDifficulty))))
+      && (!isSimulation || (hasPremiumAccess&&validExamClock(resumableSession.simulation,resumableSession.questions.length)))
     ) {
-      if (isSimulation && resumableSession.simulation) {
-        const snapshot = resumableSession.simulation;
-        let offset = 0;
-        const sections = snapshot.sections.map(section => {
-          const questions = resumableSession.questions.slice(offset, offset + section.count);
-          offset += section.count;
-          return { ...section, questions };
-        });
-        setExamSections(sections);
-        setCurrentSectionIdx(snapshot.sectionIndex);
-        const remaining = secondsLeft(snapshot.deadlineMs, Date.now());
-        simulationRemainingRef.current = remaining;
-        setSimulationRemaining(remaining);
-        if (snapshot.pausedUntilMs && snapshot.pausedUntilMs > Date.now()) {
-          setCurrentSectionIdx(Math.max(0,snapshot.sectionIndex-1));
-          const restUntil = snapshot.pausedUntilMs;
-          setShowRestScreen(true);
-          setRestCountdown(secondsLeft(restUntil, Date.now()));
-          restTimerRef.current = setInterval(() => {
-            const left = secondsLeft(restUntil, Date.now());
-            setRestCountdown(left);
-            if (!left) {
-              if (restTimerRef.current) clearInterval(restTimerRef.current);
-              setCurrentSectionIdx(snapshot.sectionIndex);
-              setShowRestScreen(false);
-            }
-          }, 250);
-        }
-      }
       ownSessionIdRef.current = resumableSession.id;
       setOwnSessionId(resumableSession.id);
       const answeredCurrent=resumableSession.answers.find(a=>a.questionId===resumableSession.questions[resumableSession.currentIndex]?.id);
-      if(resumableSession.answers.length>=resumableSession.questions.length)setTimeout(()=>finishSessionRef.current(),0);
-      else if(answeredCurrent&&(isSimulation||answeredCurrent.isSkipped)){
-        if(effectiveMode==='adaptive'){if(!getAdaptiveNext())setTimeout(()=>finishSessionRef.current(),0);}
-        else if(!nextQuestion())setTimeout(()=>finishSessionRef.current(),0);
+      if(resumableSession.finalizedAt||resumableSession.answers.length>=resumableSession.questions.length){
+        scheduledFinish=setTimeout(()=>{if(!cancelled)finishSessionRef.current();},0);
+      }else if(answeredCurrent&&(isSimulation||answeredCurrent.isSkipped)){
+        if(effectiveMode==='adaptive'){
+          if(!getAdaptiveNext())scheduledFinish=setTimeout(()=>{if(!cancelled)finishSessionRef.current();},0);
+        }else{
+          const previous=resumableSession.simulation;
+          if(previous&&examExpired(previous,Date.now()))scheduledFinish=setTimeout(()=>{if(!cancelled)finishSessionRef.current();},0);
+          else{
+            const next=previous?advanceExamClock(previous,resumableSession.currentIndex+1,Date.now(),previous.restSeconds??0):undefined;
+            if(!nextQuestion(next,next?.pausedUntilMs))scheduledFinish=setTimeout(()=>{if(!cancelled)finishSessionRef.current();},0);
+          }
+        }
+      }
+      if (isSimulation) {
+        const restored=usePracticeStore.getState().session;
+        const snapshot=restored?.simulation;
+        if(restored&&snapshot){
+          let offset=0;
+          setExamSections(snapshot.sections.map(section=>{const questions=restored.questions.slice(offset,offset+section.count);offset+=section.count;return {...section,questions};}));
+          setCurrentSectionIdx(snapshot.sectionIndex);
+          setSimulationRemaining(secondsLeft(snapshot.deadlineMs,Date.now()));
+          if(snapshot.pausedUntilMs!==undefined){
+            if(snapshot.pausedUntilMs>Date.now()){
+              setShowRestScreen(true);setRestCountdown(secondsLeft(snapshot.pausedUntilMs,Date.now()));
+              setCurrentSectionIdx(Math.max(0,snapshot.sectionIndex-1));
+            }else{
+              const ended=endExamBreak(snapshot,Date.now());updateSimulation(ended.clock,ended.questionStartedAtMs);
+            }
+          }
+        }
       }
       setLoadError(false);
       return cleanup;
     }
 
-    // A session from a different route must never leak into this screen.
-    if (resumableSession) usePracticeStore.getState().discardSession();
+    if(resumableSession&&ownerOfSource(resumableSession.sourceKey)===userId){
+      setResumeBlocked(true);return cleanup;
+    }
+    if(resumableSession)usePracticeStore.getState().discardSession();
     ownSessionIdRef.current = null;
     setOwnSessionId(null);
 
@@ -581,8 +604,8 @@ export default function PracticeSession() {
     }
 
     // FREE / ADAPTIVE PRACTICE MODE
-    const parsedLimit = questionLimit ? Number.parseInt(questionLimit, 10) : 10;
-    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 10;
+    const limit = trainingLimit(questionLimit);
+    if(!topicId||!topic){setLoadError(true);return cleanup;}
     const userLevel = getTopicLevel(topicId ?? '');
     if (topic && !canAccessTopic(topic, hasPremiumAccess, premiumConfig)) {
       Alert.alert('פרימיום בלבד', 'הנושא הזה נעול לפי הגדרות המנהל.');
@@ -598,7 +621,7 @@ export default function PracticeSession() {
     startLoadTimeout();
 
     // A rejected fetch (network error) lands in .catch below and shows the loadError UI.
-    fetchQuestions({ topicId: topicId ?? '', status: 'validated' }).then(async questions => {
+    fetchQuestions({ topicId, ...(targetId?{targetId}:{}), status: 'validated' }).then(async questions => {
       if (loadTimeout) clearTimeout(loadTimeout);
       if (cancelled) return;
       if (questions.length === 0) {
@@ -645,13 +668,7 @@ export default function PracticeSession() {
         premiumConfig,
         practiceSettings.premiumUserQuestionLimit,
       );
-      // Shuffle answer options if admin setting is enabled
-      if (practiceSettings.shuffleAnswerOptions || userShuffleOptions) {
-        questionPool = questionPool.map(q => ({
-          ...q,
-          options: shuffleOptionsSafely(q.options, shuffleArray),
-        }));
-      }
+      // Option order is fixed by beginSession for every mode.
       let history: HistoryEntry[] = [];
       if (userId && !isAdminPreview) {
         const records = await Promise.race([loadUserSessionHistory(userId, 40).catch(() => []), new Promise<Awaited<ReturnType<typeof loadUserSessionHistory>>>(resolve => setTimeout(() => resolve([]), 1800))]);
@@ -693,7 +710,7 @@ export default function PracticeSession() {
       setLoadError(true);
     });
     return cleanup;
-  }, [rootNavigationReady, isLoaded, hasHydratedSession, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rootNavigationReady, isLoaded, hasHydratedSession, hydratedOwner, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Active simulations are intentionally immutable snapshots.
   // Supabase/template edits apply to the next simulation only, preventing
