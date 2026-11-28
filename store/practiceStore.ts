@@ -161,8 +161,8 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
           // Do not erase the legacy copy until the owner-specific write succeeds.
           const saved=await persistCurrentPracticeSession();
           if(saved&&epoch===hydrationEpoch&&get().hydratedOwner===owner){
-            const current=await AsyncStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
-            if(current===raw)await AsyncStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+            try{const current=await AsyncStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
+            if(current===raw)await AsyncStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);}catch{}
           }
         }
         return restored;
@@ -400,7 +400,7 @@ export async function persistCurrentPracticeSession():Promise<boolean>{
   const key=activeKey(state.hydratedOwner);
   if(state.session&&ownerOfSource(state.session.sourceKey)!==state.hydratedOwner)return false;
   pendingSnapshots.set(key,state.session);
-  do{await flushSnapshots();}while(pendingSnapshots.has(key));
+  do{await flushSnapshots();}while(persistence||pendingSnapshots.has(key));
   return lastWrite.get(key)===true;
 }
 usePracticeStore.subscribe((state,previous)=>{
