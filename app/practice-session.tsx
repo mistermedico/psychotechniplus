@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, useRootNavigationState } from 'expo-router';
 import * as Haptics from '../utils/haptics';
-import { usePracticeStore, persistCurrentPracticeSession } from '../store/practiceStore';
+import { usePracticeStore, persistCurrentPracticeSession, persistCompletedPracticeSession } from '../store/practiceStore';
 import { useUserStore } from '../store/userStore';
 import { useAdminStore } from '../store/adminStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -94,7 +94,7 @@ export default function PracticeSession() {
   const {
     session, startSession, submitAnswer, skipQuestion,
     completeUnansweredAsSkipped, nextQuestion, endSession, discardSession, getCurrentQuestion, getAdaptiveNext,
-    hasHydratedSession, hydratedOwner, hydrateSession, recordSelection, updateSimulation,
+    hasHydratedSession, hydratedOwner, hydrationFailed, hydrateSession, recordSelection, updateSimulation,
   } = usePracticeStore();
 
   const {
@@ -210,6 +210,8 @@ export default function PracticeSession() {
   // (previous visit, another screen) is never rendered or finished by this screen.
   const beginSession = useCallback((config: Parameters<typeof startSession>[0]) => {
     if(!mountedRef.current||useUserStore.getState().userId!==userId||usePracticeStore.getState().hydratedOwner!==userId)return;
+    const existing=usePracticeStore.getState().session;
+    if(existing){if(existing.sourceKey===sessionSourceKey){ownSessionIdRef.current=existing.id;setOwnSessionId(existing.id);setLoadError(false);}else setResumeBlocked(true);return;}
     const orderById=new Map<string,Question>();
     const stabilize=(q:Question)=>{
       const old=orderById.get(q.id);if(old)return old;
@@ -391,6 +393,7 @@ export default function PracticeSession() {
   // Initialize session — simulation mode or free practice
   useEffect(() => {
     if (!rootNavigationReady || !isLoaded || !userId) return;
+    if(hydrationFailed&&hydratedOwner===userId){setLoadError(true);return;}
     if (!hasHydratedSession || hydratedOwner!==userId) {
       hydrateSession(userId).catch(() => null);
       return;
@@ -710,7 +713,7 @@ export default function PracticeSession() {
       setLoadError(true);
     });
     return cleanup;
-  }, [rootNavigationReady, isLoaded, hasHydratedSession, hydratedOwner, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rootNavigationReady, isLoaded, hasHydratedSession, hydratedOwner, hydrationFailed, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Active simulations are intentionally immutable snapshots.
   // Supabase/template edits apply to the next simulation only, preventing
@@ -1014,12 +1017,13 @@ export default function PracticeSession() {
     if(userId&&!isAdminPreview){
       locallySaved=await saveTrainingReport(report,sessionRec,true);
       if(useUserStore.getState().userId===userId){
-        try{sessionPersisted=await Promise.race([addSessionRecord(sessionRec),new Promise<boolean>(resolve=>setTimeout(()=>resolve(false),6500))]);}
+        try{sessionPersisted=await addSessionRecord(sessionRec);}
         catch(error){logger.error('practiceSession:finish','שמירת הסשן נכשלה',error instanceof Error?error.message:String(error));}
       }
       const updated=await saveTrainingReport({...report,canonicalSaved:sessionPersisted},sessionPersisted?undefined:sessionRec);
       locallySaved=locallySaved||updated;
     }
+    if(!isAdminPreview&&(sessionPersisted||locallySaved))await persistCompletedPracticeSession(finished);
     const sameOwner=useUserStore.getState().userId===userId&&usePracticeStore.getState().session?.id===finished.id;
     if(!sameOwner||!mountedRef.current)return;
     if(!isAdminPreview&&!sessionPersisted&&!locallySaved){
@@ -1254,8 +1258,8 @@ export default function PracticeSession() {
             <Pressable onPress={()=>{const active=usePracticeStore.getState().session;if(active&&ownerOfSource(active.sourceKey)===userId){discardSession();setLoadAttempt(v=>v+1);}}} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>מחק את האימון השמור והתחל חדש</Text></Pressable>
           </>) : loadError ? (
             <>
-              <Text style={styles.loadingText}>לא ניתן לטעון שאלות. בדוק חיבור לאינטרנט.</Text>
-              <Pressable onPress={() => setLoadAttempt(value => value + 1)} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>נסה שוב</Text></Pressable>
+              <Text style={styles.loadingText}>{hydrationFailed?'לא ניתן לקרוא את האימון השמור מהמכשיר. נסה שוב; לא נמחק אימון קיים.':'לא ניתן לטעון שאלות. בדוק חיבור לאינטרנט.'}</Text>
+              <Pressable onPress={() => {if(hydrationFailed)void hydrateSession(userId);else setLoadAttempt(value=>value+1);}} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>נסה שוב</Text></Pressable>
               <Pressable onPress={exitToPractice} style={styles.loadErrorBtn}>
                 <Text style={styles.loadErrorBtnText}>חזרה</Text>
               </Pressable>
