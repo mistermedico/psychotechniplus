@@ -103,8 +103,9 @@ export default function PaywallScreen() {
     return () => clearTimeout(timer);
   }, [isPremium, rootNavigationKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const purchaseStartedRef = useRef(false);
   const handlePurchase = async () => {
-    if (isPurchasing || !isNativeStore) return;
+    if (isPurchasing || purchaseStartedRef.current || !isNativeStore) return;
     if (isGuest) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       requestAuth('register');
@@ -117,7 +118,8 @@ export default function PaywallScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     track('plan_select', pkg.identifier);
     track('checkout_start', pkg.identifier);
-    const result = await purchase(pkg).catch(() => ({ success: false, cancelled: false, error: 'הרכישה לא הושלמה. נסה שנית.' }));
+    purchaseStartedRef.current = true;
+    const result = await purchase(pkg).catch(() => ({ success: false, cancelled: false, error: 'הרכישה לא הושלמה. נסה שנית.' })).finally(() => { purchaseStartedRef.current = false; });
 
     if (result.cancelled) { track('checkout_cancel', pkg.identifier); return; }
 
