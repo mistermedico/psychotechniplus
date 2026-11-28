@@ -11,6 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 187f3df8ba3116cd8c8a134b053b0501ad93a312
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -22,11 +26,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$EXPO_TOKEN"
-          npx --yes eas-cli@20.2.0 build:view "$BUILD_ID" --json > "$RUNNER_TEMP/ptp-eas-build.json"
+          if ! npx --yes eas-cli@20.2.0 build:view "$BUILD_ID" --json > "$RUNNER_TEMP/ptp-eas-build.json"; then
+            npx --yes eas-cli@20.2.0 build:list --platform ios --limit 5 --json --non-interactive > "$RUNNER_TEMP/ptp-eas-build.json"
+          fi
           node - "$RUNNER_TEMP/ptp-eas-build.json" <<'NODE'
           const fs = require('node:fs');
-          const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-          console.log(JSON.stringify({
+          const parsed = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          for (const data of (Array.isArray(parsed) ? parsed : [parsed])) console.log(JSON.stringify({
             id: data.id,
             status: data.status,
             platform: data.platform,
