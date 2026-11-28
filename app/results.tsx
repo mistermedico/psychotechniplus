@@ -58,10 +58,10 @@ export default function Results() {
     return Math.min(max, Math.max(min, parsed));
   };
 
-  const topic = useAdminStore(s => s.topics.find(t => t.id === (params.topicId ?? '')));
+  const allTopics=useAdminStore(s=>s.topics);
   const isAdmin = useAdminStore(s => s.isAdmin);
   const examSettings = useAdminStore(s => s.examSettings);
-  const template = useAdminStore(s => s.templates.find(t => t.id === (params.templateId ?? '')));
+  const allTemplates=useAdminStore(s=>s.templates);
   const socialSharingEnabled = useAdminStore(s => s.appConfig.featureFlags.socialSharing);
   const isPremium = useUserStore(s => s.isPremium);
   const completedSessions = useUserStore(s => s.totalSessions);
@@ -81,6 +81,11 @@ export default function Results() {
     void readCompletedPracticeSession(userId,resultId).then(s=>{if(active)setRestored(s);}).finally(()=>{if(active)setRestoring(false);});
     return()=>{active=false;};
   },[userId,resultId,completedSession,isPremium,isAdmin,isLoaded]);
+  const trustedTopicId=reviewSession?.topicId??'';
+  const trustedTargetId=reviewSession?.targetId??'';
+  const trustedTemplateId=reviewSession?.sourceKey?.split('|')[3]??'';
+  const topic=allTopics.find(t=>t.id===trustedTopicId);
+  const template=allTemplates.find(t=>t.id===trustedTemplateId);
   const behavior = summarizeBehavior(reviewSession?.answers ?? []);
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
@@ -310,16 +315,16 @@ export default function Results() {
             {score < 70 && (
               <RecommendCard
                 icon="🎯" title="חזרה על טעויות" desc="תרגל שאלות שטעית בהן וחזרות שהגיע זמנן" color={Colors.danger}
-                onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'review', questionLimit: params.total } })}
+                onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'review', questionLimit: String(Math.min(30,Math.max(1,total))) } })}
               />
             )}
             <RecommendCard
               icon="🔄" title="תרגל שוב" desc="חזור על אותו נושא לחיזוק" color={Colors.primary}
-              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'practice', questionLimit: params.total } })}
+              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'practice', questionLimit: String(Math.min(30,Math.max(1,total))) } })}
             />
             <RecommendCard
               icon="⚡" title="אתגר מהירות" desc="נסה את אותו נושא במצב מהירות" color={Colors.warning}
-              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'speed', questionLimit: params.total } })}
+              onPress={() => router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'speed', questionLimit: String(Math.min(30,Math.max(1,total))) } })}
             />
           </View>
 
@@ -353,19 +358,19 @@ export default function Results() {
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            if (isSimulationReview && params.templateId) {
+            if (isSimulationReview && trustedTemplateId) {
               router.replace({
                 pathname: '/practice-session',
                 params: {
-                  topicId: params.topicId,
-                  targetId: params.targetId,
+                  topicId: trustedTopicId,
+                  targetId: trustedTargetId,
                   mode: 'simulation',
-                  templateId: params.templateId,
+                  templateId: trustedTemplateId,
                 },
               });
               return;
             }
-            router.replace({ pathname: '/practice-session', params: { topicId: params.topicId, targetId: params.targetId, mode: 'practice', questionLimit: params.total } });
+            router.replace({ pathname: '/practice-session', params: { topicId: trustedTopicId, targetId: trustedTargetId, mode: 'practice', questionLimit: String(Math.min(30,Math.max(1,total))) } });
           }}
           style={({ pressed }) => [styles.againBtn, { opacity: pressed ? 0.75 : 1 }]}
         >
