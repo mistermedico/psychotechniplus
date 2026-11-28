@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import { saveSessionRecord, type SessionRecord } from './db';
 import type { TrainingAnswer } from '../utils/trainingEngine';
 import { mergeReportEntry,retainReportEntries,validReportMetrics } from '../utils/trainingSafety';
+import {decodeStoredArray,pendingOldestFirst,withDeadline} from '../utils/trainingReliability';
 
 export type ReportKind = 'practice' | 'cognitive' | 'reasoning' | 'visual' | 'construction';
 export type TrainingReport = {
@@ -17,6 +18,7 @@ const LIMIT=50;
 let queue: Promise<unknown>=Promise.resolve();
 const locks=new Set<string>();
 const syncQueues=new Map<string,Promise<void>>();
+const scheduled=new Set<string>();
 export function makeTrainingId() { return 'training_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12); }
 function isValidReport(value:unknown,userId:string):value is TrainingReport {
   if(!value||typeof value!=='object')return false;
@@ -27,17 +29,19 @@ function isValidReport(value:unknown,userId:string):value is TrainingReport {
     && validReportMetrics(r)
     && (!r.answers||(Array.isArray(r.answers)&&r.answers.length<=500&&r.answers.every(a=>a&&typeof a.questionId==='string'&&typeof a.isCorrect==='boolean'&&Number.isFinite(a.questionDifficulty)&&Number.isFinite(a.timeSpent))));
 }
-async function readEntries(userId:string):Promise<LocalEntry[]> {
+async function readEntries(userId:string,strict=false):Promise<LocalEntry[]> {
   try {
     const raw=await AsyncStorage.getItem(keyFor(userId));
-    const data=raw?JSON.parse(raw):[];
-    return Array.isArray(data)?data.filter((x:LocalEntry)=>isValidReport(x?.report,userId)):[]; 
-  } catch { return []; }
+    const entries=decodeStoredArray(raw);
+    const valid=entries.filter((x):x is LocalEntry=>!!x&&typeof x==='object'&&isValidReport((x as LocalEntry).report,userId));
+    if(strict&&valid.length!==entries.length)throw new Error('Stored report failed validation');
+    return valid;
+  }catch(error){if(strict)throw error;return [];}
 }
 async function put(entry:LocalEntry):Promise<boolean> {
   const task=queue.catch(()=>undefined).then(async()=>{
     try {
-      const old=await readEntries(entry.report.userId);
+      const old=await readEntries(entry.report.userId,true);
       const merged=mergeReportEntry(old.find(x=>x.report.id===entry.report.id),entry);
       const retained=retainReportEntries([merged,...old.filter(x=>x.report.id!==entry.report.id)],LIMIT);
       await AsyncStorage.setItem(keyFor(entry.report.userId),JSON.stringify(retained));
@@ -48,7 +52,7 @@ async function put(entry:LocalEntry):Promise<boolean> {
   return task;
 }
 async function currentOwner(userId:string) {
-  const {data}=await supabase.auth.getSession();
+  const {data}=await withDeadline(()=>supabase.auth.getSession(),5000);
   return data.session?.user?.id===userId;
 }
 async function syncEntry(entry:LocalEntry) {
@@ -58,7 +62,7 @@ async function syncEntry(entry:LocalEntry) {
   locks.add(lock);
   try {
     if(!await currentOwner(report.userId)) return;
-    let next=(await readEntries(report.userId)).find(x=>x.report.id===report.id)??entry;
+    let next=(await readEntries(report.userId,true)).find(x=>x.report.id===report.id)??entry;
     if(next.pendingSession){
       if(next.pendingSession.userId!==report.userId||next.pendingSession.id!==report.id)return;
       const ok=await saveSessionRecord(next.pendingSession);
@@ -66,9 +70,9 @@ async function syncEntry(entry:LocalEntry) {
     }
     if(!next.remoteSaved && await currentOwner(report.userId)){
       // Reports are observational, not canonical scores, entitlements, or XP.
-      const {error}=await supabase.from('training_attempt_reports').insert({
+      const {error}=await withDeadline(signal=>supabase.from('training_attempt_reports').insert({
         user_id:report.userId,report_id:report.id,kind:report.kind,payload:next.report,
-      });
+      }).abortSignal(signal),8000);
       if(!error||error.code==='23505') await put({...next,remoteSaved:true});
     }
   } catch { /* saved locally; retry on the next history view */ }
@@ -76,10 +80,13 @@ async function syncEntry(entry:LocalEntry) {
 }
 function scheduleSync(entry:LocalEntry){
   const owner=entry.report.userId;
+  const key=owner+':'+entry.report.id;
+  if(scheduled.has(key))return;
+  scheduled.add(key);
   const previous=syncQueues.get(owner)??Promise.resolve();
   const next=previous.catch(()=>undefined).then(()=>syncEntry(entry));
   syncQueues.set(owner,next);
-  void next.finally(()=>{if(syncQueues.get(owner)===next)syncQueues.delete(owner);});
+  void next.finally(()=>{scheduled.delete(key);if(syncQueues.get(owner)===next)syncQueues.delete(owner);}).catch(()=>undefined);
 }
 export async function saveTrainingReport(report:TrainingReport,pendingSession?:SessionRecord,deferSync=false):Promise<boolean> {
   if(!report.userId||!isValidReport(report,report.userId))return false;
@@ -95,11 +102,11 @@ export async function loadLocalTrainingReports(userId:string):Promise<TrainingRe
 export async function loadTrainingReports(userId:string):Promise<TrainingReport[]> {
   if(!userId)return [];
   const entries=await readEntries(userId);
-  for(const e of entries.filter(e=>!e.remoteSaved||e.pendingSession).slice(0,10))scheduleSync(e);
+  for(const e of pendingOldestFirst(entries,10))scheduleSync(e);
   let remote:TrainingReport[]=[];
   try{
     if(await currentOwner(userId)){
-      const {data,error}=await supabase.from('training_attempt_reports').select('payload').eq('user_id',userId).order('created_at',{ascending:false}).limit(LIMIT);
+      const {data,error}=await withDeadline(signal=>supabase.from('training_attempt_reports').select('payload').eq('user_id',userId).order('created_at',{ascending:false}).limit(LIMIT).abortSignal(signal),8000);
       if(!error)remote=(data??[]).map(x=>x.payload as TrainingReport).filter(r=>isValidReport(r,userId));
     }
   } catch { /* local history remains available */ }
