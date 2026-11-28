@@ -7,7 +7,7 @@ Deploy the SQL in this file on the psychotechniplus project before enabling the 
 create table public.premium_funnel_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  journey_id text not null check (journey_id ~ '^purchase_[a-z0-9_]{6,90},
+  journey_id text not null check (journey_id ~ '^purchase_[a-z0-9_]{6,90}$'),
   stage text not null check (stage in ('upgrade_click','paywall_view','plan_select','auth_required','checkout_start','checkout_cancel','checkout_error','checkout_success','paywall_close','restore_start','restore_success','restore_error')),
   platform text not null check (platform in ('web','ios','android','other')),
   source text not null check (source in ('/','/practice','/progress','/profile','/targets','/results','/practice-session','/cognitive-lab','/reasoning-tests','/landing','other')),
@@ -26,7 +26,7 @@ create or replace function public.premium_funnel_summary()
 returns table(platform text, stage text, journeys bigint)
 language sql stable security invoker set search_path = ''
 as $$
-  select e.platform, e.stage, count(distinct e.journey_id) 
+  select e.platform, e.stage, count(distinct e.journey_id)
   from public.premium_funnel_events e
   where e.created_at >= now() - interval '30 days'
     and (select public.is_app_admin())
@@ -43,34 +43,6 @@ as $$
        and not bool_or(e.stage = 'checkout_success')
   ) j
   group by j.platform
-$;
-revoke all on function public.premium_funnel_summary() from public, anon;
-grant execute on function public.premium_funnel_summary() to authenticated;
-```
-),
-  stage text not null check (stage in ('paywall_view','plan_select','auth_required','checkout_start','checkout_cancel','checkout_error','checkout_success','paywall_close','restore_start','restore_success','restore_error')),
-  platform text not null check (platform in ('web','ios','android','other')),
-  source text not null check (length(source) <= 100),
-  plan text not null default '' check (plan in ('','weekly','monthly','lifetime')),
-  created_at timestamptz not null default now(),
-  unique(user_id,journey_id,stage,plan)
-);
-alter table public.premium_funnel_events enable row level security;
-revoke all on public.premium_funnel_events from public, anon, authenticated;
-grant insert (journey_id,stage,platform,source,plan), select on public.premium_funnel_events to authenticated;
-create policy premium_funnel_insert_own on public.premium_funnel_events for insert to authenticated with check ((select auth.uid()) = user_id);
-create policy premium_funnel_read_admin on public.premium_funnel_events for select to authenticated using ((select public.is_app_admin()));
-create index premium_funnel_created_at_idx on public.premium_funnel_events(created_at desc);
-comment on table public.premium_funnel_events is 'Client-reported purchase funnel interaction events; not authoritative purchase or revenue records. No emails, card details, or free text.';
-create or replace function public.premium_funnel_summary()
-returns table(platform text, stage text, journeys bigint)
-language sql stable security invoker set search_path = ''
-as $$
-  select e.platform, e.stage, count(distinct e.journey_id) 
-  from public.premium_funnel_events e
-  where e.created_at >= now() - interval '30 days'
-    and (select public.is_app_admin())
-  group by e.platform,e.stage
 $$;
 revoke all on function public.premium_funnel_summary() from public, anon;
 grant execute on function public.premium_funnel_summary() to authenticated;
