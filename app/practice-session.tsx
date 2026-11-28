@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, useRootNavigationState } from 'expo-router';
 import * as Haptics from '../utils/haptics';
-import { usePracticeStore, persistCurrentPracticeSession, persistCompletedPracticeSession } from '../store/practiceStore';
+import { usePracticeStore, persistCurrentPracticeSession, persistCompletedPracticeSession, readCompletedPracticeSession } from '../store/practiceStore';
 import { useUserStore } from '../store/userStore';
 import { useAdminStore } from '../store/adminStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -82,11 +82,13 @@ export default function PracticeSession() {
     challengeQuestionId?: string;
     challengeId?: string;
     adminPreview?: string;
+    resumeSessionId?: string;
   }>();
   const topicId=routeParam(rawParams.topicId),targetId=routeParam(rawParams.targetId),mode=routeParam(rawParams.mode) as SessionMode|undefined;
   const templateId=routeParam(rawParams.templateId),questionLimit=routeParam(rawParams.questionLimit),difficulty=routeParam(rawParams.difficulty);
   const questionId=routeParam(rawParams.questionId),challengeQuestionId=routeParam(rawParams.challengeQuestionId),challengeId=routeParam(rawParams.challengeId),adminPreview=routeParam(rawParams.adminPreview);
 
+  const resumeSessionId=routeParam(rawParams.resumeSessionId);
   const rootNavigationState = useRootNavigationState();
   const rootNavigationReady = !!rootNavigationState?.key;
   const insets = useSafeAreaInsets();
@@ -137,6 +139,7 @@ export default function PracticeSession() {
   const [isFinishing, setIsFinishing] = useState(false);
   const [finishSaveFailed,setFinishSaveFailed]=useState(false);
   const [resumeBlocked,setResumeBlocked]=useState(false);
+  const [resumeMissing,setResumeMissing]=useState(false);
   const mountedRef=useRef(true);
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
 
@@ -395,7 +398,8 @@ export default function PracticeSession() {
 
   // Initialize session — simulation mode or free practice
   useEffect(() => {
-    if (!rootNavigationReady || !isLoaded || !userId) return;
+    if (!rootNavigationReady || !isLoaded) return;
+    if(!userId){router.replace('/auth');return;}
     if(hydrationFailed&&hydratedOwner===userId){setLoadError(true);return;}
     if (!hasHydratedSession || hydratedOwner!==userId) {
       hydrateSession(userId).catch(() => null);
@@ -405,7 +409,7 @@ export default function PracticeSession() {
     let loadTimeout: ReturnType<typeof setTimeout> | null = null;
     let scheduledFinish:ReturnType<typeof setTimeout>|null=null;
     finishingRef.current = false;
-    setIsFinishing(false);setFinishSaveFailed(false);setResumeBlocked(false);setShowRestScreen(false);setCurrentSectionIdx(0);setExamSections([]);
+    setIsFinishing(false);setFinishSaveFailed(false);setResumeBlocked(false);setResumeMissing(false);setShowRestScreen(false);setCurrentSectionIdx(0);setExamSections([]);
 
     const startLoadTimeout = () => {
       setLoadError(false);
@@ -427,6 +431,16 @@ export default function PracticeSession() {
     };
 
     const resumableSession = usePracticeStore.getState().session;
+    // Explicit resume is tied to the exact saved attempt, not merely a
+    // matching topic/route. A stale link must never consume a new quota.
+    if(resumeSessionId&&resumableSession?.id!==resumeSessionId){
+      void readCompletedPracticeSession(userId,resumeSessionId).then(saved=>{
+        if(cancelled||!mountedRef.current||useUserStore.getState().userId!==userId)return;
+        if(saved){router.replace({pathname:'/results',params:{sessionId:saved.id,topicId:saved.topicId,targetId:saved.targetId}});}
+        else setResumeMissing(true);
+      });
+      return cleanup;
+    }
     if (
       resumableSession?.sourceKey === sessionSourceKey
       && resumableSession.questions.length > 0
@@ -718,7 +732,7 @@ export default function PracticeSession() {
       setLoadError(true);
     });
     return cleanup;
-  }, [rootNavigationReady, isLoaded, hasHydratedSession, hydratedOwner, hydrationFailed, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rootNavigationReady, isLoaded, hasHydratedSession, hydratedOwner, hydrationFailed, sessionSourceKey, resumeSessionId, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Active simulations are intentionally immutable snapshots.
   // Supabase/template edits apply to the next simulation only, preventing
@@ -1248,7 +1262,7 @@ export default function PracticeSession() {
   }
 
   // Also covers a stale session in the store that this screen did not start.
-  if (isFinishing || finishSaveFailed || resumeBlocked || !session || session.id !== ownSessionIdRef.current || session.sourceKey!==sessionSourceKey) {
+  if (isFinishing || finishSaveFailed || resumeBlocked || resumeMissing || !session || session.id !== ownSessionIdRef.current || session.sourceKey!==sessionSourceKey) {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.loading}>
@@ -1257,10 +1271,13 @@ export default function PracticeSession() {
           ) : finishSaveFailed ? (<>
             <Text style={styles.loadingText}>לא ניתן לשמור כרגע. התוצאות נשארו באימון; אין צורך לענות שוב.</Text>
             <Pressable onPress={()=>finishSessionRef.current()} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>נסה לשמור שוב</Text></Pressable>
+          </>) : resumeMissing ? (<>
+            <Text style={styles.loadingText}>האימון השמור הזה אינו זמין עוד. לא התחיל אימון חדש ולא נוצלה מכסת תרגול.</Text>
+            <Pressable onPress={()=>router.replace('/(tabs)')} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>חזרה לבית</Text></Pressable>
           </>) : resumeBlocked ? (<>
             <Text style={styles.loadingText}>קיים אימון שמור. חזור לבית כדי להמשיך בו, או בחר להתחיל אימון חדש במקומו.</Text>
             <Pressable onPress={()=>router.replace('/(tabs)')} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>חזרה לבית</Text></Pressable>
-            <Pressable onPress={()=>{const active=usePracticeStore.getState().session;if(active&&ownerOfSource(active.sourceKey)===userId){discardSession();setLoadAttempt(v=>v+1);}}} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>מחק את האימון השמור והתחל חדש</Text></Pressable>
+            {!resumeSessionId&&<Pressable onPress={()=>{const active=usePracticeStore.getState().session;if(active&&ownerOfSource(active.sourceKey)===userId){discardSession();setLoadAttempt(v=>v+1);}}} style={styles.loadErrorBtn}><Text style={styles.loadErrorBtnText}>מחק את האימון השמור והתחל חדש</Text></Pressable>}
           </>) : loadError ? (
             <>
               <Text style={styles.loadingText}>{hydrationFailed?'לא ניתן לקרוא את האימון השמור מהמכשיר. נסה שוב; לא נמחק אימון קיים.':'לא ניתן לטעון שאלות. בדוק חיבור לאינטרנט.'}</Text>
