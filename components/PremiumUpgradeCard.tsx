@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
+import { createFunnelJourney, trackPremiumFunnel } from '../lib/premiumFunnel';
 import * as Haptics from '../utils/haptics';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
@@ -17,9 +18,14 @@ export function PremiumUpgradeCard({
   body = 'כל הנושאים, סימולציות מלאות, תרגול אדפטיבי, אנליטיקה מתקדמת וללא פרסומות.',
   compact = false,
 }: PremiumUpgradeCardProps) {
+  const { width } = useWindowDimensions();
+  const pathname = usePathname();
+  const compactWidth = width < 420;
   const openPaywall = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push('/paywall');
+    const journey = createFunnelJourney();
+    trackPremiumFunnel(journey, 'upgrade_click', pathname);
+    router.push({ pathname: '/paywall', params: { source: pathname, journey } });
   };
 
   return (
@@ -30,17 +36,17 @@ export function PremiumUpgradeCard({
       style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
     >
       <LinearGradient
-        colors={['#3B2E86', '#6548C7', '#8B5CF6']}
+        colors={['#242B55', '#3E3E83', '#5146A1']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.card, compact && styles.compactCard]}
+        style={[styles.card, compact && styles.compactCard, compactWidth && { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}
       >
         <View style={styles.copy}>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.body}>{body}</Text>
         </View>
         <View style={styles.action}>
-          <Text style={styles.actionText}>שדרוג</Text>
+          <Text style={styles.actionText}>לכל התוכניות</Text>
           <Text style={styles.arrow}>←</Text>
         </View>
       </LinearGradient>
@@ -77,12 +83,12 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.84)',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: 23,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
   action: {
-    minWidth: 82,
+    minWidth: 116,
     minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: Radius.md,

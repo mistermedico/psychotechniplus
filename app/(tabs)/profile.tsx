@@ -1,3 +1,4 @@
+import { createFunnelJourney, trackPremiumFunnel } from '../../lib/premiumFunnel';
 import React, { useRef, useState } from 'react';
 import {
   ActionSheetIOS,
@@ -87,6 +88,12 @@ const FONT_SIZE_LABELS: Record<string, string> = {
   medium: 'בינוני',
   large: 'גדול',
 };
+
+function openProfilePremium() {
+  const journey = createFunnelJourney();
+  trackPremiumFunnel(journey, 'upgrade_click', '/profile');
+  router.push({ pathname: '/paywall', params: { source: '/profile', journey } });
+}
 
 const ACHIEVEMENT_BADGE_DEFS = [
   { icon: '🌱', label: 'סשן ראשון', type: 'first_session' },
@@ -410,7 +417,7 @@ export default function ProfileTab() {
 
           <SectionTitle tag="ACCOUNT" title="חשבון" />
           <View style={styles.settingsCard}>
-            <SettingRow icon="📈" label="ההיסטוריה שלי" onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/progress'); }} />
+            <SettingRow icon="📈" label="ההתקדמות וההיסטוריה שלי" onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/progress'); }} />
             <SettingRow icon="💬" label="צור קשר ותמיכה" onPress={handleContact} />
             <SettingRow icon="🔒" label="מדיניות פרטיות" onPress={() => { Haptics.selectionAsync(); router.push('/privacy'); }} />
             <SettingRow icon="📄" label="תנאי שימוש" onPress={() => { Haptics.selectionAsync(); router.push('/terms'); }} isLast />
@@ -424,12 +431,12 @@ export default function ProfileTab() {
           </View>
 
           {!isPremium && (
-            <Pressable style={({ pressed }) => [styles.premiumBanner, { opacity: pressed ? 0.82 : 1 }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/paywall'); }}>
+            <Pressable style={({ pressed }) => [styles.premiumBanner, { opacity: pressed ? 0.82 : 1 }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openProfilePremium(); }}>
               <LinearGradient colors={['#92400E', '#D97706', '#FBBF24']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.premiumBannerGrad}>
                 <Text style={styles.premiumBannerChevron}>‹</Text>
                 <View style={styles.premiumBannerText}>
                   <Text style={styles.premiumBannerTitle}>שדרג לפרימיום 💎</Text>
-                  <Text style={styles.premiumBannerSub}>תרגול ללא הגבלה, כל הנושאים וסימולציות מלאות</Text>
+                  <Text style={styles.premiumBannerSub}>כל הנושאים, סימולציות, תרגול מתקדם ודוחות ביצועים</Text>
                 </View>
                 <Text style={styles.premiumBannerEmoji}>👑</Text>
               </LinearGradient>

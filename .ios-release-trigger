@@ -1,5 +1,4 @@
 psychotechniplus iOS production release
-version=1.0.19
-source_commit=4ec872f0518121800321345e7c5ae19ce406650a
-submit=manual
-purpose=prepare the signed iPhone update with timed reasoning, 48 visual boards, and the construction lab
+version=1.0.20
+submit=auto
+purpose=responsive UX, premium purchase journey and funnel instrumentation

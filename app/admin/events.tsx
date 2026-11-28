@@ -19,6 +19,7 @@ import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 
 type AdminEventType = 'first_open' | 'signup' | 'purchase';
 type Filter = 'all' | AdminEventType;
+type FunnelRow = { platform: string; stage: string; journeys: number };
 
 type AdminEvent = {
   id: string;
@@ -69,6 +70,18 @@ export default function AdminEventsScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [funnel, setFunnel] = useState<FunnelRow[]>([]);
+  const [funnelStatus, setFunnelStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const refreshFunnel = async () => {
+    setFunnelStatus('loading');
+    try {
+      const { data, error } = await supabase.rpc('premium_funnel_summary');
+      if (error) throw error;
+      setFunnel(Array.isArray(data) ? data as FunnelRow[] : []);
+      setFunnelStatus('ready');
+    } catch { setFunnelStatus('error'); }
+  };
+  useEffect(() => { void refreshFunnel(); }, []);
 
   const refresh = async (showLoader = true) => {
     if (showLoader) setLoading(true);
@@ -144,6 +157,27 @@ export default function AdminEventsScreen() {
           </View>
         </LinearGradient>
 
+        <View style={{ backgroundColor: '#151E32', borderRadius: 16, borderWidth: 1, borderColor: '#34415B', padding: 14, gap: 10, marginVertical: 14 }}>
+          <Text style={[styles.heroTitle, { fontSize: 20, textAlign: 'right' }]}>משפך פרימיום · 30 ימים</Text>
+          <Text style={[styles.heroSub, { textAlign: 'right' }]}>מסעות ייחודיים לפי שלב ופלטפורמה. נתוני אינטראקציה בלבד, לא הכנסות מאומתות.</Text>
+          {funnelStatus === 'loading' ? <ActivityIndicator color={Colors.primaryLight} /> : funnelStatus === 'error' ? (
+            <Text style={styles.heroNote}>נתוני המשפך לא נטענו. בדוק את חיבור השרת ונסה שוב.</Text>
+          ) : ['web', 'ios', 'android', 'other'].filter(platform => funnel.some(row => row.platform === platform)).map(platform => (
+            <View key={platform} style={{ backgroundColor: '#202C42', padding: 12, borderRadius: 12, gap: 5 }}>
+              <Text style={[styles.heroSub, { fontFamily: FontFamily.bold }]}>{platform === 'ios' ? 'iPhone' : platform === 'web' ? 'דפדפן' : platform === 'android' ? 'Android' : 'אחר'}</Text>
+              {[
+                ['upgrade_click','לחיצה על שדרוג'], ['paywall_view','צפייה בפרימיום'], ['plan_select','בחירת תוכנית'], ['auth_required','מעבר להרשמה או כניסה'],
+                ['checkout_start','התחלת תשלום'], ['checkout_success','הצלחה לפי האפליקציה'], ['checkout_cancel','ביטול בחנות'],
+                ['checkout_error','שגיאה ברכישה'], ['checkout_unfinished','התחילו תשלום ללא הצלחה מדווחת (24 ש׳+)'], ['paywall_close','סגירת מסך פרימיום'], ['restore_success','שחזור רכישה']
+              ].map(([stage,label]) => <View key={stage} style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={{ flex: 1, color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'right' }}>{label}</Text>
+                <Text style={{ color: Colors.text, fontFamily: FontFamily.bold }}>{Number(funnel.find(row => row.platform === platform && row.stage === stage)?.journeys ?? 0)}</Text>
+              </View>)}
+            </View>
+          ))}
+          {funnelStatus === 'ready' && funnel.length === 0 && <Text style={styles.heroNote}>טרם התקבלו אירועי רכישה מהגרסה החדשה.</Text>}
+          <Pressable accessibilityRole="button" onPress={() => void refreshFunnel()} style={styles.refreshBtn}><Text style={styles.refreshText}>רענן משפך</Text></Pressable>
+        </View>
         <View style={styles.toolbar}>
           <Pressable onPress={() => refresh()} style={styles.refreshBtn}>
             <Text style={styles.refreshText}>רענן</Text>

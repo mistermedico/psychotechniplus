@@ -162,7 +162,7 @@ export default function ProgressTab() {
               </View>
             )}
             <View style={styles.heroGreeting}>
-              <Text style={styles.heroSubLabel}>ההתקדמות שלי</Text>
+              <Text style={styles.heroSubLabel}>ההתקדמות שלי לאורך זמן</Text>
               <Text style={styles.heroName}>{name || 'מתאמן'}</Text>
             </View>
           </View>

@@ -14,7 +14,7 @@ import { FontFamily, FontSize, Radius } from '../../constants/theme';
 import { LEVEL_LABELS } from '../../utils/adaptive';
 import { visiblePracticeTopics } from '../../utils/topicVisibility';
 import { serverDateKey } from '../../utils/date';
-import { canAccessMode, canAccessPremiumFeature } from '../../lib/accessControl';
+import { canAccessMode, canAccessPremiumFeature, canAccessTopic } from '../../lib/accessControl';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../../components/PremiumUpgradeCard';
 import { AdBanner } from '../../components/AdBanner';
@@ -44,10 +44,10 @@ export default function Dashboard() {
   const {
     name, streak, level, xp, badges,
     totalSessions, totalCorrect, totalAnswered,
-    selectedTargetId, getTopicLevel, isPremium, userId,
+    selectedTargetId, getTopicLevel, getTopicAccuracy, topicPerformance, isPremium, userId,
   } = useUserStore();
 
-  const { dailyChallenges, targets, topics, appConfig, premiumConfig, practiceSettings, isAdmin } = useAdminStore();
+  const { dailyChallenges, targets, topics, appConfig, premiumConfig, practiceSettings, isAdmin, freePracticeLimit } = useAdminStore();
 
   const selectedTarget =
     targets.find(t => t.id === 'target_psychometric' && t.isActive !== false && !t.comingSoon);
@@ -56,7 +56,12 @@ export default function Dashboard() {
   // Daily challenges are keyed by the server's (Israel) calendar day.
   const today = serverDateKey();
   const todayChallenge = dailyChallenges.find(c => c.date === today);
-  const mainTopic = targetTopics[0] ?? null;
+  const availableTopics = targetTopics.filter(t => canAccessTopic(t, isPremium, premiumConfig));
+  const practicedTopics = availableTopics.filter(t => (topicPerformance[t.id]?.history.length ?? 0) > 0);
+  const weakest = [...practicedTopics].sort((a, b) => getTopicAccuracy(a.id) - getTopicAccuracy(b.id))[0];
+  const mainTopic = weakest ?? availableTopics[0] ?? null;
+  const recommendedCount = isPremium ? 10 : Math.max(1, Math.min(10, freePracticeLimit || 10, premiumConfig.freeUserDailyQuestionLimit || 10));
+  const recommendedMode = canAccessMode('adaptive', isPremium, premiumConfig, practiceSettings.premiumOnlyModes) ? 'adaptive' : 'practice';
   const showDailyChallenge =
     appConfig.featureFlags.dailyChallenge !== false &&
     (Boolean(todayChallenge) || (Boolean(mainTopic) && appConfig.featureFlags.speedMode !== false));
@@ -155,6 +160,39 @@ export default function Dashboard() {
             </View>
           </Animated.View>
 
+          {/* ── Practice CTA ── */}
+          <Animated.View style={[styles.ctaWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
+            <Pressable
+              onPress={() => mainTopic && go(mainTopic.id, { mode: recommendedMode, questionLimit: String(recommendedCount) })}
+              disabled={!mainTopic}
+              accessibilityRole="button"
+              accessibilityLabel={mainTopic ? `האימון המומלץ · ${mainTopic.name}` : 'אין כרגע נושאים זמינים לתרגול'}
+              accessibilityState={{ disabled: !mainTopic }}
+              style={({ pressed }) => [
+                styles.ctaBtn,
+                !mainTopic && { opacity: 0.5 },
+                { transform: [{ scale: pressed && mainTopic ? 0.97 : 1 }] },
+              ]}
+            >
+              <LinearGradient
+                colors={['#7C6FF7', '#5A52D5']}
+                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                style={styles.ctaGrad}
+              >
+                <View style={styles.ctaShimmer} />
+                <View style={styles.ctaRight}>
+                  <Text style={styles.ctaTitle}>{mainTopic ? (totalAnswered > 0 ? 'האימון המומלץ עבורך' : 'האימון הראשון שלך') : 'אין נושאים זמינים כרגע'}</Text>
+                  <Text style={styles.ctaSub}>
+                    {mainTopic ? `${mainTopic.name} · ${recommendedMode === 'adaptive' ? 'תרגול מותאם לרמה' : 'תרגול ממוקד'} · ${recommendedCount} שאלות` : 'נסה לרענן או לחזור מאוחר יותר'}
+                  </Text>
+                </View>
+                <View style={styles.ctaArrow}>
+                  <Text style={styles.ctaArrowText}>←</Text>
+                </View>
+              </LinearGradient>
+            </Pressable>
+          </Animated.View>
+
           {/* ── Hero Card ── */}
           <Animated.View style={[styles.heroWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
             <LinearGradient
@@ -171,7 +209,7 @@ export default function Dashboard() {
                 <View style={styles.heroBadge}>
                   <Text style={styles.heroBadgeText}>{title}</Text>
                 </View>
-                <Text style={styles.heroElo}>{accuracy > 0 ? `${accuracy}%` : '—'}</Text>
+                <Text style={styles.heroElo}>{totalAnswered > 0 ? `${accuracy}%` : '—'}</Text>
               </View>
 
               <Text style={styles.heroLabel}>דיוק כולל</Text>
@@ -208,39 +246,28 @@ export default function Dashboard() {
             </LinearGradient>
           </Animated.View>
 
-          {/* ── Practice CTA ── */}
-          <Animated.View style={[styles.ctaWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
-            <Pressable
-              onPress={() => mainTopic && go(mainTopic.id)}
-              disabled={!mainTopic}
-              accessibilityRole="button"
-              accessibilityLabel={mainTopic ? `המשך תרגול · ${selectedTarget?.name ?? 'תרגול'}` : 'אין כרגע נושאים זמינים לתרגול'}
-              accessibilityState={{ disabled: !mainTopic }}
-              style={({ pressed }) => [
-                styles.ctaBtn,
-                !mainTopic && { opacity: 0.5 },
-                { transform: [{ scale: pressed && mainTopic ? 0.97 : 1 }] },
-              ]}
-            >
-              <LinearGradient
-                colors={['#7C6FF7', '#5A52D5']}
-                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                style={styles.ctaGrad}
-              >
-                <View style={styles.ctaShimmer} />
-                <View style={styles.ctaRight}>
-                  <Text style={styles.ctaTitle}>{mainTopic ? 'המשך תרגול' : 'אין נושאים זמינים כרגע'}</Text>
-                  <Text style={styles.ctaSub}>
-                    {mainTopic ? `${selectedTarget?.name ?? 'תרגול'} · ${totalSessions} סשנים עד כה` : 'נסה לרענן או לחזור מאוחר יותר'}
-                  </Text>
-                </View>
-                <View style={styles.ctaArrow}>
-                  <Text style={styles.ctaArrowText}>←</Text>
-                </View>
-              </LinearGradient>
+          <View style={{ marginHorizontal: 16, marginBottom: 12, gap: 10 }}>
+            <Text style={[styles.sectionTitle, { textAlign: 'right' }]}>היכולות שלי</Text>
+            {availableTopics.map(t => {
+              const count = topicPerformance[t.id]?.history.length ?? 0;
+              const pct = Math.round(getTopicAccuracy(t.id) * 100);
+              return (
+                <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`תרגול ${t.name}`} onPress={() => go(t.id)}
+                  style={{ borderRadius: 14, padding: 12, backgroundColor: '#151C2D', borderWidth: 1, borderColor: '#2A344B', gap: 7 }}>
+                  <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={{ flex: 1, color: Colors.text, fontFamily: FontFamily.bold, fontSize: 15, textAlign: 'right' }}>{t.name}</Text>
+                    <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 13 }}>{count ? `${pct}% · ${count} תשובות` : 'טרם תורגל'}</Text>
+                  </View>
+                  <View style={{ height: 6, backgroundColor: '#293348', borderRadius: 5, overflow: 'hidden' }}>
+                    <View style={{ height: 6, width: `${count ? pct : 0}%`, backgroundColor: '#A5A0FF', borderRadius: 5 }} />
+                  </View>
+                </Pressable>
+              );
+            })}
+            <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/practice')} style={{ minHeight: 48, justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: '#5C5C99' }}>
+              <Text style={{ fontFamily: FontFamily.bold, color: '#C1BDFF', textAlign: 'center', fontSize: 15 }}>כל התרגולים והמבחנים ←</Text>
             </Pressable>
-          </Animated.View>
-
+          </View>
           {/* ── Bento Grid: Topics ── */}
           <Animated.View style={[styles.section, { opacity: fadeIn }]}>
             <View style={styles.sectionHead}>

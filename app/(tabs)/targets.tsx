@@ -134,7 +134,7 @@ export default function TargetsTab() {
         style={styles.hero}
       >
         <Text style={styles.heroTitle}>פסיכוטכני כללי</Text>
-        <Text style={styles.heroSubtitle}>כל תחומי התרגול, ההתקדמות והמבחנים במסלול אחד</Text>
+        <Text style={styles.heroSubtitle}>בחר נושא לחיזוק, תרגל בקצב שלך ועקוב אחרי השליטה בכל מיומנות</Text>
         <View style={styles.heroBadge}>
           <Text style={styles.heroBadgeText}>🏆 {totalSessions} סשנים</Text>
         </View>

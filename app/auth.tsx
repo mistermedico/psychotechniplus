@@ -30,7 +30,7 @@ function getPasswordResetRedirectUrl(): string {
 
 export default function AuthScreen() {
   const reducedMotion = useReducedMotion();
-  const params = useLocalSearchParams<{ redirect?: string; mode?: AuthMode }>();
+  const params = useLocalSearchParams<{ redirect?: string; mode?: AuthMode; journey?: string; source?: string }>();
   const [mode, setMode] = useState<AuthMode>('login');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -87,7 +87,7 @@ export default function AuthScreen() {
       // Put the app underneath the modal paywall so closing it doesn't land
       // back on the auth screen (or nowhere).
       router.replace(fallback);
-      router.push('/paywall');
+      router.push({ pathname: '/paywall', params: { journey: typeof params.journey === 'string' ? params.journey : '', source: typeof params.source === 'string' ? params.source : 'other' } });
       return;
     }
     router.replace(fallback);
@@ -334,9 +334,17 @@ export default function AuthScreen() {
                 </LinearGradient>
               </View>
               <Text style={styles.appName}>פסיכוטכניPlus</Text>
-              <Text style={styles.logoSub}>אפשר להתחיל מיד כאורח, חשבון שומר סנכרון והתקדמות</Text>
+              <Text style={styles.logoSub}>תרגול חכם, מבחנים ומעקב אישי. אפשר להתחיל מיד וליצור חשבון בהמשך.</Text>
             </Animated.View>
 
+            {params.redirect !== 'paywall' && (
+              <Pressable onPress={handleGuestAccess} disabled={loading} accessibilityRole="button"
+                accessibilityLabel="התחל לתרגל בחינם ללא הרשמה"
+                style={({ pressed }) => [styles.guestBtn, { marginBottom: 14, backgroundColor: '#5146A1', borderColor: '#A5A0FF', opacity: loading || pressed ? 0.8 : 1 }]}>
+                <Text style={[styles.guestBtnText, { color: '#fff', fontSize: 18 }]}>התחל לתרגל בחינם ←</Text>
+                <Text style={[styles.guestBtnSubText, { color: '#E1E0FF', fontSize: 13, lineHeight: 19 }]}>ללא מייל, סיסמה או כרטיס אשראי</Text>
+              </Pressable>
+            )}
             {/* Form Card */}
             <Animated.View style={[styles.formCard, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
               <View style={styles.cardGlow} />
@@ -487,16 +495,6 @@ export default function AuthScreen() {
                     </LinearGradient>
                   </Pressable>
 
-                  <Pressable
-                    onPress={handleGuestAccess}
-                    disabled={loading}
-                    accessibilityRole="button"
-                    accessibilityLabel="המשך כאורח ללא הרשמה"
-                    style={({ pressed }) => [styles.guestBtn, { transform: [{ scale: pressed ? 0.98 : 1 }], opacity: loading ? 0.75 : 1 }]}
-                  >
-                    <Text style={styles.guestBtnText}>התחל עכשיו כאורח</Text>
-                    <Text style={styles.guestBtnSubText}>בלי מייל ובלי סיסמה. אפשר להירשם אחר כך כדי לסנכרן ולרכוש פרימיום.</Text>
-                  </Pressable>
 
                   <Text style={styles.hint}>
                     {mode === 'login'
