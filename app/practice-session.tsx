@@ -14,6 +14,7 @@ import { useSettingsStore } from '../store/settingsStore';
 import { fetchQuestionById, fetchQuestions, loadUserSessionHistory } from '../lib/db';
 import { buildTrainingPlan, difficultyPool, estimateAbility, prioritizeQuestions, summarizeBehavior, secondsLeft, elapsedMs } from '../utils/trainingEngine';
 import type { HistoryEntry } from '../utils/trainingEngine';
+import { saveTrainingReport, loadLocalTrainingReports } from '../lib/trainingReports';
 import { shuffleOptionsSafely } from '../utils/optionOrder';
 import { shuffleArray } from '../utils/shuffle';
 import { useNotesStore } from '../store/notesStore';
@@ -93,7 +94,7 @@ export default function PracticeSession() {
 
   const {
     recordAnswer, recordSession, getTopicLevel, topicPerformance, userId, name: userName,
-    isPremium, isGuest, earnBadge, claimDailyChallengeBonus,
+    isPremium, isGuest, isLoaded, earnBadge, claimDailyChallengeBonus,
   } = useUserStore();
   const {
     templates, questions: adminQuestions, topics, targets, practiceSettings, examSettings,
@@ -103,6 +104,7 @@ export default function PracticeSession() {
 
   const {
     showTimerInPractice,
+    shuffleOptions: userShuffleOptions,
     autoAdvanceDelay: userAutoAdvanceDelay,
     showExplanationAuto: userShowExplanationAuto,
   } = useSettingsStore();
@@ -362,12 +364,12 @@ export default function PracticeSession() {
     explanationAnim.setValue(0);
     skipQuestion();
     const hasMore = nextQuestion();
-    if (!hasMore) finishSession();
+    if (!hasMore) finishSessionRef.current();
   }, [revealed, claimQuestionAction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Initialize session — simulation mode or free practice
   useEffect(() => {
-    if (!rootNavigationReady) return;
+    if (!rootNavigationReady || !isLoaded) return;
     if (!hasHydratedSession) {
       hydrateSession().catch(() => null);
       return;
@@ -419,6 +421,7 @@ export default function PracticeSession() {
         simulationRemainingRef.current = remaining;
         setSimulationRemaining(remaining);
         if (snapshot.pausedUntilMs && snapshot.pausedUntilMs > Date.now()) {
+          setCurrentSectionIdx(Math.max(0,snapshot.sectionIndex-1));
           const restUntil = snapshot.pausedUntilMs;
           setShowRestScreen(true);
           setRestCountdown(secondsLeft(restUntil, Date.now()));
@@ -639,7 +642,7 @@ export default function PracticeSession() {
         practiceSettings.premiumUserQuestionLimit,
       );
       // Shuffle answer options if admin setting is enabled
-      if (practiceSettings.shuffleAnswerOptions) {
+      if (practiceSettings.shuffleAnswerOptions || userShuffleOptions) {
         questionPool = questionPool.map(q => ({
           ...q,
           options: shuffleOptionsSafely(q.options, shuffleArray),
@@ -648,7 +651,10 @@ export default function PracticeSession() {
       let history: HistoryEntry[] = [];
       if (userId && !isAdminPreview) {
         const records = await Promise.race([loadUserSessionHistory(userId, 40).catch(() => []), new Promise<Awaited<ReturnType<typeof loadUserSessionHistory>>>(resolve => setTimeout(() => resolve([]), 1800))]);
-        history = records.slice().reverse().flatMap(record => record.answers.map(answer => ({ questionId: answer.questionId, isCorrect: answer.isCorrect, isSkipped: answer.isSkipped, date: record.completedAt })));
+        const localReports = await loadLocalTrainingReports(userId);
+        const known = new Set(records.map(r => r.id));
+        const combined = [...records.map(record => ({ id: record.id, date: record.completedAt, answers: record.answers })), ...localReports.filter(r=>r.kind==='practice'&&!known.has(r.id)).map(r=>({id:r.id,date:r.completedAt,answers:r.answers??[]}))].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+        history = combined.flatMap(record => record.answers.map(answer => ({ questionId: answer.questionId, isCorrect: answer.isCorrect, isSkipped: answer.isSkipped, date: record.date })));
       }
       if (cancelled) return;
       const prior = estimateAbility(topicPerformance[topicId ?? '']?.history ?? []).value;
@@ -683,7 +689,7 @@ export default function PracticeSession() {
       setLoadError(true);
     });
     return cleanup;
-  }, [rootNavigationReady, hasHydratedSession, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rootNavigationReady, isLoaded, hasHydratedSession, sessionSourceKey, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Active simulations are intentionally immutable snapshots.
   // Supabase/template edits apply to the next simulation only, preventing
@@ -715,8 +721,8 @@ export default function PracticeSession() {
       }
     };
 
-    tick();
     simulationTimerRef.current = setInterval(tick, 1000);
+    tick();
     const appStateSub = AppState.addEventListener('change', state => {
       if (state === 'active') tick();
     });
@@ -905,7 +911,7 @@ export default function PracticeSession() {
       setRestCountdown(restTime);
       const restDeadline = Date.now() + restTime * 1000;
       const snapshot = usePracticeStore.getState().session?.simulation;
-      if (snapshot) updateSimulation({ ...snapshot, sectionIndex: nextSectionIdx, pausedUntilMs: restDeadline, deadlineMs: restDeadline + Math.max(0, simulationRemainingRef.current)*1000 });
+      if (snapshot) updateSimulation({ ...snapshot, sectionIndex: nextSectionIdx, pausedUntilMs: restDeadline, deadlineMs: restDeadline + Math.max(0, snapshot.deadlineMs-Date.now()) });
       if (restTimerRef.current) clearInterval(restTimerRef.current);
       restTimerRef.current = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((restDeadline - Date.now()) / 1000));
@@ -1018,13 +1024,17 @@ export default function PracticeSession() {
     let sessionPersisted = isAdminPreview;
     if (userId && !isAdminPreview) {
       try {
-        sessionPersisted = await addSessionRecord(sessionRec);
+        sessionPersisted = await Promise.race([addSessionRecord(sessionRec), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 6500))]);
       } catch (error: unknown) {
         logger.error('practiceSession:finish', 'שמירת הסשן נכשלה', error instanceof Error ? error.message : String(error));
         sessionPersisted = false;
       }
     }
 
+    let locallySaved = false;
+    if (userId && !isAdminPreview) {
+      locallySaved = await saveTrainingReport({ id: finished.id, userId, kind: 'practice', title: template?.name ?? topic?.name ?? 'תרגול פסיכוטכני', topicId: finished.topicId, startedAt: sessionRec.startedAt, completedAt: sessionRec.completedAt, total: finished.answers.length, correct, skipped: sessionRec.skippedQuestions, score: scores.score, durationMs: Math.max(0,Date.parse(sessionRec.completedAt)-Date.parse(sessionRec.startedAt)), answers: finished.answers, canonicalSaved: sessionPersisted }, sessionPersisted ? undefined : sessionRec);
+    }
     logger.info('practiceSession:finish', `סשן הסתיים — ${correct}/${finished.answers.length} נכון, ציון: ${scores.score}`);
     if (!isAdminPreview && sessionPersisted) {
       // Commit topic performance only after the canonical session was saved.
@@ -1063,7 +1073,7 @@ export default function PracticeSession() {
     } else if (!isAdminPreview && !sessionPersisted) {
       Alert.alert(
         'שמירת ההתקדמות נכשלה',
-        'התוצאות מוצגות כעת, אך לא הצלחנו לשמור את הסשן לחשבון. בדוק את החיבור לפני הסשן הבא.'
+        locallySaved ? 'הדוח נשמר במכשיר. ננסה לסנכרן אותו עם פתיחת ההיסטוריה כאשר החיבור יחזור.' : 'התוצאות מוצגות כעת, אך השמירה במכשיר ובחשבון לא הצליחה. בדוק את החיבור ואת שטח האחסון.'
       );
     }
 
@@ -1089,6 +1099,13 @@ export default function PracticeSession() {
     });
   };
   finishSessionRef.current = () => { void finishSession(); };
+
+  const handlePause = () => {
+    if (finishingRef.current) return;
+    // Active snapshot remains in the store and AsyncStorage. Timed attempts
+    // keep their absolute deadlines; free practice remains resumable.
+    router.replace('/(tabs)');
+  };
 
   const handleQuit = () => {
     const quit = () => {
@@ -1308,6 +1325,7 @@ export default function PracticeSession() {
         )}
       </View>
 
+      {!isAdminPreview && <Pressable accessibilityRole="button" onPress={handlePause} style={{ alignSelf: 'center', minHeight: 30, justifyContent: 'center', paddingHorizontal: 14 }}><Text style={{ color: Colors.primaryLight, fontFamily: FontFamily.medium, fontSize: 12 }}>שמור וצא{isSimulation || isSpeedMode ? ' · הזמן ממשיך' : ''}</Text></Pressable>}
       {/* Progress */}
       <View style={styles.progressWrap}>
         <ProgressBar
@@ -1340,6 +1358,7 @@ export default function PracticeSession() {
           selectedId={selectedId}
           revealed={revealed}
           onSelect={handleSelect}
+          stableOptions
         />
 
         {/* Favorite & note quick actions */}
