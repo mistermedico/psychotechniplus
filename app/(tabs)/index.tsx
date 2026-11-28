@@ -12,6 +12,7 @@ import { useAdminStore } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius } from '../../constants/theme';
 import { LEVEL_LABELS } from '../../utils/adaptive';
+import { recommendTopic } from '../../utils/trainingEngine';
 import { visiblePracticeTopics } from '../../utils/topicVisibility';
 import { serverDateKey } from '../../utils/date';
 import { canAccessMode, canAccessPremiumFeature, canAccessTopic } from '../../lib/accessControl';
@@ -57,9 +58,7 @@ export default function Dashboard() {
   const today = serverDateKey();
   const todayChallenge = dailyChallenges.find(c => c.date === today);
   const availableTopics = targetTopics.filter(t => canAccessTopic(t, isPremium, premiumConfig));
-  const practicedTopics = availableTopics.filter(t => (topicPerformance[t.id]?.history.length ?? 0) > 0);
-  const weakest = [...practicedTopics].sort((a, b) => getTopicAccuracy(a.id) - getTopicAccuracy(b.id))[0];
-  const mainTopic = weakest ?? availableTopics[0] ?? null;
+  const mainTopic = recommendTopic(availableTopics, topicPerformance, Date.now());
   const recommendedCount = isPremium ? 10 : Math.max(1, Math.min(10, freePracticeLimit || 10, premiumConfig.freeUserDailyQuestionLimit || 10));
   const recommendedMode = canAccessMode('adaptive', isPremium, premiumConfig, practiceSettings.premiumOnlyModes) ? 'adaptive' : 'practice';
   const showDailyChallenge =
