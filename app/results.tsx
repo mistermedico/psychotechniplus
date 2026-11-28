@@ -14,7 +14,7 @@ import { SponsoredOfferCard } from '../components/SponsoredOfferCard';
 import { calcAllScores, getPerformanceLevel, formatTime } from '../utils/scoring';
 import { calcSmartExamScore } from '../utils/smartExam';
 import { StatCard } from '../components/StatCard';
-import { usePracticeStore } from '../store/practiceStore';
+import { usePracticeStore, readCompletedPracticeSession, type ActiveSession } from '../store/practiceStore';
 import { useAdminStore } from '../store/adminStore';
 import { useUserStore } from '../store/userStore';
 import { Question } from '../data/types';
@@ -67,7 +67,19 @@ export default function Results() {
   const completedSessions = useUserStore(s => s.totalSessions);
   const userId = useUserStore(s=>s.userId);
   const completedSession = usePracticeStore(s => s.completedSession);
-  const reviewSession = completedSession && completedSession.id === params.sessionId && ownerOfSource(completedSession.sourceKey) === userId && completedSession.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin)) ? completedSession : null;
+  const [restored,setRestored]=useState<ActiveSession|null>(null);
+  const [restoring,setRestoring]=useState(false);
+  const resultId=typeof params.sessionId==='string'?params.sessionId:'';
+  const owned=(s:ActiveSession|null)=>!!s&&s.id===resultId&&ownerOfSource(s.sourceKey)===userId&&s.questions.every(q=>canAccessQuestion(q,isPremium||isAdmin))&&(s.mode!=='simulation'||isPremium||isAdmin);
+  const reviewSession=owned(completedSession)?completedSession:owned(restored)?restored:null;
+  useEffect(()=>{
+    let active=true;
+    setRestored(null);
+    if(!userId||!resultId||owned(completedSession)){setRestoring(false);return;}
+    setRestoring(true);
+    void readCompletedPracticeSession(userId,resultId).then(s=>{if(active)setRestored(s);}).finally(()=>{if(active)setRestoring(false);});
+    return()=>{active=false;};
+  },[userId,resultId,completedSession,isPremium,isAdmin]);
   const behavior = summarizeBehavior(reviewSession?.answers ?? []);
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
@@ -119,12 +131,12 @@ export default function Results() {
 
 
   useEffect(() => {
-    if (!canShowAdsForUser(isPremium, isAdmin)) return;
+    if (!reviewSession || !canShowAdsForUser(isPremium, isAdmin)) return;
     const timer = setTimeout(() => {
       showInterstitialAfterSession().catch(() => null);
     }, 1300);
     return () => clearTimeout(timer);
-  }, [isPremium, isAdmin]);
+  }, [isPremium, isAdmin, reviewSession?.id]);
 
   const avgTime = total > 0 ? Math.round(timeSpent / total) : 0;
 
@@ -147,12 +159,12 @@ export default function Results() {
       <LinearGradient colors={['#060912', '#0D1425', '#1A0F2E']} style={{ flex: 1 }}>
         <SafeAreaView style={[styles.safe, { justifyContent: 'center', padding: 24 }]} edges={['top', 'bottom']}>
           <View style={styles.hero}>
-            <Text style={styles.heroLabel}>אין תוצאה שמורה להצגה</Text>
+            <Text style={styles.heroLabel}>{restoring?'טוען את הדוח השמור...':'אין תוצאה שמורה להצגה'}</Text>
             <Text style={{ color: Colors.textSecondary, textAlign: 'center', fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 24, marginTop: 10 }}>
-              תוצאות מוצגות רק לאחר סיום סשן אמיתי במכשיר הזה. נתונים שמוזנים בכתובת אינם משמשים לחישוב התוצאה.
+              {restoring?'הדוח נטען מהאחסון המקומי.':'אפשר למצוא את נתוני האימונים הקודמים במסך ההתקדמות. נתונים שמוזנים בכתובת אינם משמשים לחישוב התוצאה.'}
             </Text>
-            <Pressable onPress={() => router.replace('/(tabs)/practice')} style={{ marginTop: 20, alignSelf: 'center', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 22, paddingVertical: 12 }}>
-              <Text style={{ color: '#fff', fontFamily: FontFamily.bold }}>חזרה לתרגול</Text>
+            <Pressable onPress={() => router.replace('/(tabs)/progress')} style={{ marginTop: 20, alignSelf: 'center', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 22, paddingVertical: 12 }}>
+              <Text style={{ color: '#fff', fontFamily: FontFamily.bold }}>להיסטוריית האימונים</Text>
             </Pressable>
           </View>
         </SafeAreaView>
