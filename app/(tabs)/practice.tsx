@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable,
-  Animated, Alert,
+  Animated, Alert, useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +35,7 @@ const DIFFICULTY_OPTIONS: { id: DifficultyFilter; label: string; icon: string; c
 ];
 
 const FREE_MODES = [
+  { id: 'adaptive', icon: '🎯', label: 'מותאם לרמה', desc: 'רמת הקושי מתעדכנת לפי הביצועים שלך', color: Colors.primary, gradient: Colors.gradients.primary },
   {
     id: 'practice',
     icon: '📖',
@@ -53,9 +54,9 @@ const FREE_MODES = [
   },
 ];
 
-const TAB_BAR_OVERLAY_HEIGHT = 96;
-const START_BAR_HEIGHT = 132;
-const MOBILE_CONTENT_SAFE_GAP = 56;
+const TAB_BAR_OVERLAY_HEIGHT = 76;
+const START_BAR_HEIGHT = 104;
+const MOBILE_CONTENT_SAFE_GAP = 20;
 const PRIMARY_TARGET_ID = 'target_psychometric';
 
 
@@ -187,7 +188,7 @@ export default function PracticeTab() {
     if (!selectedTopicId) return;
     const selectedTopic = topics.find(t => t.id === selectedTopicId);
     if (selectedTopic && !canAccessTopic(selectedTopic, isPremium, premiumConfig)) {
-      Alert.alert('פרימיום בלבד', 'הנושא הזה נעול לפי הגדרות המנהל.', [
+      Alert.alert('פרימיום בלבד', 'הנושא הזה כלול בפרימיום. אפשר לבחור נושא פתוח או להציג את התוכניות.', [
         { text: 'שדרג', onPress: () => router.push('/paywall') },
         { text: 'ביטול', style: 'cancel' },
       ]);
@@ -295,7 +296,7 @@ export default function PracticeTab() {
                     numberOfLines={1}
                     style={[styles.tabBtnText, activeTab === 'simulations' && styles.tabBtnTextActive]}
                   >
-                    🏗️ מבחנים חכמים
+                    סימולציות
                   </Text>
                   {activeTemplates.length > 0 && (
                     <View style={styles.tabCount}>
@@ -390,6 +391,8 @@ function FreePracticePane({
   isAdmin: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const compact = width < 390;
   const maxQuestionCount = isPremium ? 30 : Math.min(30, Math.max(1, freePracticeLimit));
   return (
     <>
@@ -399,6 +402,7 @@ function FreePracticePane({
         showsVerticalScrollIndicator={false}
         bounces={true}
       >
+        <Text style={[styles.sectionLabel, { marginTop: 0 }]}>בחר איך להתאמן</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="פתיחת מעבדת מיומנויות פסיכוטכניות"
@@ -460,8 +464,6 @@ function FreePracticePane({
             </Text>
           </View>
         )}
-
-        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="practice" />
 
         {/* Mode label */}
         <Text style={styles.sectionLabel}>מצב תרגול</Text>
@@ -660,10 +662,11 @@ function FreePracticePane({
             <Text style={styles.emptyStateSub}>נושאים יתווספו בקרוב למסלול זה</Text>
           </View>
         )}
+        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="practice" />
       </ScrollView>
 
       {/* Sticky start button */}
-      <View style={[styles.stickyBar, { bottom: TAB_BAR_OVERLAY_HEIGHT + Math.max(insets.bottom, 8), paddingBottom: 18 }]}>
+      <View style={[styles.stickyBar, { bottom: TAB_BAR_OVERLAY_HEIGHT + Math.max(insets.bottom, 8), paddingBottom: compact ? 8 : 12 }]}>
         <Pressable
           onPress={onStart}
           disabled={!canStart}
@@ -678,7 +681,7 @@ function FreePracticePane({
           <LinearGradient
             colors={canStart ? Colors.gradients.primary : ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.06)']}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-            style={[styles.startBtn, !canStart && { shadowOpacity: 0 }]}
+            style={[styles.startBtn, compact && { paddingVertical: 13 }, !canStart && { shadowOpacity: 0 }]}
           >
             <Text style={[styles.startBtnText, !canStart && { color: 'rgba(255,255,255,0.4)' }]}>
               {usageBlock
@@ -742,7 +745,7 @@ function SimulationsPane({
       <View style={styles.emptyState}>
         <Text style={styles.emptyStateEmoji}>🏗️</Text>
         <Text style={styles.emptyStateTitle}>אין מבחנים חכמים זמינים</Text>
-        <Text style={styles.emptyStateSub}>המנהל טרם הגדיר מבחנים חכמים עבור מסלול זה</Text>
+        <Text style={styles.emptyStateSub}>מבחנים חדשים יופיעו כאן כשהם יהיו זמינים.</Text>
       </View>
     );
   }
@@ -895,8 +898,8 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   homeBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderWidth: 1,
