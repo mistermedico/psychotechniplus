@@ -76,6 +76,8 @@ export async function claimFreePracticeSession(input: {
     };
   }
 
+  const {data:auth}=await supabase.auth.getSession();
+  if(auth.session?.user?.id!==input.userId)throw new Error('Authorization changed during session startup');
   const { data, error } = await supabase.rpc('claim_free_practice_session', {
     p_daily_limit: dailyLimit,
     p_cooldown_minutes: cooldownMinutes,
