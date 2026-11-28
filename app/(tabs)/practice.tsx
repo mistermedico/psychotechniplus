@@ -223,7 +223,7 @@ export default function PracticeTab() {
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    router.push({
+    router.navigate({
       pathname: '/practice-session',
       params: {
         topicId: selectedTopicId,
@@ -251,7 +251,7 @@ export default function PracticeTab() {
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    router.push({
+    router.navigate({
       pathname: '/practice-session',
       params: {
         mode: 'simulation',
