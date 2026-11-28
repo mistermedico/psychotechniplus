@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import { logger } from '../utils/logger';
 
-export type FunnelStage = 'paywall_view' | 'plan_select' | 'auth_required' | 'checkout_start' | 'checkout_cancel' | 'checkout_error' | 'checkout_success' | 'paywall_close' | 'restore_start' | 'restore_success' | 'restore_error';
+export type FunnelStage = 'upgrade_click' | 'paywall_view' | 'plan_select' | 'auth_required' | 'checkout_start' | 'checkout_cancel' | 'checkout_error' | 'checkout_success' | 'paywall_close' | 'restore_start' | 'restore_success' | 'restore_error';
 
 export function createFunnelJourney(): string {
   return `purchase_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
