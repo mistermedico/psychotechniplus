@@ -31,6 +31,7 @@ export interface ActiveSession {
   abilityPrior?: number;
   selection?: { questionId: string; optionId: string; firstMs: number; changes: number };
   simulation?: SimulationSnapshot;
+  speedSecondsPerQuestion?: number;
 }
 
 interface PracticeState {
@@ -49,6 +50,7 @@ interface PracticeState {
     adaptiveCandidates?: Question[];
     abilityPrior?: number;
     simulation?: SimulationSnapshot;
+    speedSecondsPerQuestion?: number;
   }) => void;
   hydrateSession: () => Promise<ActiveSession | null>;
   discardSession: () => void;
@@ -77,7 +79,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   lastCompletedSessionId: null,
   hasHydratedSession: false,
 
-  startSession: ({ targetId, topicId, mode, questions, initialLevel = 'beginner', sourceKey, adaptiveCandidates, abilityPrior, simulation }) => {
+  startSession: ({ targetId, topicId, mode, questions, initialLevel = 'beginner', sourceKey, adaptiveCandidates, abilityPrior, simulation, speedSecondsPerQuestion }) => {
     const now = new Date();
     const normalizedQuestions = questions.map(normalizeSessionQuestion);
     set({
@@ -98,6 +100,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         adaptiveCandidates: adaptiveCandidates?.map(normalizeSessionQuestion),
         abilityPrior,
         simulation,
+        speedSecondsPerQuestion,
       },
     });
   },
