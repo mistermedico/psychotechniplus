@@ -4,6 +4,7 @@ import { supabase } from './supabase';
 import { Question, Topic, Target, UserBadge } from '../data/types';
 import { QUESTIONS, TOPICS, TARGETS } from '../data/mockData';
 import { logger } from '../utils/logger';
+import {singleFlight,withDeadline} from '../utils/trainingReliability';
 import { isPsychotechnicQuestionReady } from '../utils/questionQuality';
 import { ensureSpatialVisualAssets } from '../utils/spatialVisualAssets';
 
@@ -838,13 +839,19 @@ export interface SessionRecord {
   }>;
 }
 
-export async function saveSessionRecord(record: SessionRecord): Promise<boolean> {
+const saveSessionOnce=singleFlight<string,boolean>();
+export function saveSessionRecord(record:SessionRecord):Promise<boolean>{
+  return saveSessionOnce(record.userId+':'+record.id,()=>saveSessionRecordInternal(record));
+}
+async function saveSessionRecordInternal(record: SessionRecord): Promise<boolean> {
   if (!record.userId) {
     logger.error('db:saveSessionRecord', 'userId חסר — סשן לא נשמר');
     return false;
   }
   try {
-    const { error } = await supabase.from('practice_sessions').upsert({
+    const auth=await withDeadline(()=>supabase.auth.getSession(),5000);
+    if(auth.data.session?.user?.id!==record.userId)return false;
+    const { error } = await withDeadline(signal=>supabase.from('practice_sessions').upsert({
       id: record.id,
       user_id: record.userId,
       user_name: record.userName ?? null,
@@ -861,7 +868,7 @@ export async function saveSessionRecord(record: SessionRecord): Promise<boolean>
       started_at: record.startedAt,
       completed_at: record.completedAt,
       answers: record.answers,
-    });
+    }).abortSignal(signal),8000);
     if (error) {
       logger.error('db:saveSessionRecord', 'שגיאה בשמירת סשן', error.message);
       return false;
@@ -876,12 +883,12 @@ export async function saveSessionRecord(record: SessionRecord): Promise<boolean>
 
 export async function loadUserSessionHistory(userId: string, limit = 50): Promise<SessionRecord[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await withDeadline(signal=>supabase
       .from('practice_sessions')
       .select('*')
       .eq('user_id', userId)
       .order('completed_at', { ascending: false })
-      .limit(limit);
+      .limit(limit).abortSignal(signal),8000);
     if (error) {
       logger.warn('db:loadUserSessionHistory', 'טעינת היסטוריית המשתמש נכשלה', error.message);
       throw error;
