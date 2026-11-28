@@ -32,9 +32,14 @@ function isValidReport(value:unknown,userId:string):value is TrainingReport {
 async function readEntries(userId:string,strict=false):Promise<LocalEntry[]> {
   try {
     const raw=await AsyncStorage.getItem(keyFor(userId));
-    const entries=decodeStoredArray(raw);
+    let entries:unknown[];
+    try{entries=decodeStoredArray(raw);}catch{
+      // Keep the original before recovering; a failed backup blocks overwriting.
+      if(strict&&raw!==null)await AsyncStorage.setItem(keyFor(userId)+':recovery:'+Date.now(),raw);
+      return [];
+    }
     const valid=entries.filter((x):x is LocalEntry=>!!x&&typeof x==='object'&&isValidReport((x as LocalEntry).report,userId));
-    if(strict&&valid.length!==entries.length)throw new Error('Stored report failed validation');
+    if(strict&&raw!==null&&valid.length!==entries.length)await AsyncStorage.setItem(keyFor(userId)+':recovery:'+Date.now(),raw);
     return valid;
   }catch(error){if(strict)throw error;return [];}
 }
@@ -98,6 +103,10 @@ export async function saveTrainingReport(report:TrainingReport,pendingSession?:S
 export async function loadLocalTrainingReports(userId:string):Promise<TrainingReport[]> {
   if(!userId)return [];
   return (await readEntries(userId)).map(e=>e.report);
+}
+export async function retryPendingTrainingReports(userId:string):Promise<void>{
+  if(!userId)return;
+  for(const e of pendingOldestFirst(await readEntries(userId),10))scheduleSync(e);
 }
 export async function loadTrainingReports(userId:string):Promise<TrainingReport[]> {
   if(!userId)return [];
