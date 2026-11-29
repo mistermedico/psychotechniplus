@@ -43,7 +43,7 @@ async function loadLive(status) {
   });
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    let q = supabase.from('questions').select('*').range(from, from + 999);
+    let q = supabase.from('questions').select('*').order('id', { ascending: true }).range(from, from + 999);
     if (status !== 'all') q = q.eq('validation_status', status);
     const { data, error } = await q;
     if (error) throw new Error(error.message);
