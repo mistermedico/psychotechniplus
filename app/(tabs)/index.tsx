@@ -207,8 +207,8 @@ export default function Dashboard() {
           {/* Owner-scoped review shortcut; uses the existing authorized review engine. */}
           {mainTopic && canAccessMode('review', isPremium, premiumConfig, practiceSettings.premiumOnlyModes) && (() => {
             const latest = exposureMap(recentSessions.filter(s => s.userId === userId)
-              .slice().sort((a,b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0))
-              .flatMap(s => s.answers.map(a => ({ questionId: a.questionId, isCorrect: a.isCorrect, isSkipped: a.isSkipped, date: s.date }))));
+              .slice().sort((a,b) => (Date.parse(a.completedAt) || 0) - (Date.parse(b.completedAt) || 0))
+              .flatMap(s => s.answers.map(a => ({ questionId: a.questionId, isCorrect: a.isCorrect, isSkipped: a.isSkipped, date: s.completedAt }))));
             const mistakes = [...latest.values()].filter(a => !a.correct).length;
             const reviewTopic = [...availableTopics].sort((a,b) =>
               (topicPerformance[b.id]?.history ?? []).slice(-20).filter(x => !x.isCorrect).length -
