@@ -29,8 +29,8 @@ const fontSizeMap: Record<FontSizeOption, number> = {
 };
 
 export function QuestionCard({ question, selectedId, revealed, onSelect, stableOptions = false }: Props) {
-  const { width } = useWindowDimensions();
-  const compact = width < 360;
+  const { width, height } = useWindowDimensions();
+  const compact = width < 390 || height < 680;
   const reducedMotion = useReducedMotion();
   const displayQuestion = isSpatialQuestion(question) ? ensureSpatialVisualAssets(question) : question;
   const isSpatial = isSpatialQuestion(displayQuestion);
@@ -287,7 +287,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { flex: 1, minWidth: 0, maxWidth: '100%' },
 
   passageBox: {
     backgroundColor: Colors.surfaceSecondary,
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   },
   spatialQuestionImageCompact: { height: 210 },
 
-  optionsContainer: { gap: 10 },
+  optionsContainer: { gap: 10, minWidth: 0, maxWidth: '100%' },
 
   // 2×2 grid for image options
   optionsGrid: {
@@ -412,6 +412,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   optionGridText: {
+    maxWidth: '100%',
+    flexShrink: 1,
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
     textAlign: 'center',
@@ -467,6 +469,8 @@ const styles = StyleSheet.create({
 
   optionTextBase: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     fontFamily: FontFamily.medium,
     fontSize: FontSize.base,
   },
