@@ -15,6 +15,7 @@ import { logger } from '../utils/logger';
 import { secondsLeft } from '../utils/trainingEngine';
 import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 import { makeAdaptiveSequence, nextSequenceProgress, type SequenceProgress } from '../data/cognitiveSequence';
+import { generateMemory, generateSpatial, generatePressure, generateScanning, generateSwitch, generateCoding } from '../data/cognitiveGenerators';
 
 type GameId = 'memory' | 'reaction' | 'pressure' | 'switching' | 'coding' | 'sequence' | 'scanning' | 'spatial' | 'inhibition' | 'dual';
 type Phase = 'menu' | 'intro' | 'memorize' | 'play' | 'result';
@@ -41,7 +42,7 @@ const COLORS = [
 ];
 
 function randomInt(max: number) { return Math.floor(Math.random() * max); }
-function makeMemorySequence(length: number) { return Array.from({ length }, () => SYMBOLS[randomInt(SYMBOLS.length)]); }
+function makeMemorySequence(level=1) { return generateMemory(level); }
 function makeReactionRound() {
   const common = SYMBOLS[randomInt(SYMBOLS.length)];
   const alternatives = SYMBOLS.filter(item => item !== common);
@@ -49,26 +50,9 @@ function makeReactionRound() {
   const oddIndex = randomInt(9);
   return { oddIndex, cells: Array.from({ length: 9 }, (_, index) => index === oddIndex ? odd : common) };
 }
-function makePressureRound() {
-  const left = 5 + randomInt(45);
-  const right = 5 + randomInt(45);
-  const operators = ['+', '-'] as const;
-  const operator = operators[randomInt(operators.length)];
-  const result = operator === '+' ? left + right : left - right;
-  const shown = result + (Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? 1 : -1) * (1 + randomInt(3)));
-  return { label: `${left} ${operator} ${right} = ${shown}`, correct: result === shown };
-}
-function makeSwitchRound() {
-  const number = 1 + randomInt(9);
-  const isEven = number % 2 === 0;
-  const rule = Math.random() < 0.5 ? 'even' : 'high';
-  return { number, rule, correct: rule === 'even' ? isEven : number >= 5 } as const;
-}
-function makeSpatialRound() {
-  const selected = new Set<number>();
-  while (selected.size < 4) selected.add(randomInt(16));
-  return [...selected];
-}
+function makePressureRound() { return generatePressure(1); }
+function makeSwitchRound() { return generateSwitch(1); }
+function makeSpatialRound() { return generateSpatial(1); }
 function makeInhibitionRound() {
   const word = COLORS[randomInt(COLORS.length)];
   const ink = COLORS[randomInt(COLORS.length)];
@@ -79,24 +63,9 @@ function makeDualRound() {
   const symbol = DUAL_SYMBOLS[randomInt(DUAL_SYMBOLS.length)];
   return { number, symbol, correct: number >= 5 && ['●', '■', '▲'].includes(symbol) };
 }
-function makeCodingRound() {
-  const shuffled = [...SYMBOLS].sort(() => Math.random() - 0.5).slice(0, 4);
-  const targetIndex = randomInt(shuffled.length);
-  return { symbols: shuffled, target: shuffled[targetIndex], correct: targetIndex + 1 };
-}
+function makeCodingRound() { return generateCoding(1); }
 function makeSequenceRound() { return makeAdaptiveSequence(1); }
-function makeScanningRound() {
-  const target = SYMBOLS[randomInt(SYMBOLS.length)];
-  const count = 3 + randomInt(5);
-  const cells = Array.from({ length: 16 }, (_, index) => index < count
-    ? target
-    : SYMBOLS.filter(symbol => symbol !== target)[randomInt(SYMBOLS.length - 1)]);
-  cells.sort(() => Math.random() - 0.5);
-  const options = [count, count + 1, Math.max(1, count - 1), count + 2]
-    .filter((value, index, all) => all.indexOf(value) === index)
-    .sort(() => Math.random() - 0.5);
-  return { target, count, cells, options };
-}
+function makeScanningRound() { return generateScanning(1); }
 
 export default function CognitiveLab() {
   const insets = useSafeAreaInsets();
@@ -122,6 +91,9 @@ export default function CognitiveLab() {
   const [codingRound, setCodingRound] = useState(makeCodingRound);
   const [sequenceRound, setSequenceRound] = useState(makeSequenceRound);
   const sequenceProgress=useRef<SequenceProgress>({level:1,streak:0});
+  const domainProgress=useRef<SequenceProgress>({level:1,streak:0});
+  const [domainLevel,setDomainLevel]=useState(1);
+  const advanceDomain=(correct:boolean)=>{domainProgress.current=nextSequenceProgress(domainProgress.current,correct);setDomainLevel(domainProgress.current.level);return domainProgress.current.level;};
   const [scanningRound, setScanningRound] = useState(makeScanningRound);
   const finishingRef = useRef(false);
   const clockDeadline = useRef(0);
@@ -195,11 +167,12 @@ export default function CognitiveLab() {
     clockDeadline.current = Date.now() + config.seconds*1000;
     attemptCounts.current = {score:0,attempts:0};
     sequenceProgress.current={level:1,streak:0};
+    domainProgress.current={level:1,streak:0};setDomainLevel(1);
     responseTimes.current = []; memoryInputRef.current=[]; spatialInputRef.current=[]; stimulusAt.current = Date.now();
     phaseRef.current = game === 'memory' || game === 'spatial' ? 'memorize' : 'play';
     setScore(0); setAttempts(0); setMemoryInput([]); setRemaining(config.seconds); setStartedAt(new Date());
     if (game === 'memory') {
-      setMemorySequence(makeMemorySequence(4));
+      setMemorySequence(makeMemorySequence(1));
       setPhase('memorize');
       revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 2400);
     } else if (game === 'spatial') {
@@ -221,9 +194,9 @@ export default function CognitiveLab() {
     const correct = next.every((item, index) => item === memorySequence[index]);
     phaseRef.current = 'memorize';
     recordTrial(correct);
-    const nextLength = Math.min(8, 4 + Math.floor((attempts + 1) / 2));
+    const nextLevel = advanceDomain(correct);
     memoryInputRef.current=[];
-    setMemoryInput([]); setMemorySequence(makeMemorySequence(nextLength)); setPhase('memorize');
+    setMemoryInput([]); setMemorySequence(makeMemorySequence(nextLevel)); setPhase('memorize');
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 1600);
   };
@@ -231,10 +204,12 @@ export default function CognitiveLab() {
     acceptSingleAnswer(index === reactionRound.oddIndex, () => setReactionRound(makeReactionRound()));
   };
   const choosePressure = (answer: boolean) => {
-    acceptSingleAnswer(answer === pressureRound.correct, () => setPressureRound(makePressureRound()));
+    const correct=answer===pressureRound.correct;
+    acceptSingleAnswer(correct,()=>setPressureRound(generatePressure(advanceDomain(correct))));
   };
   const chooseSwitch = (answer: boolean) => {
-    acceptSingleAnswer(answer === switchRound.correct, () => setSwitchRound(makeSwitchRound()));
+    const correct=answer===switchRound.correct;
+    acceptSingleAnswer(correct,()=>setSwitchRound(generateSwitch(advanceDomain(correct))));
   };
   const chooseSpatial = (index: number) => {
     if (finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current || spatialInputRef.current.includes(index)) return;
@@ -243,9 +218,11 @@ export default function CognitiveLab() {
     setSpatialInput(next);
     if (next.length < spatialSequence.length) return;
     phaseRef.current = 'memorize';
-    recordTrial(next.every(item => spatialSequence.includes(item)));
+    const correct=next.every(item => spatialSequence.includes(item));
+    recordTrial(correct);
+    const nextLevel=advanceDomain(correct);
     spatialInputRef.current=[];
-    setSpatialSequence(makeSpatialRound()); setSpatialInput([]); setPhase('memorize');
+    setSpatialSequence(generateSpatial(nextLevel)); setSpatialInput([]); setPhase('memorize');
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     revealTimerRef.current = setTimeout(() => { if (!finishingRef.current && Date.now()<clockDeadline.current) { phaseRef.current='play'; setPhase('play'); } }, 1500);
   };
@@ -255,7 +232,7 @@ export default function CognitiveLab() {
   const chooseDual = (answer: boolean) => {
     acceptSingleAnswer(answer === dualRound.correct, () => setDualRound(makeDualRound()));
   };
-  const chooseCoding = (answer: number) => acceptSingleAnswer(answer === codingRound.correct, () => setCodingRound(makeCodingRound()));
+  const chooseCoding = (answer: number) => {const correct=answer===codingRound.correct;acceptSingleAnswer(correct,()=>setCodingRound(generateCoding(advanceDomain(correct))));};
   const chooseSequence = (answer: number) => {
     const correct=answer===sequenceRound.correct;
     acceptSingleAnswer(correct,()=>{
@@ -263,7 +240,7 @@ export default function CognitiveLab() {
       setSequenceRound(makeAdaptiveSequence(sequenceProgress.current.level));
     });
   };
-  const chooseScanning = (answer: number) => acceptSingleAnswer(answer === scanningRound.count, () => setScanningRound(makeScanningRound()));
+  const chooseScanning = (answer: number) => {const correct=answer===scanningRound.count;acceptSingleAnswer(correct,()=>setScanningRound(generateScanning(advanceDomain(correct))));};
 
   const openGame = (id: GameId) => {
     if (GAMES[id].premium && !isPremium && !isAdmin) {
@@ -323,14 +300,14 @@ export default function CognitiveLab() {
           <ScrollView contentContainerStyle={[styles.center, { paddingBottom: insets.bottom + 32 }]}><Text style={styles.heroIcon}>🏁</Text><Text style={styles.heroTitle}>האימון הושלם</Text><View style={styles.resultRow}><Result value={String(score)} label="נכונות" /><Result value={attempts ? `${accuracy}%` : "—"} label="דיוק" /><Result value={String(attempts)} label="ניסיונות" /></View>{game==="reaction" && responseTimes.current.length>0 && <Text style={styles.instructions}>זמן תגובה ממוצע: {Math.round(responseTimes.current.reduce((a,b)=>a+b,0)/responseTimes.current.length)} מילישניות · מדד אימון תלוי מכשיר</Text>}<AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="practice" /><Pressable onPress={start} style={styles.primaryButton}><Text style={styles.primaryButtonText}>נסה שוב</Text></Pressable><Pressable onPress={() => setPhase('menu')} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>חזרה לכל האימונים</Text></Pressable></ScrollView>
         ) : (
           <ScrollView contentContainerStyle={[styles.playArea, compact && styles.compactPlayArea, { paddingBottom: insets.bottom + (compact ? 8 : 28) }]} showsVerticalScrollIndicator={false}>
-            <View style={styles.timerRow}><Text style={styles.timer}>{remaining}</Text><Text style={styles.liveScore}>נכון {score} מתוך {attempts}</Text></View>
+            <View style={styles.timerRow}><Text style={styles.timer}>{remaining}</Text><Text style={styles.liveScore}>נכון {score} מתוך {attempts}{['memory','spatial','pressure','switching','coding','scanning'].includes(game)?` · רמה ${domainLevel}/4`:''}</Text></View>
             {phase === 'memorize' && game === 'memory' ? <><Text style={styles.prompt}>זכור את הרצף</Text><View style={styles.sequence}>{memorySequence.map((symbol, index) => <View key={`${symbol}-${index}`} style={styles.symbolCard}><Text style={styles.symbol}>{symbol}</Text></View>)}</View></>
               : phase === 'memorize' && game === 'spatial' ? <><Text style={styles.prompt}>זכור את מיקום המשבצות</Text><SpatialGrid highlighted={spatialSequence} onPress={() => undefined} disabled /></>
               : game === 'memory' ? <><Text style={styles.prompt}>בנה את הרצף לפי הסדר</Text><View style={styles.sequence}>{memoryInput.map((symbol, index) => <View key={`${symbol}-${index}`} style={styles.inputChip}><Text style={styles.symbolSmall}>{symbol}</Text></View>)}</View><View style={styles.symbolGrid}>{SYMBOLS.map(symbol => <Pressable key={symbol} onPress={() => chooseMemory(symbol)} style={styles.symbolButton}><Text style={styles.symbol}>{symbol}</Text></Pressable>)}</View></>
               : game === 'reaction' ? <><Text style={styles.prompt}>לחץ על הסמל החריג</Text><View style={styles.reactionGrid}>{reactionRound.cells.map((symbol, index) => <Pressable key={index} onPress={() => chooseReaction(index)} style={styles.reactionCell}><Text style={styles.symbol}>{symbol}</Text></Pressable>)}</View></>
               : game === 'pressure' ? <><Text style={styles.prompt}>האם השוויון נכון?</Text><View style={styles.equationCard}><Text style={styles.equation}>{pressureRound.label}</Text></View><BinaryAnswers onAnswer={choosePressure} /></>
-              : game === 'switching' ? <><Text style={styles.prompt}>{switchRound.rule === 'even' ? 'האם המספר זוגי?' : 'האם המספר 5 ומעלה?'}</Text><View style={styles.equationCard}><Text style={styles.equation}>{switchRound.number}</Text></View><BinaryAnswers onAnswer={chooseSwitch} /></>
-              : game === 'coding' ? <><Text style={styles.prompt}>איזה מספר מייצג את הסמל?</Text><View style={styles.codeLegend}>{codingRound.symbols.map((symbol, index) => <View key={symbol} style={styles.codeKey}><Text style={styles.symbolSmall}>{symbol}</Text><Text style={styles.codeNumber}>{index + 1}</Text></View>)}</View><View style={styles.equationCard}><Text style={styles.codingTarget}>{codingRound.target}</Text></View><NumberAnswers values={[1, 2, 3, 4]} onAnswer={chooseCoding} /></>
+              : game === 'switching' ? <><Text style={styles.prompt}>{switchRound.prompt}</Text><View style={styles.equationCard}><Text style={styles.equation}>{switchRound.number}</Text></View><BinaryAnswers onAnswer={chooseSwitch} /></>
+              : game === 'coding' ? <><Text style={styles.prompt}>איזה מספר מייצג את הסמל?</Text><View style={styles.codeLegend}>{codingRound.symbols.map((symbol, index) => <View key={symbol} style={styles.codeKey}><Text style={styles.symbolSmall}>{symbol}</Text><Text style={styles.codeNumber}>{index + 1}</Text></View>)}</View><View style={styles.equationCard}><Text style={styles.codingTarget}>{codingRound.target}</Text></View><NumberAnswers values={codingRound.options} onAnswer={chooseCoding} /></>
               : game === 'sequence' ? <><Text style={[styles.prompt, compact&&styles.compactPrompt]}>מה המספר הבא ברצף? · רמה {sequenceRound.level}/4</Text><Text style={styles.sequenceRule}>{sequenceRound.rule}</Text><View style={styles.sequenceQuestion}>{sequenceRound.values.map((value, index) => <Text key={`${value}-${index}`} style={styles.sequenceNumber}>{value}</Text>)}</View><NumberAnswers values={sequenceRound.options} onAnswer={chooseSequence} /></>
               : game === 'scanning' ? <><Text style={styles.prompt}>כמה פעמים מופיע הסמל <Text style={styles.inlineTarget}>{scanningRound.target}</Text>?</Text><View style={styles.scanGrid}>{scanningRound.cells.map((symbol, index) => <View key={index} style={styles.scanCell}><Text style={styles.symbolSmall}>{symbol}</Text></View>)}</View><NumberAnswers values={scanningRound.options} onAnswer={chooseScanning} /></>
               : game === 'spatial' ? <><Text style={styles.prompt}>סמן את המשבצות שהוארו</Text><SpatialGrid highlighted={spatialInput} onPress={chooseSpatial} /></>
@@ -349,6 +326,6 @@ function NumberAnswers({ values, onAnswer }: { values: number[]; onAnswer: (answ
 function SpatialGrid({ highlighted, onPress, disabled = false }: { highlighted: number[]; onPress: (index: number) => void; disabled?: boolean }) { return <View style={styles.spatialGrid}>{Array.from({ length: 16 }, (_, index) => <Pressable key={index} disabled={disabled} onPress={() => onPress(index)} style={[styles.spatialCell, highlighted.includes(index) && styles.spatialCellActive]} accessibilityRole="button" accessibilityLabel={`משבצת ${index + 1}`} />)}</View>; }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 }, safe: { flex: 1 }, content: { padding: 18, gap: 14 }, header: { minHeight: 72, paddingHorizontal: 16, flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: Colors.border }, headerCopy: { flex: 1, alignItems: 'center' }, headerSpacer: { width: 44 }, iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' }, iconButtonText: { color: Colors.text, fontSize: 28 }, eyebrow: { color: Colors.primaryLight, fontFamily: FontFamily.medium, fontSize: FontSize.xs }, headerTitle: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'center' }, lead: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.base, textAlign: 'right', writingDirection: 'rtl', lineHeight: 24 }, gameCard: { minHeight: 116, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, padding: 16, flexDirection: 'row-reverse', alignItems: 'center', gap: 14, ...Shadow.sm }, pressed: { opacity: 0.78 }, gameIcon: { width: 66, height: 66, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }, gameIconText: { fontSize: 30 }, gameCopy: { flex: 1, alignItems: 'flex-end' }, gameTitle: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'right' }, gameSubtitle: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.sm, textAlign: 'right', writingDirection: 'rtl', marginTop: 4 }, gameMeta: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, marginTop: 8 }, lockBadge: { borderRadius: 12, backgroundColor: Colors.primaryLighter, paddingHorizontal: 9, paddingVertical: 5 }, lockText: { color: Colors.primaryLight, fontFamily: FontFamily.bold, fontSize: FontSize.xs }, chevron: { color: Colors.textSecondary, fontSize: 28 }, center: { flexGrow: 1, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 16 }, heroIcon: { fontSize: 58 }, heroTitle: { color: Colors.text, fontFamily: FontFamily.heading, fontSize: FontSize['3xl'], textAlign: 'center' }, heroBody: { color: Colors.primaryLight, fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'center', writingDirection: 'rtl' }, instructions: { maxWidth: 520, color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 25, textAlign: 'center', writingDirection: 'rtl' }, primaryButton: { width: '100%', maxWidth: 440, minHeight: 56, borderRadius: Radius.md, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 12 }, primaryButtonText: { color: '#fff', fontFamily: FontFamily.bold, fontSize: FontSize.lg }, secondaryButton: { minHeight: 48, paddingHorizontal: 22, justifyContent: 'center' }, secondaryButtonText: { color: Colors.primaryLight, fontFamily: FontFamily.bold, fontSize: FontSize.base }, playArea: { flexGrow: 1, minWidth: 0, padding: 20, alignItems: 'center', justifyContent: 'center' }, compactPlayArea: { paddingHorizontal: 12, paddingTop: 8, justifyContent: 'flex-start' }, compactPrompt: { marginBottom: 10, fontSize: 17 }, sequenceRule:{color:Colors.textSecondary,fontFamily:FontFamily.medium,fontSize:13,textAlign:'center',marginBottom:10,maxWidth:440}, timerRow: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 26 }, timer: { color: Colors.warning, fontFamily: FontFamily.bold, fontSize: FontSize['2xl'] }, liveScore: { color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: FontSize.sm, textAlign: 'right' }, prompt: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.xl, textAlign: 'center', writingDirection: 'rtl', marginBottom: 22 }, sequence: { minHeight: 72, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginBottom: 22 }, symbolCard: { width: 58, height: 66, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.primaryLight, backgroundColor: Colors.primaryLighter, alignItems: 'center', justifyContent: 'center' }, inputChip: { width: 42, height: 48, borderRadius: Radius.sm, backgroundColor: Colors.surfaceStrong, alignItems: 'center', justifyContent: 'center' }, symbol: { color: Colors.text, fontSize: 29 }, symbolSmall: { color: Colors.text, fontSize: 21 }, symbolGrid: { width: '100%', maxWidth: 360, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }, symbolButton: { width: '29%', aspectRatio: 1, maxWidth: 96, borderRadius: Radius.md, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, reactionGrid: { width: '100%', maxWidth: 360, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 }, reactionCell: { width: '30%', aspectRatio: 1, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' }, equationCard: { width: '100%', maxWidth: 440, minHeight: 150, borderRadius: Radius.lg, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, equation: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize['3xl'] }, answerRow: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', gap: 12, marginTop: 20 }, answerButton: { flex: 1, minHeight: 62, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' }, trueButton: { backgroundColor: Colors.success }, falseButton: { backgroundColor: Colors.danger }, answerText: { color: '#081018', fontFamily: FontFamily.bold, fontSize: FontSize.lg }, spatialGrid: { width: '100%', maxWidth: 340, aspectRatio: 1, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }, spatialCell: { width: '23%', height: '23%', borderRadius: Radius.sm, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.borderStrong }, spatialCellActive: { backgroundColor: Colors.success, borderColor: '#9FFFD8' }, colorWord: { fontFamily: FontFamily.bold, fontSize: 48 }, colorAnswers: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10, marginTop: 18 }, colorButton: { width: '48%', minHeight: 58, borderRadius: Radius.md, borderWidth: 2, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' }, colorButtonText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.base }, dualCard: { width: '100%', maxWidth: 440, minHeight: 150, borderRadius: Radius.lg, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 36 }, dualSymbol: { color: Colors.primaryLight, fontSize: 48 }, resultRow: { width: '100%', maxWidth: 480, flexDirection: 'row-reverse', gap: 10 }, result: { flex: 1, minHeight: 92, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' }, resultValue: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize['2xl'] }, resultLabel: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.sm },
-  codeLegend: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', gap: 8, marginBottom: 14 }, codeKey: { flex: 1, minHeight: 64, borderRadius: Radius.sm, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center', gap: 4 }, codeNumber: { color: Colors.textSecondary, fontFamily: FontFamily.bold, fontSize: FontSize.sm }, codingTarget: { color: Colors.primaryLight, fontSize: 58 }, numberAnswers: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 18 }, numberButton: { flex: 1, minWidth: 52, minHeight: 48, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' }, numberButtonText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.xl }, sequenceQuestion: { width: '100%', maxWidth: 440, minHeight: 82, padding: 8, gap: 8, flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', borderRadius: Radius.lg, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong }, sequenceNumber: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.lg, writingDirection:'ltr' }, scanGrid: { width: '100%', maxWidth: 360, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }, scanCell: { width: '21%', aspectRatio: 1, borderRadius: Radius.sm, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' }, inlineTarget: { color: Colors.success, fontSize: FontSize['2xl'] },
+  root: { flex: 1 }, safe: { flex: 1 }, content: { padding: 18, gap: 14 }, header: { minHeight: 72, paddingHorizontal: 16, flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: Colors.border }, headerCopy: { flex: 1, alignItems: 'center' }, headerSpacer: { width: 44 }, iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' }, iconButtonText: { color: Colors.text, fontSize: 28 }, eyebrow: { color: Colors.primaryLight, fontFamily: FontFamily.medium, fontSize: FontSize.xs }, headerTitle: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'center' }, lead: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.base, textAlign: 'right', writingDirection: 'rtl', lineHeight: 24 }, gameCard: { minHeight: 116, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, padding: 16, flexDirection: 'row-reverse', alignItems: 'center', gap: 14, ...Shadow.sm }, pressed: { opacity: 0.78 }, gameIcon: { width: 66, height: 66, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }, gameIconText: { fontSize: 30 }, gameCopy: { flex: 1, alignItems: 'flex-end' }, gameTitle: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'right' }, gameSubtitle: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.sm, textAlign: 'right', writingDirection: 'rtl', marginTop: 4 }, gameMeta: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, marginTop: 8 }, lockBadge: { borderRadius: 12, backgroundColor: Colors.primaryLighter, paddingHorizontal: 9, paddingVertical: 5 }, lockText: { color: Colors.primaryLight, fontFamily: FontFamily.bold, fontSize: FontSize.xs }, chevron: { color: Colors.textSecondary, fontSize: 28 }, center: { flexGrow: 1, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 16 }, heroIcon: { fontSize: 58 }, heroTitle: { color: Colors.text, fontFamily: FontFamily.heading, fontSize: FontSize['3xl'], textAlign: 'center' }, heroBody: { color: Colors.primaryLight, fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'center', writingDirection: 'rtl' }, instructions: { maxWidth: 520, color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 25, textAlign: 'center', writingDirection: 'rtl' }, primaryButton: { width: '100%', maxWidth: 440, minHeight: 56, borderRadius: Radius.md, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 12 }, primaryButtonText: { color: '#fff', fontFamily: FontFamily.bold, fontSize: FontSize.lg }, secondaryButton: { minHeight: 48, paddingHorizontal: 22, justifyContent: 'center' }, secondaryButtonText: { color: Colors.primaryLight, fontFamily: FontFamily.bold, fontSize: FontSize.base }, playArea: { flexGrow: 1, minWidth: 0, padding: 20, alignItems: 'center', justifyContent: 'center' }, compactPlayArea: { paddingHorizontal: 12, paddingTop: 8, justifyContent: 'flex-start' }, compactPrompt: { marginBottom: 10, fontSize: 17 }, sequenceRule:{color:Colors.textSecondary,fontFamily:FontFamily.medium,fontSize:13,textAlign:'center',marginBottom:10,maxWidth:440}, timerRow: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 26 }, timer: { color: Colors.warning, fontFamily: FontFamily.bold, fontSize: FontSize['2xl'] }, liveScore: { color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: FontSize.sm, textAlign: 'right' }, prompt: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.xl, textAlign: 'center', writingDirection: 'rtl', marginBottom: 22 }, sequence: { minHeight: 72, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginBottom: 22 }, symbolCard: { width: 58, height: 66, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.primaryLight, backgroundColor: Colors.primaryLighter, alignItems: 'center', justifyContent: 'center' }, inputChip: { width: 42, height: 48, borderRadius: Radius.sm, backgroundColor: Colors.surfaceStrong, alignItems: 'center', justifyContent: 'center' }, symbol: { color: Colors.text, fontSize: 29 }, symbolSmall: { color: Colors.text, fontSize: 21 }, symbolGrid: { width: '100%', maxWidth: 360, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }, symbolButton: { width: '29%', aspectRatio: 1, maxWidth: 96, borderRadius: Radius.md, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, reactionGrid: { width: '100%', maxWidth: 360, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 }, reactionCell: { width: '30%', aspectRatio: 1, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' }, equationCard: { width: '100%', maxWidth: 440, minHeight: 150, borderRadius: Radius.lg, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, equation: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize['2xl'], textAlign:'center', writingDirection:'ltr', flexShrink:1 }, answerRow: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', gap: 12, marginTop: 20 }, answerButton: { flex: 1, minHeight: 62, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' }, trueButton: { backgroundColor: Colors.success }, falseButton: { backgroundColor: Colors.danger }, answerText: { color: '#081018', fontFamily: FontFamily.bold, fontSize: FontSize.lg }, spatialGrid: { width: '100%', maxWidth: 340, aspectRatio: 1, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }, spatialCell: { width: '23%', height: '23%', borderRadius: Radius.sm, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.borderStrong }, spatialCellActive: { backgroundColor: Colors.success, borderColor: '#9FFFD8' }, colorWord: { fontFamily: FontFamily.bold, fontSize: 48 }, colorAnswers: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10, marginTop: 18 }, colorButton: { width: '48%', minHeight: 58, borderRadius: Radius.md, borderWidth: 2, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' }, colorButtonText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.base }, dualCard: { width: '100%', maxWidth: 440, minHeight: 150, borderRadius: Radius.lg, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 36 }, dualSymbol: { color: Colors.primaryLight, fontSize: 48 }, resultRow: { width: '100%', maxWidth: 480, flexDirection: 'row-reverse', gap: 10 }, result: { flex: 1, minHeight: 92, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' }, resultValue: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize['2xl'] }, resultLabel: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.sm },
+  codeLegend: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 14 }, codeKey: { flex: 1, minWidth: 42, minHeight: 52, borderRadius: Radius.sm, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center', gap: 4 }, codeNumber: { color: Colors.textSecondary, fontFamily: FontFamily.bold, fontSize: FontSize.sm }, codingTarget: { color: Colors.primaryLight, fontSize: 58 }, numberAnswers: { width: '100%', maxWidth: 440, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 18 }, numberButton: { flex: 1, minWidth: 52, minHeight: 48, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' }, numberButtonText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign:'center' }, sequenceQuestion: { width: '100%', maxWidth: 440, minHeight: 82, padding: 8, gap: 8, flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', borderRadius: Radius.lg, backgroundColor: Colors.surfaceStrong, borderWidth: 1, borderColor: Colors.borderStrong }, sequenceNumber: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: FontSize.lg, writingDirection:'ltr' }, scanGrid: { width: '100%', maxWidth: 360, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }, scanCell: { width: '21%', aspectRatio: 1, borderRadius: Radius.sm, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' }, inlineTarget: { color: Colors.success, fontSize: FontSize['2xl'] },
 });
