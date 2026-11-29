@@ -389,6 +389,19 @@ export default function RootLayout() {
     }
   }, [bootstrapReady, maintenanceMode, isAdmin, pathname]);
 
+  // Native session refresh follows the app lifecycle. Keep the stored session;
+  // merely stop polling while iOS suspends the JS runtime.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const update = (state: string) => {
+      const operation = state === 'active' ? supabase.auth.startAutoRefresh() : supabase.auth.stopAutoRefresh();
+      void operation.catch(() => undefined);
+    };
+    const subscription = AppState.addEventListener('change', update);
+    if (AppState.currentState) update(AppState.currentState);
+    return () => subscription.remove();
+  }, []);
+
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') {
