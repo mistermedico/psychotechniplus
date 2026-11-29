@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { logger } from '../utils/logger';
 import { ensureSpatialVisualAssets } from '../utils/spatialVisualAssets';
 import { auditPsychotechnicQuestion } from '../utils/questionQuality';
+import { needsVisualQaForUpdate, requiresVisualQa, visualQuestionFingerprint } from '../utils/visualQuestionQa';
+import { getVisualApprovalBlocks } from '../lib/visualQuestionQa';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const ACTIVITY_LOG_KEY = '@psychotechniplus/admin/activityLog';
@@ -255,16 +257,34 @@ async function updateQuestionsAndSync(
   get: () => AdminState,
   ids: string[],
   patch: (q: Question) => Question,
-  context: string
+  context: string,
+  reviewedVisualVersions?: Map<string, string>
 ): Promise<AdminSaveResult> {
   const idSet = new Set(ids);
   const previous = get().questions.filter(q => idSet.has(q.id));
-  let toSync: Question[] = [];
-  set(s => {
-    const updated = s.questions.map(q => (idSet.has(q.id) ? patch(q) : q));
-    toSync = updated.filter(q => idSet.has(q.id));
-    return { questions: updated };
-  });
+  const toSync = previous.map(patch);
+  const needsReview = toSync.filter((next, index) => (
+    needsVisualQaForUpdate(ensureSpatialVisualAssets(previous[index]), ensureSpatialVisualAssets(next))
+    && reviewedVisualVersions?.get(next.id) !== visualQuestionFingerprint(ensureSpatialVisualAssets(next))
+  ));
+  if (needsReview.length) {
+    try {
+      const blocks = await getVisualApprovalBlocks(needsReview);
+      if (blocks.size) {
+        return { ok: false, error: `${blocks.size} שאלות מחייבות השלמת בקרת איורים לפני שינוי גרסה מאושרת. אפשר לשמור אותן כממתינות.\n${[...blocks.values()].slice(0, 3).map(issues => issues.join('\n')).join('\n')}` };
+      }
+    } catch (e: any) {
+      return { ok: false, error: e?.message ?? 'לא ניתן לאמת את בקרת האיורים. השינויים לא נשמרו.' };
+    }
+  }
+  // Apply exactly the content that passed the review, and do not overwrite a
+  // newer local/realtime edit while an asynchronous check was running.
+  const latestById = new Map(get().questions.map(q => [q.id, q]));
+  if (previous.some(q => JSON.stringify(latestById.get(q.id)) !== JSON.stringify(q))) {
+    return { ok: false, error: 'שאלה השתנתה במהלך הבדיקה. רענן ובדוק את הגרסה הנוכחית.' };
+  }
+  const preparedById = new Map(toSync.map(q => [q.id, q]));
+  set(s => ({ questions: s.questions.map(q => preparedById.get(q.id) ?? q) }));
   const result = await syncQuestionsToSupabase(set, toSync, context);
   if (!result.ok) rollbackQuestions(set, previous);
   return result;
@@ -1743,6 +1763,9 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
   addQuestion: async (q) => {
     const newQ: Question = ensureSpatialVisualAssets({ ...q, id: `q_admin_${Date.now()}_${Math.random().toString(36).slice(2, 7)}` });
+    if (newQ.validationStatus === 'validated' && requiresVisualQa(newQ)) {
+      return { ok: false, question: newQ, error: 'שאלה עם איורים יש לשמור תחילה כממתינה, להשלים בקרת איורים בתצוגה המקדימה, ורק אז לאשר לפרסום.' };
+    }
     // Admin lists are ordered newest first (created_at desc).
     set(s => ({ questions: [newQ, ...s.questions] }));
     const result = await syncQuestionsToSupabase(set, [newQ], 'adminStore:addQuestion');
@@ -1755,7 +1778,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   updateQuestion: async (id, updates) => {
-    if (!get().questions.some(q => q.id === id)) {
+    const previous = get().questions.find(q => q.id === id);
+    if (!previous) {
       return { ok: false, error: `השאלה ${id} לא נמצאה בניהול. רענן את הנתונים ונסה שוב.` };
     }
     const result = await updateQuestionsAndSync(
@@ -1842,6 +1866,15 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     // Approving always passes through the psychotechnic quality audit.
     const byId = new Map(get().questions.map(q => [q.id, q]));
     const blocked: Array<{ id: string; issues: string[] }> = [];
+    let visualBlocks = new Map<string, string[]>();
+    if (status === 'validated') {
+      try {
+        visualBlocks = await getVisualApprovalBlocks(ids.map(id => byId.get(id)).filter((q): q is Question => !!q));
+      } catch (e: any) {
+        // A network or permission failure never counts as a completed review.
+        return { ok: false, updatedIds: [], blocked, error: e?.message ?? 'לא ניתן לטעון את בקרת האיורים. לא אושרו שאלות.' };
+      }
+    }
     const allowed = ids.filter(id => {
       const q = byId.get(id);
       if (!q) {
@@ -1849,7 +1882,11 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         return false;
       }
       if (status !== 'validated') return true;
-      const issues = auditPsychotechnicQuestion(q);
+      const issues = [...auditPsychotechnicQuestion(q), ...(visualBlocks.get(id) ?? [])];
+      const latest = get().questions.find(item => item.id === id);
+      if (!latest || JSON.stringify(latest) !== JSON.stringify(q)) {
+        issues.push('השאלה השתנתה במהלך הבדיקה. רענן ובדוק את הגרסה הנוכחית.');
+      }
       if (issues.length > 0) {
         blocked.push({ id, issues });
         return false;
@@ -1864,7 +1901,10 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     const result = await updateQuestionsAndSync(
       set, get, allowed,
       q => ensureSpatialVisualAssets({ ...q, validationStatus: status, generalPracticeEligible: status === 'validated', smartPracticeEligible: status === 'validated' }),
-      'adminStore:bulkValidate'
+      'adminStore:bulkValidate',
+      status === 'validated'
+        ? new Map(allowed.map(id => [id, visualQuestionFingerprint(ensureSpatialVisualAssets(byId.get(id)!))]))
+        : undefined
     );
     if (!result.ok) return { ...result, updatedIds: [], blocked };
     logger.info('adminStore:bulkValidate', `${allowed.length} שאלות → ${status}`);
