@@ -12,7 +12,7 @@ import { useAdminStore } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius } from '../../constants/theme';
 import { LEVEL_LABELS } from '../../utils/adaptive';
-import { recommendTopic } from '../../utils/trainingEngine';
+import { recommendTopic, estimateAbility, exposureMap } from '../../utils/trainingEngine';
 import { resumeParams } from '../../utils/trainingSafety';
 import { usePracticeStore } from '../../store/practiceStore';
 import { useFocusEffect } from 'expo-router';
@@ -204,6 +204,23 @@ export default function Dashboard() {
             </Pressable>
           </Animated.View>
 
+          {/* Owner-scoped review shortcut; uses the existing authorized review engine. */}
+          {mainTopic && canAccessMode('review', isPremium, premiumConfig, practiceSettings.premiumOnlyModes) && (() => {
+            const latest = exposureMap(recentSessions.filter(s => s.userId === userId)
+              .slice().sort((a,b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0))
+              .flatMap(s => s.answers.map(a => ({ questionId: a.questionId, isCorrect: a.isCorrect, isSkipped: a.isSkipped, date: s.date }))));
+            const mistakes = [...latest.values()].filter(a => !a.correct).length;
+            const reviewTopic = [...availableTopics].sort((a,b) =>
+              (topicPerformance[b.id]?.history ?? []).slice(-20).filter(x => !x.isCorrect).length -
+              (topicPerformance[a.id]?.history ?? []).slice(-20).filter(x => !x.isCorrect).length)[0];
+            if (!reviewTopic) return null;
+            return <Pressable accessibilityRole="button" onPress={() => go(reviewTopic.id, { mode: 'review', questionLimit: String(recommendedCount) })}
+              style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, minHeight: 48, borderRadius: 14, backgroundColor: '#151C2D', borderWidth: 1, borderColor: '#5C5C99', gap: 6 }}>
+              <Text style={{ color: Colors.text, fontFamily: FontFamily.bold, fontSize: 17, textAlign: 'right' }}>מאמן טעויות וחזרה חכמה ←</Text>
+              <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'right' }}>{mistakes > 0 ? `${mistakes} שאלות שנענו לא נכון בסשנים האחרונים · ` : ''}{reviewTopic.name} · תרגול חוזר מותאם</Text>
+            </Pressable>;
+          })()}
+
           {/* ── Hero Card ── */}
           <Animated.View style={[styles.heroWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
             <LinearGradient
@@ -261,7 +278,8 @@ export default function Dashboard() {
             <Text style={[styles.sectionTitle, { textAlign: 'right' }]}>היכולות שלי</Text>
             {availableTopics.map(t => {
               const count = topicPerformance[t.id]?.history.length ?? 0;
-              const pct = Math.round(getTopicAccuracy(t.id) * 100);
+              const pct = Math.max(0, Math.min(100, Math.round(getTopicAccuracy(t.id) * 100) || 0));
+              const evidence = estimateAbility(topicPerformance[t.id]?.history ?? []);
               return (
                 <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`תרגול ${t.name}`} onPress={() => go(t.id)}
                   style={{ borderRadius: 14, padding: 12, backgroundColor: '#151C2D', borderWidth: 1, borderColor: '#2A344B', gap: 7 }}>
@@ -269,6 +287,7 @@ export default function Dashboard() {
                     <Text style={{ flex: 1, color: Colors.text, fontFamily: FontFamily.bold, fontSize: 15, textAlign: 'right' }}>{t.name}</Text>
                     <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 13 }}>{count ? `${pct}% · ${count} תשובות` : 'טרם תורגל'}</Text>
                   </View>
+                  <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 12, textAlign: 'right' }}>{evidence.attempts < 5 ? 'אין עדיין מספיק נתונים להערכת יכולת' : `מדד אימון פנימי: ${evidence.value}/10 · ${evidence.evidence === 'higher' ? 'יותר נתונים' : 'הערכה ראשונית'}`}</Text>
                   <View style={{ height: 6, backgroundColor: '#293348', borderRadius: 5, overflow: 'hidden' }}>
                     <View style={{ height: 6, width: `${count ? pct : 0}%`, backgroundColor: '#A5A0FF', borderRadius: 5 }} />
                   </View>
