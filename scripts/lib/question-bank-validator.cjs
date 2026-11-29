@@ -44,6 +44,8 @@ function normalizeRow(row) {
     questionType: pick(row, 'question_type', 'questionType') ?? '',
     questionText: String(pick(row, 'question_text', 'questionText') ?? ''),
     mediaUrl: pick(row, 'media_url', 'mediaUrl') ?? null,
+    readingPassage: String(pick(row, 'reading_passage', 'readingPassage') ?? ''),
+    eligible: pick(row, 'general_practice_eligible', 'generalPracticeEligible') !== false || pick(row, 'smart_practice_eligible', 'smartPracticeEligible') !== false,
     options: Array.isArray(row.options) ? row.options : [],
     correctAnswer: String(pick(row, 'correct_answer', 'correctAnswer') ?? ''),
     explanation: String(row.explanation ?? ''),
@@ -57,6 +59,29 @@ function normalizeText(text) {
     .replace(/[֑-ׇ]/g, '') // niqqud
     .replace(/[\s"'׳״.,:;!?()–—_]+/g, '')
     .toLowerCase();
+}
+
+// Preserve arithmetic signs, decimal points, separators and visual content.
+// Do not merge 32 and -32, 1.2 and 12, or different rendered image options.
+function contentKey(text) {
+  return String(text ?? '').normalize('NFC').replace(/[֑-ׇ]/g,'')
+    .replace(/[−–]/g,'-').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function strictNumber(text) {
+  const t=contentKey(text).replace(/\s+/g,'');
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(t)) return Number(t);
+  if (/^[+-]?\d+\/\d+$/.test(t)) {
+    const [a,b]=t.split('/').map(Number);
+    return b ? a/b : null;
+  }
+  if (/^[+-]?\d+(?:\.\d+)?%$/.test(t)) return Number(t.slice(0,-1))/100;
+  return null;
+}
+function optionKey(o) {
+  const text=contentKey(o.text);
+  const numeric=strictNumber(text);
+  const semantic=numeric!==null&&Number.isFinite(numeric)?`number:${Number(numeric.toPrecision(12))}`:`text:${text}`;
+  return semantic + '|' + (o.imageUrl ? hash(o.imageUrl) : '');
 }
 
 function hash(value) {
@@ -166,8 +191,10 @@ function validateQuestion(rawRow) {
   else if (flagged.length === 1 && String(flagged[0].id) !== q.correctAnswer) errors.push('correct_answer לא תואם לאפשרות המסומנת isCorrect');
 
   const texts = opts.map(o => String(o.text ?? '').trim()).filter(Boolean);
-  const normTexts = texts.map(normalizeText);
-  if (new Set(normTexts).size !== normTexts.length) errors.push('יש אפשרויות תשובה זהות');
+  const keys = opts.map(optionKey);
+  if (new Set(keys).size !== keys.length) errors.push('יש אפשרויות תשובה זהות או שקולות מספרית');
+  if (q.questionType === 'reading_comprehension' && q.readingPassage.trim().length < 10) errors.push('חסר קטע קריאה');
+  if (q.questionType === 'shapes' && !q.mediaUrl && !opts.some(o => o.imageUrl)) warnings.push('שאלת צורות ללא איור — נדרש אימות ידני');
 
   texts.forEach(text => {
     if (PLACEHOLDER_OPTION_PATTERNS.some(re => re.test(text))) errors.push(`אפשרות placeholder: "${text}"`);
@@ -242,12 +269,18 @@ function validateBank(rows, opts = {}) {
 
   const byText = new Map();
   const byImage = new Map();
+  const bySequence = new Map();
   for (const q of pool) {
     // Visual questions legitimately share a generic prompt ("which shape is the mirror image?"),
     // so for them a duplicate means the same text AND the same image.
-    const textKey = normalizeText(q.questionText);
-    const key = textKey && (q.mediaUrl ? `${textKey}|${hash(q.mediaUrl)}` : textKey);
-    if (key) byText.set(key, [...(byText.get(key) ?? []), q.id]);
+    const textKey = contentKey(q.questionText).replace(/[?!_]+$/g,'').trim();
+    const key = textKey && `${textKey}|${q.mediaUrl ? hash(q.mediaUrl) : ''}|${q.readingPassage ? hash(contentKey(q.readingPassage)) : ''}`;
+    if (key && q.eligible) byText.set(key, [...(byText.get(key) ?? []), q.id]);
+    const seq = q.questionText.match(/(?:איבר הבא|מספר הבא) בסדרה[^\d-]*(-?\d+(?:\.\d+)?(?:,\s*-?\d+(?:\.\d+)?){3,})\s*,\s*_+/);
+    if (seq && q.eligible) {
+      const signature=seq[1].split(',').map(s=>Number(s.trim())).join(',');
+      bySequence.set(signature,[...(bySequence.get(signature)??[]),q.id]);
+    }
     if (q.mediaUrl) {
       const h = hash(q.mediaUrl);
       byImage.set(h, [...(byImage.get(h) ?? []), q]);
@@ -256,6 +289,10 @@ function validateBank(rows, opts = {}) {
   for (const ids of byText.values()) {
     if (ids.length < 2) continue;
     ids.filter(id => incomingIds.has(id)).forEach(id => add(id, 'errors', `שאלה כפולה (${ids.filter(x => x !== id).join(', ')})`));
+  }
+  for (const ids of bySequence.values()) {
+    if (ids.length < 2) continue;
+    ids.filter(id=>incomingIds.has(id)).forEach(id=>add(id,'warnings',`רצף מספרי חוזר (${ids.filter(x=>x!==id).join(', ')}) — יש לבדוק כפילות תוכן`));
   }
   for (const group of byImage.values()) {
     const distinctTexts = new Set(group.map(q => normalizeText(q.questionText)));
