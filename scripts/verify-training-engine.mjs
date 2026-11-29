@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { difficultyPool, buildTrainingPlan, prioritizeQuestions, estimateAbility, advanceAdaptive, summarizeBehavior, secondsLeft, elapsedMs, recommendTopic } from '../utils/trainingEngine.ts';
+import { difficultyPool, buildTrainingPlan, prioritizeQuestions, estimateAbility, advanceAdaptive, summarizeBehavior, secondsLeft, elapsedMs, recommendTopic, personalPlanProgress, comparePracticeSamples } from '../utils/trainingEngine.ts';
 const q=(id,difficulty)=>({id:String(id),difficulty,topicId:'t'});
 const a=(questionId,isCorrect,difficulty=5,isSkipped=false)=>({questionId:String(questionId),isCorrect,isSkipped,questionDifficulty:difficulty,timeSpent:10});
 const pool=Array.from({length:100},(_,i)=>q(i,1+i%10));
@@ -51,4 +51,21 @@ test('clock handles background and invalid inputs without negative time',()=>{
 test('recommendation handles unpracticed and empty topics',()=>{
  assert.equal(recommendTopic([],{},0),null);
  assert.equal(recommendTopic([{id:'strong'},{id:'new'}],{strong:{history:Array.from({length:15},()=>({isCorrect:true,difficulty:7}))}},0).id,'new');
+});
+
+
+test('30-day plan counts unique completed days, excludes skips and invalid dates',()=>{
+ const dayKey=d=>d.toISOString().slice(0,10);
+ const record=(id,completedAt,isSkipped=false)=>({id,topicId:'t',mode:'practice',completedAt,answers:[{questionId:id,isCorrect:true,isSkipped,difficulty:5,timeSpent:3}]});
+ const records=[record('a','2026-11-01T12:00:00Z'),record('b','2026-11-01T13:00:00Z'),record('c','2026-11-02T13:00:00Z',true),record('d','invalid'),record('e','2026-11-15T12:00:00Z'),record('f','2026-12-01T12:00:00Z')];
+ assert.deepEqual(personalPlanProgress('2026-11-01','2026-11-15',records,dayKey),{day:15,phase:'speed',completedDays:2,todayComplete:true,expired:false});
+ assert.equal(personalPlanProgress('2026-11-01','2026-12-01',records,dayKey).expired,true);
+ assert.equal(personalPlanProgress('2026-11-01','2026-12-01',records,dayKey).completedDays,2);
+ assert.equal(personalPlanProgress('2026-02-30','2026-11-01',records,dayKey),null);
+});
+test('comparison uses same topic and mode, excludes skipped answers, and requires enough evidence',()=>{
+ const record=(id,completedAt,mode,isCorrect,timeSpent,topicId='t')=>({id,completedAt,topicId,mode,answers:Array.from({length:10},(_,i)=>({questionId:id+i,isCorrect,isSkipped:false,difficulty:7,timeSpent}))});
+ const records=[record('a','2026-11-20T00:00:00Z','practice',true,4),record('b','2026-11-10T00:00:00Z','practice',false,8),record('c','2026-11-21T00:00:00Z','simulation',true,1),record('d','2026-11-22T00:00:00Z','practice',true,1,'other')];
+ assert.equal(comparePracticeSamples(records.slice(0,1),'t'),null);
+ assert.deepEqual(comparePracticeSamples(records,'t'),{mode:'practice',recent:{count:10,accuracy:100,difficulty:7,medianSeconds:4},earlier:{count:10,accuracy:0,difficulty:7,medianSeconds:8}});
 });
