@@ -9,15 +9,15 @@ const enabled = () => useSettingsStore.getState().hapticsEnabled;
 
 export const impactAsync = (style: Haptics.ImpactFeedbackStyle): void => {
   if (!isNative || !enabled()) return;
-  try { Haptics.impactAsync(style); } catch {}
+  try { void Haptics.impactAsync(style).catch(() => undefined); } catch {}
 };
 
 export const notificationAsync = (type: Haptics.NotificationFeedbackType): void => {
   if (!isNative || !enabled()) return;
-  try { Haptics.notificationAsync(type); } catch {}
+  try { void Haptics.notificationAsync(type).catch(() => undefined); } catch {}
 };
 
 export const selectionAsync = (): void => {
   if (!isNative || !enabled()) return;
-  try { Haptics.selectionAsync(); } catch {}
+  try { void Haptics.selectionAsync().catch(() => undefined); } catch {}
 };
