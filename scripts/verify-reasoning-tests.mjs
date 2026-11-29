@@ -105,3 +105,27 @@ test('attention scoring distinguishes correct, incorrect and skipped answers',()
     assert.equal(scoreReasoning(f,[]).skipped,12);
   }
 });
+
+
+import { makeAdaptiveSequence, nextSequenceProgress } from '../data/cognitiveSequence.ts';
+test('adaptive sequence generator has unique options and verifiable rule for every tier',()=>{
+ let seed=123;
+ const rng=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
+ for(let level=1;level<=4;level++)for(let n=0;n<1000;n++){
+  const q=makeAdaptiveSequence(level,rng),v=q.values;
+  assert.equal(q.level,level);
+  assert.equal(new Set(q.options).size,4);
+  assert.equal(q.options.filter(x=>x===q.correct).length,1);
+  assert.ok(q.options.every(x=>Number.isInteger(x)&&x>0));
+  let expected;
+  if(level===1)expected=v.at(-1)+(v[1]-v[0]);
+  if(level===2)expected=v.at(-1)*(v[1]/v[0]);
+  if(level===3)expected=2*v.at(-1)-v.at(-2)+(v[2]-2*v[1]+v[0]);
+  if(level===4)expected=v[4]+(v[2]-v[0]);
+  assert.equal(q.correct,expected);
+ }
+ assert.deepEqual(nextSequenceProgress({level:1,streak:1},true),{level:2,streak:0});
+ assert.deepEqual(nextSequenceProgress({level:4,streak:1},true),{level:4,streak:0});
+ assert.deepEqual(nextSequenceProgress({level:4,streak:1},false),{level:3,streak:0});
+ assert.deepEqual(nextSequenceProgress({level:1,streak:0},false),{level:1,streak:0});
+});
