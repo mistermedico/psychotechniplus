@@ -68,3 +68,20 @@ test('all 24 visual answer keys independently match transformations of actual re
   assert.equal(key(decodeGrid(marked(item).imageUrl)),key(target),item.id);
  }
 });
+
+
+test('bank quality handles numeric signs, equivalent answers, and reading/visual context',()=>{
+ const base={id:'test',question_text:'בחר את התוצאה הנכונה של החישוב.',topic_id:'topic_quantitative',question_type:'multiple_choice',difficulty:5,explanation:'הסבר לדוגמה עבור בדיקת התקינות בלבד.',correct_answer:'a'};
+ const option=(id,text,extra={})=>({id,text,isCorrect:id==='a',...extra});
+ const check=(options,extra={})=>validateBank([{...base,options,...extra}]);
+ assert.equal(check([option('a','-32'),option('b','32'),option('c','1.2'),option('d','12')]).errorCount,0);
+ assert.ok(check([option('a','1/2'),option('b','0.5'),option('c','2'),option('d','4')]).errorCount>0);
+ assert.ok(check([option('a','50%'),option('b','0.5'),option('c','2'),option('d','4')]).errorCount>0);
+ const options=[option('a','ראשונה'),option('b','שנייה'),option('c','שלישית'),option('d','רביעית')];
+ assert.ok(check(options,{question_type:'reading_comprehension'}).errorCount>0);
+ assert.equal(validateBank([{...base,id:'a',question_type:'reading_comprehension',reading_passage:'קטע ראשון מלא עם הקשר שונה.',options},{...base,id:'b',question_type:'reading_comprehension',reading_passage:'קטע שני מלא עם הקשר אחר.',options}]).errorCount,0);
+ const visualOptions=['A','B','C','D'].map((v,i)=>option('abcd'[i],'',{imageUrl:'https://example.test/'+v+'.png'}));
+ assert.equal(check(visualOptions,{question_type:'shapes',media_url:'https://example.test/figure.png'}).errorCount,0);
+ const duplicate=validateBank([{...base,id:'q1',question_text:'מה האיבר הבא בסדרה? 5, 10, 20, 40, ___',options},{...base,id:'q2',question_text:'מהו האיבר הבא בסדרה? 5, 10, 20, 40, ___',options,topic_id:'topic_logic'}]);
+ assert.ok(duplicate.warningCount>=2);
+});
