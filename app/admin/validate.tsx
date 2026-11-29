@@ -16,6 +16,8 @@ import { startBulkGeneration, stopBulkGeneration } from '../../utils/backgroundG
 import { auditPsychotechnicQuestion } from '../../utils/questionQuality';
 import { VisualImage } from '../../components/VisualImage';
 import AdminErrorToast, { AdminToastError, showAdminErrorToast } from '../../components/AdminErrorToast';
+import { VisualQuestionQaPanel } from '../../components/admin/VisualQuestionQaPanel';
+import { requiresVisualQa } from '../../utils/visualQuestionQa';
 
 // ── Question type options ──────────────────────────────────────────────────
 
@@ -44,6 +46,7 @@ interface EditDraft {
   explanationImageUrl?: string;
   difficulty: number;
   topicId: string;
+  subtopicId?: string;
   questionType: QuestionType;
   accessLevel: AccessLevel;
   validationStatus: ValidationStatus;
@@ -65,6 +68,7 @@ function questionToDraft(q: Question): EditDraft {
     explanationImageUrl: q.explanationImageUrl,
     difficulty: q.difficulty,
     topicId: q.topicId,
+    subtopicId: q.subtopicId,
     questionType: q.questionType,
     accessLevel: q.accessLevel,
     validationStatus: q.validationStatus,
@@ -280,7 +284,7 @@ export default function ValidateQueue() {
     if (result.blocked.length > 0) {
       Alert.alert(
         'נדרש תיקון לפני אישור',
-        `${result.updatedIds.length} שאלות אושרו.\n${result.blocked.length} שאלות נשארו בתור כי חסר להן הסבר, יש יותר/פחות מתשובה נכונה אחת, או שהן לא עומדות בכללי שאלה פסיכוטכנית.`
+        `${result.updatedIds.length} שאלות אושרו.\n${result.blocked.length} שאלות נשארו בתור. יש להשלים את תיקוני המבנה ואת בקרת האיורים לגרסה הנוכחית דרך התצוגה המקדימה.\n\n${result.blocked.slice(0, 3).map(row => row.issues.join('\n')).join('\n\n')}`
       );
       return;
     }
@@ -417,6 +421,7 @@ export default function ValidateQueue() {
           >
             {editMode && editDraft && editingQuestion ? (
               <QuestionEditForm
+                questionId={editingQuestion.id}
                 draft={editDraft}
                 onChange={setEditDraft}
               />
@@ -567,8 +572,9 @@ export default function ValidateQueue() {
 // ── Question Edit Form ─────────────────────────────────────────────────────
 
 function QuestionEditForm({
-  draft, onChange,
+  questionId, draft, onChange,
 }: {
+  questionId: string;
   draft: EditDraft;
   onChange: (d: EditDraft) => void;
 }) {
@@ -907,6 +913,7 @@ function QuestionEditForm({
       </View>
 
       <View style={{ height: 32 }} />
+      <VisualQuestionQaPanel question={{ ...draft, id: questionId }} />
     </ScrollView>
   );
 }
@@ -916,6 +923,17 @@ function QuestionEditForm({
 function QuestionPreviewCard({ question }: { question: Question }) {
   const { topics } = useAdminStore();
   const topic = topics.find(t => t.id === question.topicId);
+
+  if (requiresVisualQa(question)) {
+    return (
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+        <View style={cardStyles.card}>
+          <Text style={cardStyles.topicBadge}>{topic?.icon} {topic?.name} · רמה {question.difficulty}</Text>
+          <VisualQuestionQaPanel question={question} />
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>

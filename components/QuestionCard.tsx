@@ -1,15 +1,16 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, Pressable, ScrollView, Animated, useWindowDimensions,
 } from 'react-native';
 import { Question } from '../data/types';
 import { Colors } from '../constants/colors';
-import { FontFamily, FontSize, Radius, Shadow, Spacing } from '../constants/theme';
+import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
 import { useSettingsStore, FontSizeOption } from '../store/settingsStore';
 import { detectDir, textAlign } from '../utils/textDirection';
 import { ensureSpatialVisualAssets, isSpatialQuestion } from '../utils/spatialVisualAssets';
-import { imageShowsQuestionText } from '../utils/svgTitle';
 import { VisualImage } from './VisualImage';
+import { ImageZoomButton, QuestionImage } from './QuestionImage';
+import { imageFrameHeight, VisualLoadStatus } from '../utils/visualMedia';
 import { shuffleOptionsSafely } from '../utils/optionOrder';
 import { shuffleArray } from '../utils/shuffle';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -20,6 +21,9 @@ interface Props {
   revealed: boolean;
   onSelect: (id: string) => void;
   stableOptions?: boolean;
+  /** Admin previews use the same rendering at an explicit mobile viewport width. */
+  viewportWidth?: number;
+  onImageStatusChange?: (key: string, status: VisualLoadStatus) => void;
 }
 
 const fontSizeMap: Record<FontSizeOption, number> = {
@@ -28,9 +32,11 @@ const fontSizeMap: Record<FontSizeOption, number> = {
   large: FontSize.xl,
 };
 
-export function QuestionCard({ question, selectedId, revealed, onSelect, stableOptions = false }: Props) {
+export function QuestionCard({ question, selectedId, revealed, onSelect, stableOptions = false, viewportWidth, onImageStatusChange }: Props) {
   const { width, height } = useWindowDimensions();
-  const compact = width < 390 || height < 680;
+  const compact = (viewportWidth ?? width) < 390 || (!viewportWidth && height < 680);
+  const [cardWidth, setCardWidth] = useState(Math.max(240, (viewportWidth ?? width) - 32));
+  const [failedAssets, setFailedAssets] = useState<string[]>([]);
   const reducedMotion = useReducedMotion();
   const displayQuestion = isSpatialQuestion(question) ? ensureSpatialVisualAssets(question) : question;
   const isSpatial = isSpatialQuestion(displayQuestion);
@@ -55,9 +61,25 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
       ? shuffleOptionsSafely(displayQuestion.options, shuffleArray)
       : displayQuestion.options;
   }
-  const displayOptions = shuffledOptionsRef.current ?? displayQuestion.options;
+  // Keep shuffled IDs stable while taking the current text/images after an admin edit.
+  const orderedOptions = shuffledOptionsRef.current ?? displayQuestion.options;
+  const displayOptions = orderedOptions
+    .map(option => displayQuestion.options.find(current => current.id === option.id))
+    .filter((option): option is Question['options'][number] => !!option);
+  displayQuestion.options.forEach(option => {
+    if (!displayOptions.some(current => current.id === option.id)) displayOptions.push(option);
+  });
 
   const [passageExpanded, setPassageExpanded] = useState(!collapseReadingPassage);
+  const recordImageStatus = useCallback((key: string, status: VisualLoadStatus) => {
+    const scopedKey = `${question.id}:${key}`;
+    setFailedAssets(previous => {
+      const hadError = previous.includes(scopedKey);
+      if (hadError === (status === 'error')) return previous;
+      return status === 'error' ? [...previous, scopedKey] : previous.filter(item => item !== scopedKey);
+    });
+    onImageStatusChange?.(key, status);
+  }, [question.id, onImageStatusChange]);
 
   // Reset passage expansion when question changes
   useEffect(() => {
@@ -107,6 +129,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
   };
 
   const getOptionA11yLabel = (optId: string, baseLabel: string) => {
+    if (failedAssets.includes(`${question.id}:option:${optId}`)) baseLabel += '. האיור לא נטען';
     if (!revealed) return baseLabel;
     const opt = displayQuestion.options.find(o => o.id === optId);
     if (opt?.isCorrect) return `${baseLabel} (תשובה נכונה)`;
@@ -120,6 +143,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
 
   return (
     <Animated.View
+      onLayout={event => setCardWidth(event.nativeEvent.layout.width)}
       style={[
         styles.container,
         { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
@@ -175,67 +199,64 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
             )}
           </View>
         )}
-        {/* Spatial questions used to hide their text entirely, which hid the instructions of
-            image-only questions (e.g. "rotate 90°, mirror, then rotate 180°"). Show the text
-            unless the image itself already draws exactly the same question. */}
-        {!(isSpatial && imageShowsQuestionText(displayQuestion.questionText, displayQuestion.mediaUrl)) && (
-          <Text style={[styles.questionText, { fontSize: questionFontSize_, textAlign: textAlign(displayQuestion.questionText), writingDirection: questionDir }]}>
-            {displayQuestion.questionText}
-          </Text>
-        )}
+        {/* Instructions remain readable and scalable even when a copy is drawn in the SVG. */}
+        <Text style={[styles.questionText, { fontSize: questionFontSize_, textAlign: textAlign(displayQuestion.questionText), writingDirection: questionDir }]}>
+          {displayQuestion.questionText}
+        </Text>
         {/* Question image */}
         {displayQuestion.mediaUrl && displayQuestion.mediaType === 'image' && (
-          <VisualImage
+          <QuestionImage
             uri={displayQuestion.mediaUrl}
-            style={[
-              styles.questionImage,
-              compact && styles.questionImageCompact,
-              isSpatial && styles.spatialQuestionImage,
-              isSpatial && compact && styles.spatialQuestionImageCompact,
-            ]}
-            resizeMode="contain"
+            label={isSpatial ? 'איור לתרגיל חשיבה חזותית' : 'איור מלווה לשאלה'}
+            onStatusChange={status => recordImageStatus('question', status)}
           />
         )}
+        {isSpatial && <Text style={styles.visualHint}>זהו תרגיל חזותי. אפשר להגדיל את האיור ואת כל החלופות.</Text>}
       </View>
 
       {/* Options */}
       {(() => {
         const allOptionsHaveImages = displayOptions.length > 0 && displayOptions.every(o => !!o.imageUrl);
         if (allOptionsHaveImages) {
-          // 2×2 grid layout
+          // A single column on narrow screens preserves detail. Geometric content is
+          // never mirrored; only the surrounding controls follow the Hebrew order.
           return (
-            <View style={styles.optionsGrid}>
+            <View style={styles.optionsGrid} accessibilityRole="radiogroup" accessibilityLabel="אפשרויות תשובה">
               {displayOptions.map((opt, index) => {
                 const isTextEmpty = !opt.text || !opt.text.trim();
+                const singleColumn = compact || cardWidth < 340;
+                const cellWidth = singleColumn ? cardWidth : (cardWidth - 8) / 2;
+                const optionLabel = opt.text?.trim() || `אפשרות ${index + 1}`;
                 return (
-                  <Pressable
+                  <View
                     key={opt.id}
-                    onPress={() => !revealed && onSelect(opt.id)}
-                    disabled={revealed}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selectedId === opt.id, disabled: revealed }}
-                    accessibilityLabel={getOptionA11yLabel(opt.id, opt.text?.trim() || `אפשרות ${index + 1}`)}
-                    style={({ pressed }) => [
+                    style={[
                       styles.optionGridCell,
-                      compact && styles.optionGridCellCompact,
+                      { width: singleColumn ? '100%' : cellWidth },
                       getOptionStyle(opt.id),
-                      pressed && !revealed && { opacity: 0.85 },
                     ]}
                   >
-                    <VisualImage
-                      uri={opt.imageUrl}
-                      style={styles.optionGridImage}
-                      resizeMode="contain"
-                    />
-                    {!isTextEmpty && (
+                    <Pressable
+                      onPress={() => !revealed && onSelect(opt.id)} disabled={revealed}
+                      accessibilityRole="radio" accessibilityState={{ checked: selectedId === opt.id, disabled: revealed }}
+                      aria-checked={selectedId === opt.id}
+                      accessibilityLabel={getOptionA11yLabel(opt.id, optionLabel)}
+                      style={({ pressed }) => [styles.imageAnswer, pressed && !revealed && { opacity: 0.85 }]}
+                    >
+                      <VisualImage
+                        uri={opt.imageUrl} decorative accessibilityLabel={`איור באפשרות ${index + 1}`}
+                        style={[styles.optionGridImage, { height: imageFrameHeight(cellWidth - 20, null, 'option') }]}
+                        resizeMode="contain" onStatusChange={status => recordImageStatus(`option:${opt.id}`, status)}
+                      />
                       <Text style={[styles.optionGridText, getOptionTextStyle(opt.id)]}>
-                        {opt.text}
+                        {isTextEmpty ? `אפשרות ${index + 1}` : opt.text}
                       </Text>
-                    )}
-                    <Text style={[styles.optionGridIcon, getOptionTextStyle(opt.id)]}>
-                      {getOptionIcon(opt.id)}
-                    </Text>
-                  </Pressable>
+                      <Text style={[styles.optionGridIcon, getOptionTextStyle(opt.id)]}>
+                        {getOptionIcon(opt.id)}
+                      </Text>
+                    </Pressable>
+                    <ImageZoomButton uri={opt.imageUrl!} label={`האיור באפשרות ${index + 1}`} />
+                  </View>
                 );
               })}
             </View>
@@ -244,17 +265,17 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
 
         // Normal list layout (with optional thumbnail)
         return (
-          <View style={styles.optionsContainer}>
+          <View style={styles.optionsContainer} accessibilityRole="radiogroup" accessibilityLabel="אפשרויות תשובה">
             {displayOptions.map((opt, index) => {
               const optDir = detectDir(opt.text);
               return (
+                <View key={opt.id}>
                 <Pressable
-                  key={opt.id}
                   onPress={() => !revealed && onSelect(opt.id)}
                   disabled={revealed}
-                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selectedId === opt.id, disabled: revealed }}
+                  aria-checked={selectedId === opt.id}
                   accessibilityLabel={getOptionA11yLabel(opt.id, opt.text?.trim() || `אפשרות ${index + 1}`)}
                   style={({ pressed }) => [
                     styles.optionBase,
@@ -273,10 +294,13 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                     <VisualImage
                       uri={opt.imageUrl}
                       style={styles.optionThumbnail}
-                      resizeMode="cover"
+                      decorative accessibilityLabel={`איור באפשרות ${index + 1}`}
+                      resizeMode="contain" onStatusChange={status => recordImageStatus(`option:${opt.id}`, status)}
                     />
                   )}
                 </Pressable>
+                {opt.imageUrl && <ImageZoomButton uri={opt.imageUrl} label={`האיור באפשרות ${index + 1}`} />}
+                </View>
               );
             })}
           </View>
@@ -373,42 +397,28 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
 
-  questionImage: {
-    width: '100%',
-    height: 200,
-    borderRadius: 12,
-    marginTop: 8,
-  },
-  questionImageCompact: { height: 170 },
-  spatialQuestionImage: {
-    height: 260,
-    marginTop: 0,
-  },
-  spatialQuestionImageCompact: { height: 210 },
+  visualHint: { marginTop: 8, fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
 
   optionsContainer: { gap: 10, minWidth: 0, maxWidth: '100%' },
 
   // 2×2 grid for image options
   optionsGrid: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
   optionGridCell: {
-    width: '48%',
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     padding: 8,
     alignItems: 'center',
     minHeight: 44,
   },
-  optionGridCellCompact: {
-    width: '100%',
-  },
+  imageAnswer: { alignSelf: 'stretch', alignItems: 'center', minHeight: 44, minWidth: 0 },
   optionGridImage: {
     width: '100%',
-    height: 110,
-    borderRadius: Radius.md,
+    backgroundColor: '#FFFFFF',
     marginBottom: 4,
   },
   optionGridText: {
@@ -417,6 +427,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
     textAlign: 'center',
+    writingDirection: 'rtl',
     marginTop: 2,
   },
   optionGridIcon: {
@@ -426,9 +437,9 @@ const styles = StyleSheet.create({
   },
 
   optionThumbnail: {
-    width: 60,
-    height: 60,
-    borderRadius: Radius.sm,
+    width: 80,
+    height: 80,
+    backgroundColor: '#FFFFFF',
   },
 
   optionBase: {

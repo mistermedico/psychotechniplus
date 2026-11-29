@@ -1,141 +1,101 @@
-import React, { useMemo } from 'react';
-import { Image, ImageStyle, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
+import {
+  isSvgDataUri, svgIntrinsicSize, svgXmlFromUri, validVisualSize,
+  VisualLoadStatus, VisualSize, withoutEmbeddedSvgAccessibility, normalizeSvgViewport,
+} from '../utils/visualMedia';
 
-interface VisualImageProps {
+export interface VisualImageProps {
   uri?: string | null;
   style?: StyleProp<ViewStyle>;
   resizeMode?: 'cover' | 'contain' | 'stretch' | 'repeat' | 'center';
   fallbackLabel?: string;
+  accessibilityLabel?: string;
+  /** Use when the containing answer control already provides the accessible name. */
+  decorative?: boolean;
+  onIntrinsicSize?: (size: VisualSize) => void;
+  onStatusChange?: (status: VisualLoadStatus) => void;
 }
 
-function isSvgUri(uri?: string | null): boolean {
-  return !!uri && /^data:image\/svg\+xml/i.test(uri);
+export function VisualImage(props: VisualImageProps) {
+  return <VisualImageSource key={props.uri ?? 'missing'} {...props} />;
 }
 
-function decodeBase64(value: string): string | null {
-  try {
-    if (typeof atob === 'function') {
-      return decodeURIComponent(
-        Array.prototype.map.call(atob(value), (char: string) => (
-          `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`
-        )).join('')
-      );
-    }
-  } catch {}
-
-  try {
-    const clean = value.replace(/\s/g, '');
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
-    let output = '';
-    let buffer = 0;
-    let bits = 0;
-
-    for (let index = 0; index < clean.length; index += 1) {
-      const char = clean[index];
-      if (char === '=') break;
-      const charIndex = chars.indexOf(char);
-      if (charIndex < 0) continue;
-      buffer = (buffer << 6) | charIndex;
-      bits += 6;
-      if (bits >= 8) {
-        bits -= 8;
-        output += String.fromCharCode((buffer >> bits) & 0xff);
-      }
-    }
-
-    return decodeURIComponent(
-      Array.prototype.map.call(output, (char: string) => (
-        `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`
-      )).join('')
-    );
-  } catch {}
-
-  return null;
-}
-
-function svgXmlFromUri(uri?: string | null): string | null {
-  if (!isSvgUri(uri)) return null;
-  const commaIndex = uri!.indexOf(',');
-  if (commaIndex < 0) return null;
-  const metadata = uri!.slice(0, commaIndex).toLowerCase();
-  const payload = uri!.slice(commaIndex + 1);
-  if (!payload) return null;
-  if (metadata.includes(';base64')) return decodeBase64(payload);
-  try {
-    return decodeURIComponent(payload);
-  } catch {
-    return payload;
-  }
-}
-
-export function VisualImage({ uri, style, resizeMode = 'contain', fallbackLabel = 'תמונה לא זמינה' }: VisualImageProps) {
+function VisualImageSource({
+  uri, style, resizeMode = 'contain', fallbackLabel = 'לא ניתן לטעון את האיור',
+  accessibilityLabel = 'איור', decorative = false, onIntrinsicSize, onStatusChange,
+}: VisualImageProps) {
   const xml = useMemo(() => svgXmlFromUri(uri), [uri]);
-  const renderKey = useMemo(() => {
-    const source = uri ?? 'missing';
-    let hash = 0;
-    for (let i = 0; i < source.length; i += 1) {
-      hash = ((hash << 5) - hash + source.charCodeAt(i)) | 0;
-    }
-    return `${source.length}:${hash}`;
-  }, [uri]);
+  const safeXml = useMemo(() => xml ? normalizeSvgViewport(withoutEmbeddedSvgAccessibility(xml)) : null, [xml]);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const callbacks = useRef({ onIntrinsicSize, onStatusChange });
+  callbacks.current = { onIntrinsicSize, onStatusChange };
+  const status: VisualLoadStatus = !uri || failed || (isSvgDataUri(uri) && !xml)
+    ? 'error' : xml || loaded ? 'loaded' : 'loading';
 
-  if (xml) {
-    return (
-      <View key={`svg-wrap-${renderKey}`} style={[styles.svgBox, style]}>
-        <SvgXml
-          key={`svg-${renderKey}`}
-          xml={xml}
-          width="100%"
-          height="100%"
-          preserveAspectRatio="xMidYMid meet"
-        />
-      </View>
-    );
-  }
-
-  if (uri) {
-    return (
-      <Image
-        key={`img-${renderKey}`}
-        source={{ uri }}
-        style={style as StyleProp<ImageStyle>}
-        resizeMode={resizeMode}
-      />
-    );
-  }
+  useEffect(() => { callbacks.current.onStatusChange?.(status); }, [status]);
+  useEffect(() => {
+    const size = svgIntrinsicSize(xml);
+    if (size) callbacks.current.onIntrinsicSize?.(size);
+  }, [xml]);
 
   return (
-    <View style={[styles.missingBox, style]}>
-      <Text style={styles.missingText}>{fallbackLabel}</Text>
+    <View
+      accessible={!decorative}
+      accessibilityRole={decorative ? undefined : 'image'}
+      accessibilityLabel={status === 'error' ? `${accessibilityLabel}. ${fallbackLabel}` : accessibilityLabel}
+      accessibilityState={{ busy: status === 'loading' }}
+      aria-busy={status === 'loading'}
+      accessibilityElementsHidden={decorative}
+      aria-hidden={decorative}
+      importantForAccessibility={decorative ? 'no-hide-descendants' : 'yes'}
+      style={[styles.frame, style]}
+    >
+      {/* The explicit image name replaces all embedded SVG metadata and text for AT. */}
+      <View style={StyleSheet.absoluteFill} accessibilityElementsHidden aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
+        {status === 'error' ? (
+          <View style={[StyleSheet.absoluteFill, styles.missingBox]}>
+            <Text style={styles.missingText}>{fallbackLabel}</Text>
+          </View>
+        ) : safeXml ? (
+          <SvgXml
+            xml={safeXml} width="100%" height="100%" preserveAspectRatio="xMidYMid meet"
+            accessible={false}
+            onError={() => { Promise.resolve().then(() => setFailed(true)); }}
+          />
+        ) : (
+          <Image
+            source={{ uri: uri! }} style={StyleSheet.absoluteFill} resizeMode={resizeMode} accessible={false}
+            onLoad={event => {
+              const size = event.nativeEvent.source;
+              if (validVisualSize(size)) callbacks.current.onIntrinsicSize?.(size);
+              setLoaded(true);
+            }}
+            onError={() => setFailed(true)}
+          />
+        )}
+        {status === 'loading' && (
+          <View style={[StyleSheet.absoluteFill, styles.loadingBox]}>
+            <Text style={styles.missingText}>טוען איור…</Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
 
-export function isVisualSvg(uri?: string | null): boolean {
-  return isSvgUri(uri);
-}
+export function isVisualSvg(uri?: string | null): boolean { return isSvgDataUri(uri); }
 
 const styles = StyleSheet.create({
-  svgBox: {
-    overflow: 'hidden',
-  },
+  frame: { overflow: 'hidden', direction: 'ltr' },
   missingBox: {
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 80,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12,
   },
-  missingText: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
-    color: Colors.textTertiary,
-    textAlign: 'center',
-    writingDirection: 'rtl',
-  },
+  loadingBox: { backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12 },
+  missingText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', writingDirection: 'rtl' },
 });

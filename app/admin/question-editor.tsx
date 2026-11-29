@@ -16,6 +16,7 @@ import { VisualImage } from '../../components/VisualImage';
 import { loadQuestionUsageStats, QuestionUsageStats } from '../../lib/db';
 import { auditPsychotechnicQuestion } from '../../utils/questionQuality';
 import AdminErrorToast, { AdminToastError, showAdminErrorToast } from '../../components/AdminErrorToast';
+import { VisualQuestionQaPanel } from '../../components/admin/VisualQuestionQaPanel';
 
 const QUESTION_TYPES: QuestionType[] = [
   'multiple_choice', 'true_false', 'logic', 'verbal', 'quantitative', 'shapes',
@@ -189,6 +190,7 @@ export default function QuestionEditor() {
     return {
       targetIds,
       topicId,
+      subtopicId: existing?.subtopicId,
       questionType,
       questionText,
       readingPassage: readingPassage.trim() || undefined,
@@ -706,6 +708,11 @@ export default function QuestionEditor() {
             </Section>
           )}
 
+          <VisualQuestionQaPanel
+            question={{ ...currentDraftForAudit, id: (isEdit ? questionId : savedId) ?? 'unsaved-visual-question' }}
+            canSaveReview={!!(isEdit ? questionId : savedId)}
+          />
+
           {/* Access + Status */}
           <Section title="⚙️ הגדרות גישה וסטטוס">
             <View style={styles.accessRow}>
@@ -757,7 +764,7 @@ export default function QuestionEditor() {
               onPress={() => router.push({ pathname: '/practice-session', params: { questionId, adminPreview: '1' } })}
               style={styles.previewBtn}
             >
-              <Text style={styles.previewBtnText}>👁️ תצוגה מקדימה</Text>
+              <Text style={styles.previewBtnText}>👁️ תצוגת תרגול של הגרסה השמורה</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -783,7 +790,7 @@ function QualityChecklist({ issues, imageCount, optionCount }: { issues: string[
     { label: 'הסבר מספיק ברור', ok: !issues.some(issue => issue.includes('הסבר')) },
     { label: 'לפחות שתי אפשרויות', ok: optionCount >= 2 },
     { label: 'מדיה ותמונות נשמרות', ok: imageCount > 0 },
-    { label: 'מוכנה לפרסום במאגר', ok: issues.length === 0 },
+    { label: 'בדיקות מבנה אוטומטיות', ok: issues.length === 0 },
   ];
   return (
     <View style={styles.qualityWrap}>

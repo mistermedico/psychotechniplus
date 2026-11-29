@@ -19,7 +19,8 @@
     "validate:questions": "node scripts/validate-question-bank.cjs --live --status validated",
     "validate:questions:live": "node scripts/validate-question-bank.cjs --live",
     "generate:spatial": "node scripts/generate-spatial-questions.cjs",
-    "verify:spatial": "node scripts/verify-spatial-questions.cjs"
+    "verify:spatial": "node scripts/verify-spatial-questions.cjs",
+    "verify:visuals": "node --test scripts/verify-mobile-visuals.mjs scripts/verify-visual-question-qa.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/heebo": "^0.2.3",
