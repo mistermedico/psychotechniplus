@@ -39,6 +39,12 @@ function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function purchaseOwner() {
+  const { userId, isGuest } = useUserStore.getState();
+  return `${userId ?? ''}:${isGuest ? 'guest' : 'account'}`;
+}
+const accountChanged = () => 'החשבון השתנה במהלך הפעולה. יש לבדוק את מצב הרכישה בחשבון הנוכחי.';
+
 function syncUserPremium(isPremium: boolean) {
   useUserStore.getState().setPremium(isPremium);
 }
@@ -52,13 +58,16 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   customerInfo: null,
 
   initialize: async (userId) => {
+    const owner = purchaseOwner();
     try {
       await initializePurchases(userId);
       const customerInfo = await getCustomerInfo();
+      if (purchaseOwner() !== owner) return;
       set({ isInitialized: true, customerInfo, loadError: null });
       logger.info('purchaseStore:initialize', 'RevenueCat initialized');
 
       const isPremium = await checkPremiumStatus();
+      if (purchaseOwner() !== owner) return;
       syncUserPremium(isPremium);
       if (isPremium) {
         logger.info('purchaseStore:initialize', 'Active entitlement found');
@@ -68,7 +77,7 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
     } catch (error: unknown) {
       const msg = messageFrom(error);
       logger.error('purchaseStore:initialize', 'RevenueCat initialization failed', msg);
-      set({ loadError: msg });
+      if (purchaseOwner() === owner) set({ loadError: msg });
     }
   },
 
@@ -84,10 +93,12 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   },
 
   purchase: async (pkg) => {
-    if (get().isPurchasing) return { success: false, error: 'רכישה כבר בתהליך' };
+    if (get().isPurchasing || get().isRestoring) return { success: false, error: 'פעולת רכישה או שחזור כבר בתהליך' };
+    const owner = purchaseOwner();
     set({ isPurchasing: true });
     try {
       const result = await rcPurchase(pkg);
+      if (purchaseOwner() !== owner) return { success: false, error: accountChanged() };
       if (result.success) {
         syncUserPremium(true);
         set({ customerInfo: result.customerInfo ?? null });
@@ -117,10 +128,16 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   },
 
   restore: async () => {
+    if (get().isRestoring || get().isPurchasing) return { isPremium: false, error: 'פעולת רכישה או שחזור כבר בתהליך' };
+    const owner = purchaseOwner();
     set({ isRestoring: true });
     try {
       const result = await restorePurchases();
+      if (purchaseOwner() !== owner) return { isPremium: false, error: accountChanged() };
+      // Transport/store errors must not revoke a previously known entitlement.
+      if (result.error) return result;
       const customerInfo = await getCustomerInfo();
+      if (purchaseOwner() !== owner) return { isPremium: false, error: accountChanged() };
       set({ customerInfo });
       syncUserPremium(result.isPremium);
       if (result.isPremium) {
@@ -137,9 +154,11 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   },
 
   checkStatus: async () => {
+    const owner = purchaseOwner();
     try {
       const isPremium = await checkPremiumStatus();
       const customerInfo = await getCustomerInfo();
+      if (purchaseOwner() !== owner) return false;
       set({ customerInfo });
       syncUserPremium(isPremium);
       return isPremium;
@@ -149,23 +168,28 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   },
 
   refreshCustomerInfo: async () => {
+    const owner = purchaseOwner();
     try {
       const customerInfo = await getCustomerInfo();
       const isPremium = await checkPremiumStatus();
+      if (purchaseOwner() !== owner) return null;
       syncUserPremium(isPremium);
       set({ customerInfo, loadError: null });
       return customerInfo;
     } catch (error: unknown) {
       const msg = messageFrom(error);
-      set({ loadError: msg });
+      if (purchaseOwner() === owner) set({ loadError: msg });
       return null;
     }
   },
 
   showRevenueCatPaywall: async () => {
+    const owner = purchaseOwner();
     const result = await presentRevenueCatPaywall();
+    if (purchaseOwner() !== owner) return { purchased: false, restored: false, error: accountChanged() };
     if (result.purchased || result.restored) {
       await get().checkStatus();
+      if (purchaseOwner() !== owner) return { purchased: false, restored: false, error: accountChanged() };
       if (result.purchased) {
         const user = useUserStore.getState();
         notifyPurchase({
@@ -181,7 +205,9 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   },
 
   showCustomerCenter: async () => {
+    const owner = purchaseOwner();
     const result = await presentCustomerCenter();
+    if (purchaseOwner() !== owner) return { success: false, error: accountChanged() };
     await get().refreshCustomerInfo();
     return result;
   },

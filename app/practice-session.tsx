@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, Pressable, ScrollView,
-  Animated, Alert, TextInput, Modal, KeyboardAvoidingView, Platform, AppState,
+  Animated, Alert, TextInput, Modal, KeyboardAvoidingView, Platform, AppState, Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -224,6 +224,25 @@ export default function PracticeSession() {
   const target = targets.find(t => t.id === (targetId ?? ''));
   const isSpeedMode = effectiveMode === 'speed';
   const currentQuestionId = session?.questions[session.currentIndex]?.id ?? '';
+
+  // Preload only the next authorized questions already present in the session.
+  // Inline SVGs do not require network fetches; never load explanations early.
+  const prefetchedImages=useRef<{sessionId:string;urls:Set<string>}>({sessionId:'',urls:new Set()});
+  useEffect(()=>{
+    if(!session||session.finalizedAt||ownerOfSource(session.sourceKey)!==userId||typeof Image.prefetch!=='function')return;
+    if(prefetchedImages.current.sessionId!==session.id)prefetchedImages.current={sessionId:session.id,urls:new Set()};
+    const cache=prefetchedImages.current.urls;
+    const next=session.questions.slice(session.currentIndex+1,session.currentIndex+3)
+      .filter(q=>canAccessQuestion(q,hasPremiumAccess));
+    const urls=next.flatMap(q=>[q.mediaType==='image'?q.mediaUrl:undefined,...q.options.map(o=>o.imageUrl)])
+      .filter((uri):uri is string=>typeof uri==='string'&&/^https:\/\//i.test(uri)&&!cache.has(uri));
+    for(const uri of [...new Set(urls)].slice(0,4)){
+      if(cache.size>=64)cache.clear();
+      cache.add(uri);
+      void Promise.resolve().then(()=>Image.prefetch(uri)).catch(()=>undefined);
+    }
+  },[session?.id,currentQuestionId,session?.questions,session?.finalizedAt,userId,hasPremiumAccess]);
+
 
   useEffect(() => {
     questionActionRef.current = null;
