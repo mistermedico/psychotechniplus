@@ -163,3 +163,53 @@ export function recommendTopic<T extends {id:string}>(topics: readonly T[], perf
   };
   return [...topics].sort((a,b)=>priority(b)-priority(a))[0]??null;
 }
+
+
+// Progress metrics are descriptive, not an IQ score or clinical assessment.
+type PlanRecord = {
+  id: string; topicId: string; mode: string; completedAt: string;
+  answers: readonly { questionId: string; isCorrect: boolean; isSkipped?: boolean; difficulty: number; timeSpent: number; timeSpentMs?: number }[];
+};
+function calendarIndex(key: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
+  const ms = Date.parse(key + 'T00:00:00Z');
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10) === key ? ms / DAY_MS : null;
+}
+export function personalPlanProgress(start: string, today: string, records: readonly PlanRecord[], dayKey: (date: Date) => string) {
+  const from=calendarIndex(start), to=calendarIndex(today);
+  if (from===null || to===null || to<from) return null;
+  const completed = new Set<string>();
+  for (const record of records) {
+    const stamp=Date.parse(record.completedAt);
+    if (!Number.isFinite(stamp) || !record.answers.some(a=>!a.isSkipped)) continue;
+    const day=dayKey(new Date(stamp)), index=calendarIndex(day);
+    if (index!==null && index>=from && index<=to && index<from+30) completed.add(day);
+  }
+  const elapsed=to-from+1;
+  const day=Math.min(30,elapsed);
+  const phase=day<=7?'baseline':day<=14?'weakness':day<=21?'speed':'review';
+  return {day,phase,completedDays:completed.size,todayComplete:completed.has(today),expired:elapsed>30} as const;
+}
+
+export function comparePracticeSamples(records: readonly PlanRecord[], topicId: string) {
+  const sessions=records.filter(r=>r.topicId===topicId && r.mode!=='simulation' && Number.isFinite(Date.parse(r.completedAt)))
+    .slice().sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt));
+  const latest=sessions.find(r=>r.answers.some(a=>!a.isSkipped));
+  if(!latest)return null;
+  // Use one mode and one topic; never compare timed simulations with untimed practice.
+  const seenSessions=new Set<string>();
+  const answers=sessions.filter(r=>{
+    if(r.mode!==latest.mode||seenSessions.has(r.id))return false;
+    seenSessions.add(r.id);return true;
+  }).flatMap(r=>[...r.answers].reverse().filter(a=>!a.isSkipped && Number.isFinite(a.difficulty) && a.difficulty>=1 && a.difficulty<=10));
+  if(answers.length<20)return null;
+  const metrics=(rows: typeof answers)=>{
+    const times=rows.map(a=>a.timeSpentMs ?? a.timeSpent*1000).filter(t=>Number.isFinite(t)&&t>0).sort((a,b)=>a-b);
+    const mid=Math.floor(times.length/2);
+    const median=times.length>=5 ? (times.length%2?times[mid]:(times[mid-1]+times[mid])/2) : null;
+    return {count:rows.length,accuracy:Math.round(rows.filter(a=>a.isCorrect).length/rows.length*100),
+      difficulty:Math.round(rows.reduce((sum,a)=>sum+a.difficulty,0)/rows.length*10)/10,
+      medianSeconds:median===null?null:Math.round(median/100)/10};
+  };
+  return {mode:latest.mode,recent:metrics(answers.slice(0,10)),earlier:metrics(answers.slice(10,20))};
+}
