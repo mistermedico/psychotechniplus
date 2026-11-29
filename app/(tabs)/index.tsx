@@ -21,6 +21,7 @@ import { serverDateKey } from '../../utils/date';
 import { canAccessMode, canAccessPremiumFeature, canAccessTopic, canAccessQuestion } from '../../lib/accessControl';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../../components/PremiumUpgradeCard';
+import { PersonalTrainingCard } from '../../components/PersonalTrainingCard';
 import { AdBanner } from '../../components/AdBanner';
 import { loadUserSessionHistory, type SessionRecord } from '../../lib/db';
 
@@ -79,6 +80,7 @@ export default function Dashboard() {
   const recentBadges = badges.slice(-3);
   const [recentSessions, setRecentSessions] = useState<SessionRecord[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsError, setSessionsError] = useState(false);
   const activeTraining = usePracticeStore(s=>s.session);
   const hydrateTraining = usePracticeStore(s=>s.hydrateSession);
   useFocusEffect(React.useCallback(()=>{if(userId)void hydrateTraining(userId);},[hydrateTraining,userId]));
@@ -91,13 +93,16 @@ export default function Dashboard() {
     let cancelled = false;
     if (!userId) {
       setRecentSessions([]);
+      setSessionsLoading(false);
+      setSessionsError(false);
       return;
     }
     setRecentSessions(old=>old.filter(r=>r.userId===userId));
     setSessionsLoading(true);
-    loadUserSessionHistory(userId, 8)
+    setSessionsError(false);
+    loadUserSessionHistory(userId, 60)
       .then(rows => { if (!cancelled) setRecentSessions(rows); })
-      .catch(() => undefined)
+      .catch(() => { if (!cancelled) setSessionsError(true); })
       .finally(() => { if (!cancelled) setSessionsLoading(false); });
     return () => { cancelled = true; };
   }, [userId, totalSessions]);
@@ -220,6 +225,21 @@ export default function Dashboard() {
               <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'right' }}>{mistakes > 0 ? `${mistakes} שאלות שנענו לא נכון בסשנים האחרונים · ` : ''}{reviewTopic.name} · תרגול חוזר מותאם</Text>
             </Pressable>;
           })()}
+
+          <PersonalTrainingCard
+            userId={userId}
+            today={today}
+            topics={availableTopics.map(t => ({id:t.id,name:t.name,attempts:estimateAbility(topicPerformance[t.id]?.history ?? []).attempts}))}
+            recommendedTopicId={mainTopic?.id}
+            sessions={recentSessions}
+            loading={sessionsLoading}
+            historyError={sessionsError}
+            recommendedCount={recommendedCount}
+            recommendedMode={recommendedMode}
+            allowReview={canAccessMode('review', isPremium, premiumConfig, practiceSettings.premiumOnlyModes)}
+            allowSpeed={appConfig.featureFlags.speedMode !== false && canAccessMode('speed', isPremium, premiumConfig, practiceSettings.premiumOnlyModes)}
+            onTrain={(id,mode,count)=>go(id,{mode,questionLimit:String(count)})}
+          />
 
           {/* ── Hero Card ── */}
           <Animated.View style={[styles.heroWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
@@ -388,7 +408,7 @@ export default function Dashboard() {
 
           <Animated.View style={[styles.section, { opacity: fadeIn }]}>
             <View style={styles.sectionHead}>
-              <Text style={styles.sectionTag}>{recentSessions.length} אחרונים</Text>
+              <Text style={styles.sectionTag}>{Math.min(8,recentSessions.filter(item=>item.userId===userId).length)} אחרונים</Text>
               <Text style={styles.sectionTitle}>הסשנים שלי</Text>
             </View>
             <View style={styles.sessionHistoryList}>
@@ -396,7 +416,7 @@ export default function Dashboard() {
                 <Text style={styles.sessionEmptyText}>טוען את היסטוריית הסשנים...</Text>
               ) : recentSessions.length === 0 ? (
                 <Text style={styles.sessionEmptyText}>לא השלמת עדיין סשן. התוצאות יופיעו כאן לאחר התרגול הראשון.</Text>
-              ) : recentSessions.filter(item=>item.userId===userId).map(item => {
+              ) : recentSessions.filter(item=>item.userId===userId).slice(0,8).map(item => {
                 const sessionTopic = topics.find(topic => topic.id === item.topicId);
                 const durationMinutes = Math.floor(item.timeSpentSeconds / 60);
                 const durationSeconds = item.timeSpentSeconds % 60;
