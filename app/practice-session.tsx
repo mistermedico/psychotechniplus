@@ -143,6 +143,34 @@ export default function PracticeSession() {
   const mountedRef=useRef(true);
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
 
+  // Flush the owner-bound snapshot before iOS suspends the JS runtime.
+  // Existing wall-clock deadlines remain authoritative; no timer is paused here.
+  useEffect(() => {
+    const checkpoint = () => {
+      const state = usePracticeStore.getState();
+      const owner = useUserStore.getState().userId;
+      if (owner && state.session && state.hydratedOwner === owner &&
+          ownerOfSource(state.session.sourceKey) === owner) {
+        void persistCurrentPracticeSession().catch(() => false);
+      }
+    };
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'inactive' || state === 'background') checkpoint();
+    });
+    const visibilityChanged = () => {
+      if (document.visibilityState === 'hidden') checkpoint();
+    };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', visibilityChanged);
+    }
+    return () => {
+      subscription.remove();
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', visibilityChanged);
+      }
+    };
+  }, []);
+
   // Favorite & note features — persisted per question id on the device
   const notes = useNotesStore(s => s.notes);
   const favorites = useNotesStore(s => s.favorites);
