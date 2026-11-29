@@ -129,3 +129,30 @@ test('adaptive sequence generator has unique options and verifiable rule for eve
  assert.deepEqual(nextSequenceProgress({level:4,streak:1},false),{level:3,streak:0});
  assert.deepEqual(nextSequenceProgress({level:1,streak:0},false),{level:1,streak:0});
 });
+
+
+import { LAB_SYMBOLS, generateMemory, generateSpatial, generatePressure, generateScanning, generateSwitch, generateCoding } from '../data/cognitiveGenerators.ts';
+test('procedural cognitive domains: 24000 seeded rounds across four levels',()=>{
+ let seed=20261129;
+ const rng=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
+ for(let level=1;level<=4;level++)for(let i=0;i<1000;i++){
+  const memory=generateMemory(level,rng);
+  assert.equal(memory.length,level+2);assert.ok(memory.every(x=>LAB_SYMBOLS.includes(x)));
+  const spatial=generateSpatial(level,rng);
+  assert.equal(spatial.length,level+2);assert.equal(new Set(spatial).size,spatial.length);assert.ok(spatial.every(x=>Number.isInteger(x)&&x>=0&&x<16));
+  const pressure=generatePressure(level,rng), nums=pressure.expression.match(/\d+/g).map(Number);
+  const expected=level<=2?(pressure.expression.includes('+')?nums[0]+nums[1]:nums[0]-nums[1]):level===3?nums[0]*nums[1]:pressure.expression.startsWith('(')?(nums[0]+nums[1])*nums[2]:nums[0]*nums[1]-nums[2];
+  assert.equal(pressure.expected,expected);assert.equal(pressure.correct,pressure.shown===expected);
+  const scanning=generateScanning(level,rng);
+  assert.equal(scanning.cells.length,16);assert.equal(scanning.cells.filter(x=>x===scanning.target).length,scanning.count);assert.equal(new Set(scanning.options).size,4);assert.equal(scanning.options.filter(x=>x===scanning.count).length,1);
+  const s=generateSwitch(level,rng),n=s.number;
+  const rules=[n%2===0,n>=(level===1?5:15),n%3===0,n%2===1&&n>12,(n%2===0)!==(n>15)];
+  assert.equal(s.correct,rules[s.rule]);assert.ok(s.rule<level+1&&s.prompt);
+  const coding=generateCoding(level,rng);
+  assert.equal(new Set(coding.symbols).size,coding.symbols.length);assert.equal(coding.symbols[coding.correct-1],coding.target);assert.equal(coding.options.filter(x=>x===coding.correct).length,1);
+ }
+ for(const rng of [()=>0,()=>1,()=>NaN])for(let level=1;level<=4;level++){
+  assert.equal(new Set(generateSpatial(level,rng)).size,level+2);
+  assert.equal(new Set(generateScanning(level,rng).options).size,4);
+ }
+});
