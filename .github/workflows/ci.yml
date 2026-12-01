@@ -39,6 +39,9 @@ jobs:
       - name: Mobile illustration rendering and review gates
         run: npm run verify:visuals
 
+      - name: Editorial taxonomy, availability and review versions
+        run: npm run verify:editorial
+
       - name: Verify reasoning and visual search
         run: node --test scripts/verify-reasoning-tests.mjs scripts/verify-timed-reasoning.mjs scripts/verify-visual-search.mjs scripts/verify-construction-tests.mjs scripts/verify-practice-scoring.mjs scripts/verify-training-engine.mjs scripts/verify-training-safety.mjs scripts/verify-training-reliability.mjs
 

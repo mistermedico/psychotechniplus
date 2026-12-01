@@ -16,7 +16,9 @@ import { QuestionImage } from '../QuestionImage';
 
 type LoadStatus = 'loading' | 'loaded' | 'error';
 
-export function VisualQuestionQaPanel({ question, canSaveReview = true }: { question: Question; canSaveReview?: boolean }) {
+export function VisualQuestionQaPanel({ question, canSaveReview = true, onReviewChange }: {
+  question: Question; canSaveReview?: boolean; onReviewChange?: () => void | Promise<void>;
+}) {
   const prepared = useMemo(() => ensureSpatialVisualAssets(question), [question]);
   const fingerprint = useMemo(() => visualQuestionFingerprint(prepared), [prepared]);
   const [width, setWidth] = useState<number>(320);
@@ -98,6 +100,7 @@ export function VisualQuestionQaPanel({ question, canSaveReview = true }: { ques
     try {
       const saved = await saveVisualQuestionReview(prepared, { widths, checks, platform: Platform.OS, assetDigests: currentSnapshot!.digests });
       setRecord(saved);
+      await onReviewChange?.();
     } catch (e: any) {
       setError(e?.message ?? 'הבדיקה לא נשמרה.');
     } finally { setSaving(false); }
@@ -109,6 +112,7 @@ export function VisualQuestionQaPanel({ question, canSaveReview = true }: { ques
     try {
       await reopenVisualQuestionReview(prepared.id, record);
       setRecord(null); setWidths([]); setChecks(emptyVisualQaChecks());
+      await onReviewChange?.();
     } catch (e: any) { setError(e?.message ?? 'לא ניתן לפתוח את הבדיקה מחדש.'); }
     finally { setSaving(false); }
   };

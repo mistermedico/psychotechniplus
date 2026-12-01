@@ -17,6 +17,11 @@ import { loadQuestionUsageStats, QuestionUsageStats } from '../../lib/db';
 import { auditPsychotechnicQuestion } from '../../utils/questionQuality';
 import AdminErrorToast, { AdminToastError, showAdminErrorToast } from '../../components/AdminErrorToast';
 import { VisualQuestionQaPanel } from '../../components/admin/VisualQuestionQaPanel';
+import { QuestionEditorialPanel } from '../../components/admin/QuestionEditorialPanel';
+import { QuestionTaxonomyEditor } from '../../components/admin/QuestionTaxonomyEditor';
+import { getTaxonomyLabels, validateQuestionTaxonomy } from '../../data/questionTaxonomy';
+import type { QuestionTaxonomy } from '../../data/questionTaxonomy';
+import { useUserStore } from '../../store/userStore';
 
 const QUESTION_TYPES: QuestionType[] = [
   'multiple_choice', 'true_false', 'logic', 'verbal', 'quantitative', 'shapes',
@@ -49,9 +54,22 @@ const DEFAULT_OPTIONS: AdminOption[] = [
 ];
 
 export default function QuestionEditor() {
+  const { questionId, mode } = useLocalSearchParams<{ questionId?: string; mode: string }>();
+  const exists = useAdminStore(state => !questionId || state.questions.some(question => question.id === questionId));
+  const loading = useAdminStore(state => state.isSyncing);
+  if (mode === 'edit' && !exists) return <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background, padding: 24, gap: 16 }}>
+    {loading && <ActivityIndicator color={Colors.primary} />}
+    <Text style={{ color: Colors.text, textAlign: 'right', fontFamily: FontFamily.medium }}>השאלה לא נטענה. חזור למאגר ורענן את הנתונים לפני עריכה.</Text>
+    <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 48, padding: 12 }}><Text style={{ color: Colors.primary, textAlign: 'center' }}>חזרה למאגר</Text></Pressable>
+  </SafeAreaView>;
+  return <QuestionEditorForm key={questionId ?? 'new-question'} />;
+}
+
+function QuestionEditorForm() {
   const insets = useSafeAreaInsets();
   const { questionId, mode } = useLocalSearchParams<{ questionId?: string; mode: string }>();
-  const { questions, topics, targets, addQuestion, updateQuestion } = useAdminStore();
+  const { questions, topics, targets, addQuestion, updateQuestion, loadEditorialMetadata } = useAdminStore();
+  const reviewerId = useUserStore(state => state.userId);
 
   const existing = questionId ? questions.find(q => q.id === questionId) : undefined;
   const isEdit = mode === 'edit' && !!existing;
@@ -66,6 +84,11 @@ export default function QuestionEditor() {
   const [difficulty, setDifficulty] = useState(existing?.difficulty ?? 5);
   const [accessLevel, setAccessLevel] = useState<AccessLevel>(existing?.accessLevel ?? 'free');
   const [validationStatus, setValidationStatus] = useState<ValidationStatus>(existing?.validationStatus ?? 'draft');
+  const [taxonomy, setTaxonomy] = useState<QuestionTaxonomy | undefined>(existing?.taxonomy);
+  const [smartPracticeEligible, setSmartPracticeEligible] = useState(existing?.smartPracticeEligible ?? false);
+  const [generalPracticeEligible, setGeneralPracticeEligible] = useState(existing?.generalPracticeEligible ?? false);
+  const sourceRowRevision = useRef(existing?.rowRevision);
+  const sourceContentRevision = useRef(existing?.contentRevision);
   const [targetIds, setTargetIds] = useState<string[]>(existing?.targetIds ?? (defaultTargetId ? [defaultTargetId] : []));
   const [options, setOptions] = useState<AdminOption[]>(
     existing?.options.map(o => ({ ...o })) ?? DEFAULT_OPTIONS.map(o => ({ ...o }))
@@ -85,6 +108,18 @@ export default function QuestionEditor() {
   // Id of the question created in this "add" session, so repeated saves update it.
   const [savedId, setSavedId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const persistedQuestion = existing ?? questions.find(question => question.id === savedId);
+  const rowChangedElsewhere = !!persistedQuestion && sourceRowRevision.current !== undefined && persistedQuestion.rowRevision !== sourceRowRevision.current;
+  const taxonomyFamilies = useMemo(() => {
+    const families = new Map<string, { id: string; label: string; count: number }>();
+    for (const question of questions) {
+      if (!taxonomy?.subskillId || question.taxonomy?.subskillId !== taxonomy.subskillId || !question.taxonomy.familyId) continue;
+      const id = question.taxonomy.familyId;
+      const family = families.get(id) ?? { id, label: getTaxonomyLabels(question.taxonomy).family, count: 0 };
+      family.count++; families.set(id, family);
+    }
+    return [...families.values()].sort((a, b) => b.count - a.count);
+  }, [questions, taxonomy?.subskillId]);
 
   const markDirty = () => { if (!isDirty) setIsDirty(true); };
 
@@ -175,6 +210,7 @@ export default function QuestionEditor() {
 
   const handleTopicChange = (tId: string) => {
     setTopicId(tId);
+    if (tId !== topicId) setTaxonomy(undefined);
     // Auto-assign the topic's parent target
     const topic = topics.find(t => t.id === tId);
     if (topic?.targetId) {
@@ -190,7 +226,10 @@ export default function QuestionEditor() {
     return {
       targetIds,
       topicId,
-      subtopicId: existing?.subtopicId,
+      subtopicId: persistedQuestion?.subtopicId || taxonomy?.subskillId,
+      taxonomy: taxonomy ? { ...taxonomy, domainId: topicId, editorialDifficulty: difficulty } : undefined,
+      contentRevision: sourceContentRevision.current,
+      rowRevision: sourceRowRevision.current,
       questionType,
       questionText,
       readingPassage: readingPassage.trim() || undefined,
@@ -209,10 +248,10 @@ export default function QuestionEditor() {
       },
       accessLevel,
       validationStatus,
-      smartPracticeEligible: validationStatus === 'validated',
-      generalPracticeEligible: validationStatus === 'validated',
+      smartPracticeEligible,
+      generalPracticeEligible,
     };
-  }, [existing, accessLevel, difficulty, eloOverride, explanation, explanationImageUrl, mediaUrl, options, questionText, questionType, readingPassage, targetIds, topicId, validationStatus]);
+  }, [existing, persistedQuestion, taxonomy, accessLevel, difficulty, eloOverride, explanation, explanationImageUrl, mediaUrl, options, questionText, questionType, readingPassage, targetIds, topicId, validationStatus, smartPracticeEligible, generalPracticeEligible]);
 
   const qualityIssues = useMemo(() => auditPsychotechnicQuestion(currentDraftForAudit), [currentDraftForAudit]);
   const selectedTopic = topics.find(t => t.id === topicId);
@@ -222,6 +261,16 @@ export default function QuestionEditor() {
 
   const handleSave = async (nextAction: 'back' | 'stay' | 'preview' = 'back') => {
     if (isSaving) return;
+    if (rowChangedElsewhere) {
+      showAdminErrorToast(setToastError, 'השאלה השתנתה בשרת', 'יש לפתוח מחדש את השאלה מהמאגר לפני שמירה כדי לשמור את השינויים העדכניים.', { questionId }, 'admin:question-editor');
+      return;
+    }
+    const taxonomyIssues = taxonomy ? validateQuestionTaxonomy({ ...taxonomy, domainId: topicId, editorialDifficulty: difficulty }) : ['יש להשלים את מיפוי המיומנויות לפני שמירת השאלה.'];
+    if (taxonomy?.responseFormat === 'true_false' && options.length !== 2) taxonomyIssues.push('מענה נכון / לא נכון דורש שתי אפשרויות.');
+    if (taxonomyIssues.length) {
+      showAdminErrorToast(setToastError, 'מיפוי מיומנויות חסר או לא תקין', taxonomyIssues.join('\n'), { questionId }, 'admin:question-editor');
+      return;
+    }
     if (!questionText.trim()) {
       showAdminErrorToast(setToastError, 'חסר טקסט שאלה', 'נא להזין את טקסט השאלה לפני שמירה.', { questionId, mode, currentDraftForAudit }, 'admin:question-editor');
       return;
@@ -265,10 +314,13 @@ export default function QuestionEditor() {
     // The question being updated: the edited one, or the one already created in this add session.
     const targetQuestionId = isEdit && questionId ? questionId : savedId;
     const baseQuestion = targetQuestionId ? questions.find(x => x.id === targetQuestionId) : undefined;
-    const statusChanged = !baseQuestion || baseQuestion.validationStatus !== validationStatus;
     const q: Omit<Question, 'id'> = {
       targetIds,
       topicId,
+      subtopicId: baseQuestion?.subtopicId || taxonomy?.subskillId,
+      taxonomy: taxonomy ? { ...taxonomy, domainId: topicId, editorialDifficulty: difficulty } : undefined,
+      contentRevision: sourceContentRevision.current,
+      rowRevision: sourceRowRevision.current,
       questionType,
       questionText: questionText.trim(),
       readingPassage: readingPassage.trim() || undefined,
@@ -294,9 +346,8 @@ export default function QuestionEditor() {
       },
       accessLevel,
       validationStatus,
-      // Eligibility flags change only when the status changed; manual pool settings are kept otherwise.
-      smartPracticeEligible: statusChanged || !baseQuestion ? validationStatus === 'validated' : baseQuestion.smartPracticeEligible,
-      generalPracticeEligible: statusChanged || !baseQuestion ? validationStatus === 'validated' : baseQuestion.generalPracticeEligible,
+      smartPracticeEligible,
+      generalPracticeEligible,
     };
 
     const openPreview = (savedId: string) => {
@@ -312,6 +363,11 @@ export default function QuestionEditor() {
       setMediaType(undefined);
       setImageOnlyMode(false);
       setValidationStatus('draft');
+      setTaxonomy(undefined);
+      setSmartPracticeEligible(false);
+      setGeneralPracticeEligible(false);
+      sourceRowRevision.current = undefined;
+      sourceContentRevision.current = undefined;
       setOptions(DEFAULT_OPTIONS.map(o => ({ ...o })));
       setDifficulty(5);
       setEloOverride(String(difficultyToElo(5)));
@@ -330,6 +386,10 @@ export default function QuestionEditor() {
           return;
         }
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        const latest = useAdminStore.getState().questions.find(question => question.id === targetQuestionId);
+        sourceRowRevision.current = latest?.rowRevision;
+        sourceContentRevision.current = latest?.contentRevision;
+        setTaxonomy(latest?.taxonomy ?? taxonomy);
         setIsDirty(false);
         if (nextAction === 'stay') {
           Alert.alert('נשמר', 'השאלה עודכנה ונשמרה ל-Supabase.');
@@ -364,6 +424,9 @@ export default function QuestionEditor() {
         }
         const saved = result.question;
         setSavedId(saved.id);
+        sourceRowRevision.current = saved.rowRevision;
+        sourceContentRevision.current = saved.contentRevision;
+        setTaxonomy(saved.taxonomy ?? taxonomy);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         setIsDirty(false);
         if (nextAction === 'stay') {
@@ -613,6 +676,9 @@ export default function QuestionEditor() {
             )}
           </Section>
 
+          <QuestionTaxonomyEditor value={taxonomy} domainId={topicId} difficulty={difficulty} reviewerId={reviewerId}
+            familyOptions={taxonomyFamilies} onChange={value => { setTaxonomy(value); markDirty(); }} />
+
           {/* Section: options */}
           <Section title="🔘 אפשרויות תשובה">
             <Text style={styles.fieldLabel}>לחץ על ○ לסמן תשובה נכונה</Text>
@@ -709,8 +775,9 @@ export default function QuestionEditor() {
           )}
 
           <VisualQuestionQaPanel
-            question={{ ...currentDraftForAudit, id: (isEdit ? questionId : savedId) ?? 'unsaved-visual-question' }}
-            canSaveReview={!!(isEdit ? questionId : savedId)}
+            question={!isDirty && persistedQuestion ? persistedQuestion : { ...currentDraftForAudit, id: (isEdit ? questionId : savedId) ?? 'unsaved-visual-question' }}
+            canSaveReview={!!persistedQuestion && !isDirty && !rowChangedElsewhere}
+            onReviewChange={() => loadEditorialMetadata(true)}
           />
 
           {/* Access + Status */}
@@ -727,6 +794,17 @@ export default function QuestionEditor() {
               <Text style={styles.accessHint}>
                 {accessLevel === 'free' ? '🆓 כל המשתמשים' : '💎 פרמיום בלבד'}
               </Text>
+            </View>
+
+            <View style={styles.accessToggle}>
+              <Text style={styles.switchLabel}>שיוך לתרגול כללי</Text>
+              <Switch accessibilityLabel="שיוך השאלה לתרגול כללי" value={generalPracticeEligible}
+                onValueChange={value => { setGeneralPracticeEligible(value); markDirty(); }} />
+            </View>
+            <View style={styles.accessToggle}>
+              <Text style={styles.switchLabel}>שיוך למבחנים חכמים</Text>
+              <Switch accessibilityLabel="שיוך השאלה למבחנים חכמים" value={smartPracticeEligible}
+                onValueChange={value => { setSmartPracticeEligible(value); markDirty(); }} />
             </View>
 
             <Text style={styles.fieldLabel}>סטטוס ולידציה</Text>
@@ -747,9 +825,13 @@ export default function QuestionEditor() {
               ))}
             </View>
             {validationStatus === 'validated' && (
-              <Text style={styles.validatedHint}>✅ שאלה מאושרת תופיע בתרגול</Text>
+              <Text style={styles.validatedHint}>הזמינות נקבעת גם לפי השיוך למאגרים, המסלולים והגדרות הגישה.</Text>
             )}
           </Section>
+
+          {rowChangedElsewhere && <Text style={{ color: Colors.warning, textAlign: 'right', lineHeight: 23 }}>השאלה השתנתה בשרת מאז פתיחת העורך. חזור למאגר ופתח אותה מחדש לפני שמירה או תיעוד בדיקה.</Text>}
+          {persistedQuestion && <QuestionEditorialPanel question={persistedQuestion}
+            canSaveReview={!isDirty && !rowChangedElsewhere && !isSaving} />}
 
           {/* Save */}
           <Pressable

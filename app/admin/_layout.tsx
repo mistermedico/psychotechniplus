@@ -10,6 +10,7 @@ const PAGE_NAMES: Record<string, string> = {
   '/admin': 'כניסה למרכז הניהול',
   '/admin/questions': 'מאגר שאלות',
   '/admin/question-editor': 'עורך שאלה',
+  '/admin/question-coverage': 'מפת מיומנויות ורמות',
   '/admin/validate': 'תור ולידציה',
   '/admin/qa-agent': 'סוכן QA לשאלות',
   '/admin/analytics': 'אנליטיקס',
@@ -131,6 +132,7 @@ export default function AdminLayout() {
       />
       <Stack.Screen name="questions" options={{ title: 'מאגר שאלות' }} />
       <Stack.Screen name="question-editor" options={{ title: 'עריכת שאלה' }} />
+      <Stack.Screen name="question-coverage" options={{ title: 'מפת מיומנויות ורמות' }} />
       <Stack.Screen name="validate" options={{ title: 'תור ולידציה' }} />
       <Stack.Screen name="qa-agent" options={{ title: 'סוכן QA לשאלות' }} />
       <Stack.Screen name="analytics" options={{ title: 'אנליטיקס' }} />

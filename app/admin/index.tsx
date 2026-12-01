@@ -29,6 +29,7 @@ interface NavSection {
 
 const ADMIN_SECTIONS: NavSection[] = [
   { id: 'questions',           icon: 'ש', label: 'שאלות',              desc: 'עריכה, מחיקה וסינון',                 route: '/admin/questions',           category: 'content' },
+  { id: 'question-coverage',   icon: 'מ', label: 'מפת מיומנויות',      desc: 'כיסוי לפי מיומנות ורמה וזמינות בפועל', route: '/admin/question-coverage', category: 'content' },
   { id: 'validate',            icon: 'א', label: 'אימות שאלות',        desc: 'אישור שאלות לפני פרסום',              route: '/admin/validate',            category: 'content' },
   { id: 'qa-agent',            icon: 'Q', label: 'סוכן QA',             desc: 'איתור ותיקון שאלות בעייתיות',          route: '/admin/qa-agent',            category: 'content' },
   { id: 'json-import',         icon: 'י', label: 'ייבוא JSON',         desc: 'העלאת שאלות למאגר',                   route: '/admin/json-import',         category: 'content' },

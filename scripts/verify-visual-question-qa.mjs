@@ -194,6 +194,7 @@ function mutationGate(overrides = {}) {
   const exports = {};
   vm.runInNewContext(code, {
     exports, Map, Set, JSON, Promise,
+    questionMutationIds: new Set(),
     ensureSpatialVisualAssets: q => q,
     needsVisualQaForUpdate: qa.needsVisualQaForUpdate, visualQuestionFingerprint: qa.visualQuestionFingerprint,
     getVisualApprovalBlocks: async questions => {
