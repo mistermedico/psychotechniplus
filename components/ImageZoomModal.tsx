@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
 import { VisualImage } from './VisualImage';
+import { visualPreviewTextStyle } from '../utils/visualPreview';
+import type { VisualPreviewTextScale } from '../utils/visualPreview';
 import {
   clampPan, containedVisualSize, svgIntrinsicSize, svgXmlFromUri, VisualSize, zoomAroundCenter,
 } from '../utils/visualMedia';
@@ -25,10 +27,11 @@ interface Props {
   label: string;
   visible: boolean;
   onClose: () => void;
+  previewTextScale?: VisualPreviewTextScale;
 }
 
 /** Scrollable real-sized content, not a transform that leaves the edges unreachable. */
-export function ImageZoomModal({ uri, label, visible, onClose }: Props) {
+export function ImageZoomModal({ uri, label, visible, onClose, previewTextScale = 1 }: Props) {
   const insets = useSafeAreaInsets();
   const initialSize = useMemo(() => svgIntrinsicSize(svgXmlFromUri(uri)), [uri]);
   const [intrinsic, setIntrinsic] = useState<VisualSize | null>(initialSize);
@@ -48,6 +51,7 @@ export function ImageZoomModal({ uri, label, visible, onClose }: Props) {
     width: Math.max(viewport.width, imageSize.width),
     height: Math.max(viewport.height, imageSize.height),
   };
+  const scaledText = (fontSize: number, lineHeight: number) => visualPreviewTextStyle(fontSize, lineHeight, previewTextScale);
 
   useEffect(() => {
     setIntrinsic(initialSize);
@@ -128,24 +132,24 @@ export function ImageZoomModal({ uri, label, visible, onClose }: Props) {
         style={[styles.modal, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}
       >
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={styles.title}>{label}</Text>
+          <Text accessibilityRole="header" style={[styles.title, scaledText(FontSize.base, 22)]}>{label}</Text>
           <Pressable ref={closeButton} onPress={onClose} accessibilityRole="button" accessibilityLabel="סגירת האיור המוגדל" style={styles.button}>
-            <Text style={styles.buttonText}>סגירה</Text>
+            <Text style={[styles.buttonText, scaledText(FontSize.sm, 20)]}>סגירה</Text>
           </Pressable>
         </View>
         <View style={styles.toolbar}>
           <Pressable ref={zoomInButton} onPress={() => changeZoom(zoom + 1)} disabled={zoom === 4} accessibilityRole="button" accessibilityLabel="הגדלת האיור" accessibilityState={{ disabled: zoom === 4 }} style={[styles.button, zoom === 4 && styles.disabled]}>
-            <Text style={styles.buttonText}>הגדלה +</Text>
+            <Text style={[styles.buttonText, scaledText(FontSize.sm, 20)]}>הגדלה +</Text>
           </Pressable>
-          <Text accessibilityLiveRegion="polite" style={styles.zoomLabel}>{Math.round(zoom * 100)}%</Text>
+          <Text accessibilityLiveRegion="polite" style={[styles.zoomLabel, scaledText(FontSize.sm, 20)]}>{Math.round(zoom * 100)}%</Text>
           <Pressable ref={zoomOutButton} onPress={() => changeZoom(zoom - 1)} disabled={zoom === 1} accessibilityRole="button" accessibilityLabel="הקטנת האיור" accessibilityState={{ disabled: zoom === 1 }} style={[styles.button, zoom === 1 && styles.disabled]}>
-            <Text style={styles.buttonText}>הקטנה −</Text>
+            <Text style={[styles.buttonText, scaledText(FontSize.sm, 20)]}>הקטנה −</Text>
           </Pressable>
           <Pressable ref={resetButton} onPress={reset} accessibilityRole="button" accessibilityLabel="איפוס ההגדלה והצגת האיור המלא" style={styles.button}>
-            <Text style={styles.buttonText}>איפוס</Text>
+            <Text style={[styles.buttonText, scaledText(FontSize.sm, 20)]}>איפוס</Text>
           </Pressable>
         </View>
-        <Text style={styles.hint}>אפשר להגדיל ולגלול באיור. ההגדלה אינה בוחרת תשובה.</Text>
+        <Text style={[styles.hint, scaledText(FontSize.sm, 20)]}>אפשר להגדיל ולגלול באיור. ההגדלה אינה בוחרת תשובה.</Text>
         <View style={styles.viewport} onLayout={event => {
           const { width, height } = event.nativeEvent.layout;
           if (width > 0 && height > 0) setViewport(previous => previous.width === width && previous.height === height ? previous : { width, height });
@@ -174,7 +178,7 @@ export function ImageZoomModal({ uri, label, visible, onClose }: Props) {
             <Pressable key={name} onPress={() => scrollTo(pan.current.x + dx, pan.current.y + dy)} disabled={zoom === 1}
               accessibilityRole="button" accessibilityLabel={`הזזת התצוגה ${name}`} accessibilityState={{ disabled: zoom === 1 }}
               style={[styles.panButton, zoom === 1 && styles.disabled]}>
-              <Text style={styles.buttonText}>{name}</Text>
+              <Text style={[styles.buttonText, scaledText(FontSize.sm, 20)]}>{name}</Text>
             </Pressable>
           ))}
         </View>

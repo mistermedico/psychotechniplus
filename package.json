@@ -20,7 +20,8 @@
     "validate:questions:live": "node scripts/validate-question-bank.cjs --live",
     "generate:spatial": "node scripts/generate-spatial-questions.cjs",
     "verify:spatial": "node scripts/verify-spatial-questions.cjs",
-    "verify:visuals": "node --test scripts/verify-mobile-visuals.mjs scripts/verify-visual-question-qa.mjs"
+    "verify:visuals": "node --test scripts/verify-mobile-visuals.mjs scripts/verify-visual-question-qa.mjs",
+    "verify:editorial": "node --test scripts/verify-question-editorial.mjs scripts/verify-editorial-concurrency.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/heebo": "^0.2.3",
@@ -67,6 +68,8 @@
     "node": "22.x"
   },
   "overrides": {
-    "shell-quote": "1.12.0"
+    "shell-quote": "1.12.0",
+    "cross-spawn@^6.0.0": "6.0.10",
+    "cross-spawn@^7.0.0": "7.1.2"
   }
 }

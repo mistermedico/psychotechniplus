@@ -7,6 +7,10 @@ import { ensureSpatialVisualAssets } from '../utils/spatialVisualAssets';
 import { auditPsychotechnicQuestion } from '../utils/questionQuality';
 import { needsVisualQaForUpdate, requiresVisualQa, visualQuestionFingerprint } from '../utils/visualQuestionQa';
 import { getVisualApprovalBlocks } from '../lib/visualQuestionQa';
+import { loadQuestionEditorialMetadata, persistQuestionEditorialReview } from '../lib/questionEditorial';
+import type { QuestionEditorialReview, QuestionEditorialReviewPatch } from '../utils/questionEditorial';
+import { mergeEditorialReviewSnapshots } from '../utils/questionEditorial';
+import type { VisualQaRecord } from '../utils/visualQuestionQa';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const ACTIVITY_LOG_KEY = '@psychotechniplus/admin/activityLog';
@@ -20,6 +24,10 @@ let adminRealtimeReloadTimer: ReturnType<typeof setTimeout> | null = null;
 let publicRealtimeChannel: ReturnType<typeof supabase.channel> | null = null;
 let publicRealtimeReloadTimer: ReturnType<typeof setTimeout> | null = null;
 let adminDataLoadPromise: Promise<void> | null = null;
+let editorialMetadataLoadPromise: Promise<void> | null = null;
+let editorialAuthGeneration = 0;
+let editorialSnapshotGeneration = 0;
+const questionMutationIds = new Set<string>();
 let publicDataLoadPromise: Promise<void> | null = null;
 let deletedQuestionsLoadPromise: Promise<void> | null = null;
 const deletedQuestionIds = new Set<string>();
@@ -229,6 +237,17 @@ async function syncQuestionsToSupabase(
       logger.error(context, `שגיאה בסנכרון ${questionsToSync.length} שאלות`, result.error);
       return { ok: false, error: result.error };
     }
+    if (result.questions) {
+      const saved = new Map(result.questions.map(q => [q.id, q]));
+      const sent = new Map(questionsToSync.map(q => [q.id, q]));
+      set(s => ({ questions: s.questions.map(q => {
+        const confirmed = saved.get(q.id);
+        if (!confirmed) return q;
+        // A later realtime read can arrive before this RPC response. Keep the
+        // newer server row and do not replace another local edit.
+        return q === sent.get(q.id) || (q.rowRevision ?? 0) < (confirmed.rowRevision ?? 0) ? confirmed : q;
+      }) }));
+    }
     set({ isSyncing: false, lastSyncedAt: new Date().toISOString(), syncError: null });
     logger.success(context, `${questionsToSync.length} שאלות סונכרנו ל-Supabase`);
     return { ok: true };
@@ -242,13 +261,14 @@ async function syncQuestionsToSupabase(
 
 // Restores questions to their pre-edit versions after a rejected save so the
 // admin UI never shows data that is not in Supabase.
-function rollbackQuestions(set: AdminSetter, previous: Question[], removeIds: string[] = []) {
+function rollbackQuestions(set: AdminSetter, previous: Question[], removeIds: string[] = [], expected: Question[] = []) {
   const prevById = new Map(previous.map(q => [q.id, q]));
+  const expectedById = new Map(expected.map(q => [q.id, q]));
   const remove = new Set(removeIds);
   set(s => ({
     questions: s.questions
-      .filter(q => !remove.has(q.id))
-      .map(q => prevById.get(q.id) ?? q),
+      .filter(q => !remove.has(q.id) || q !== expectedById.get(q.id))
+      .map(q => q === expectedById.get(q.id) ? prevById.get(q.id) ?? q : q),
   }));
 }
 
@@ -260,6 +280,12 @@ async function updateQuestionsAndSync(
   context: string,
   reviewedVisualVersions?: Map<string, string>
 ): Promise<AdminSaveResult> {
+  const mutationIds = [...new Set(ids)];
+  if (mutationIds.some(id => questionMutationIds.has(id))) {
+    return { ok: false, error: 'כבר מתבצעת שמירה של אחת השאלות. המתן לסיומה לפני שינוי נוסף.' };
+  }
+  mutationIds.forEach(id => questionMutationIds.add(id));
+  try {
   const idSet = new Set(ids);
   const previous = get().questions.filter(q => idSet.has(q.id));
   const toSync = previous.map(patch);
@@ -286,8 +312,11 @@ async function updateQuestionsAndSync(
   const preparedById = new Map(toSync.map(q => [q.id, q]));
   set(s => ({ questions: s.questions.map(q => preparedById.get(q.id) ?? q) }));
   const result = await syncQuestionsToSupabase(set, toSync, context);
-  if (!result.ok) rollbackQuestions(set, previous);
+  if (!result.ok) rollbackQuestions(set, previous, [], toSync);
   return result;
+  } finally {
+    mutationIds.forEach(id => questionMutationIds.delete(id));
+  }
 }
 
 function trackAdminPersistence(
@@ -1046,6 +1075,13 @@ interface AdminState {
   isAdmin: boolean;
   freePracticeLimit: number;
   questions: Question[];
+  editorialReviews: Record<string, QuestionEditorialReview>;
+  visualQaReviews: Record<string, VisualQaRecord>;
+  editorialMetadataLoaded: boolean;
+  isLoadingEditorialMetadata: boolean;
+  editorialMetadataError: string | null;
+  loadEditorialMetadata: (forceFresh?: boolean) => Promise<void>;
+  saveEditorialReview: (questionId: string, patch: QuestionEditorialReviewPatch, expectedContentRevision: number, expectedReviewRevision?: number) => Promise<AdminSaveResult>;
   topics: Topic[];
   targets: Target[];
   templates: SmartExamTemplate[];
@@ -1589,6 +1625,11 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   isAdmin: false,
   freePracticeLimit: 30,
   questions: [],
+  editorialReviews: {},
+  visualQaReviews: {},
+  editorialMetadataLoaded: false,
+  isLoadingEditorialMetadata: false,
+  editorialMetadataError: null,
   topics: [],
   targets: [],
   templates: SEED_TEMPLATES.map(normalizeTemplateRules),
@@ -1672,7 +1713,14 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
   getUserNote: (userId) => get().userNotes.find(n => n.userId === userId)?.note ?? '',
 
-  setIsAdmin: (val) => set({ isAdmin: val }),
+  setIsAdmin: (val) => {
+    if (!val) {
+      editorialAuthGeneration += 1;
+      editorialMetadataLoadPromise = null;
+      set({ isAdmin: false, editorialReviews: {}, visualQaReviews: {}, editorialMetadataLoaded: false,
+        isLoadingEditorialMetadata: false, editorialMetadataError: null });
+    } else set({ isAdmin: true });
+  },
 
   setFreePracticeLimit: (n) => {
     if (!settingsLoaded) { refuseUnloaded(set, 'adminStore:setFreePracticeLimit', SETTINGS_NOT_LOADED_ERROR); return; }
@@ -1758,23 +1806,79 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
   logout: async () => {
     await supabase.auth.signOut();
-    set({ isAdmin: false, selectedQuestionIds: [] });
+    get().setIsAdmin(false);
+    set({ selectedQuestionIds: [] });
+  },
+
+  loadEditorialMetadata: async (forceFresh = false) => {
+    if (!get().isAdmin) return;
+    if (forceFresh) {
+      editorialSnapshotGeneration += 1;
+      set({ editorialMetadataLoaded: false });
+    }
+    if (editorialMetadataLoadPromise) {
+      if (!forceFresh) return editorialMetadataLoadPromise;
+      // A visual review may have been written after the in-flight read began.
+      // Await that read, then fetch a genuinely newer snapshot.
+      await editorialMetadataLoadPromise;
+      return get().loadEditorialMetadata();
+    }
+    const generation = editorialAuthGeneration;
+    const snapshotGeneration = editorialSnapshotGeneration;
+    set({ isLoadingEditorialMetadata: true, editorialMetadataError: null });
+    const request = loadQuestionEditorialMetadata().then(metadata => {
+      if (generation === editorialAuthGeneration && snapshotGeneration === editorialSnapshotGeneration && get().isAdmin) {
+        set(s => ({ ...metadata, editorialReviews: mergeEditorialReviewSnapshots(s.editorialReviews, metadata.editorialReviews),
+          editorialMetadataLoaded: true, editorialMetadataError: null }));
+      }
+    }).catch((error: any) => {
+      if (generation === editorialAuthGeneration && snapshotGeneration === editorialSnapshotGeneration && get().isAdmin) {
+        set({ editorialMetadataLoaded: false, editorialMetadataError: error?.message ?? 'טעינת תיעוד הבקרה נכשלה.' });
+      }
+    }).finally(() => {
+      if (generation === editorialAuthGeneration) set({ isLoadingEditorialMetadata: false });
+      if (editorialMetadataLoadPromise === request) editorialMetadataLoadPromise = null;
+    });
+    editorialMetadataLoadPromise = request;
+    return request;
+  },
+
+  saveEditorialReview: async (questionId, patch, expectedContentRevision, expectedReviewRevision) => {
+    if (!get().isAdmin) return { ok: false, error: 'נדרשת הרשאת מנהל.' };
+    if (!get().editorialMetadataLoaded) return { ok: false, error: 'יש לטעון את תיעוד הבקרה לפני שמירה.' };
+    const generation = editorialAuthGeneration;
+    try {
+      const saved = await persistQuestionEditorialReview(questionId, patch, expectedContentRevision,
+        expectedReviewRevision ?? get().editorialReviews[questionId]?.revision ?? 0);
+      if (generation === editorialAuthGeneration && get().isAdmin) {
+        set(s => ({ editorialReviews: mergeEditorialReviewSnapshots(s.editorialReviews, { [questionId]: saved }) }));
+        get().logActivity(`תיעד בקרת תוכן לשאלה ${questionId}, גרסה ${expectedContentRevision}`, 'question');
+      }
+      return { ok: true };
+    } catch (error: any) {
+      return { ok: false, error: error?.message ?? 'שמירת תיעוד הבקרה נכשלה.' };
+    }
   },
 
   addQuestion: async (q) => {
-    const newQ: Question = ensureSpatialVisualAssets({ ...q, id: `q_admin_${Date.now()}_${Math.random().toString(36).slice(2, 7)}` });
+    const newQ: Question = ensureSpatialVisualAssets({ ...q, contentRevision: 1, rowRevision: 0, id: `q_admin_${Date.now()}_${Math.random().toString(36).slice(2, 7)}` });
     if (newQ.validationStatus === 'validated' && requiresVisualQa(newQ)) {
       return { ok: false, question: newQ, error: 'שאלה עם איורים יש לשמור תחילה כממתינה, להשלים בקרת איורים בתצוגה המקדימה, ורק אז לאשר לפרסום.' };
     }
     // Admin lists are ordered newest first (created_at desc).
+    questionMutationIds.add(newQ.id);
+    try {
     set(s => ({ questions: [newQ, ...s.questions] }));
     const result = await syncQuestionsToSupabase(set, [newQ], 'adminStore:addQuestion');
     if (!result.ok) {
-      rollbackQuestions(set, [], [newQ.id]);
+      rollbackQuestions(set, [], [newQ.id], [newQ]);
       return { ...result, question: newQ };
     }
     get().logActivity(`הוסיף שאלה: "${newQ.questionText.slice(0, 40)}..."`, 'question');
-    return { ok: true, question: newQ };
+    return { ok: true, question: get().questions.find(item => item.id === newQ.id) ?? newQ };
+    } finally {
+      questionMutationIds.delete(newQ.id);
+    }
   },
 
   updateQuestion: async (id, updates) => {

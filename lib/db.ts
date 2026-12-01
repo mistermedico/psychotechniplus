@@ -214,25 +214,32 @@ export async function fetchAllQuestions(): Promise<Question[]> {
   return rows.map(rowToQuestion);
 }
 
-export async function upsertQuestion(q: Question): Promise<{ error?: string }> {
-  const { error } = await supabase.from('questions').upsert(questionToRow(q));
-  if (error) {
-    logger.error('db:upsertQuestion', `שגיאה בשמירת שאלה ${q.id}`, error.message);
-    return { error: error.message };
-  }
-  logger.success('db:upsertQuestion', `שאלה נשמרה בסופאבייס: ${q.id}`, { status: q.validationStatus });
-  return {};
+export async function upsertQuestion(q: Question): Promise<{ error?: string; questions?: Question[] }> {
+  return upsertQuestions([q]);
 }
 
-export async function upsertQuestions(qs: Question[]): Promise<{ error?: string }> {
+export async function upsertQuestions(qs: Question[]): Promise<{ error?: string; questions?: Question[] }> {
   if (qs.length === 0) return {};
-  const { error } = await supabase.from('questions').upsert(qs.map(questionToRow));
+  const { data, error } = await supabase.rpc('admin_save_question_batch', {
+    p_entries: qs.map(question => ({
+      question: questionToRow(question),
+      expectedRowRevision: question.rowRevision ?? 0,
+    })),
+  });
   if (error) {
     logger.error('db:upsertQuestions', `שגיאה בשמירת ${qs.length} שאלות`, error.message);
     return { error: error.message };
   }
+  const saved = new Map<string, any>((data ?? []).map((row: any) => [row.id, row]));
+  if (saved.size !== qs.length || qs.some(q => !saved.has(q.id))) {
+    return { error: 'השרת לא החזיר אישור מלא לשמירה. רענן את המאגר לפני עריכה נוספת.' };
+  }
   logger.success('db:upsertQuestions', `${qs.length} שאלות נשמרו ב-Supabase`);
-  return {};
+  return { questions: qs.map(q => {
+    const row = saved.get(q.id);
+    return { ...q, contentRevision: row.content_revision, rowRevision: row.row_revision,
+      taxonomy: row.taxonomy ?? undefined, subtopicId: row.subtopic_id ?? undefined };
+  }) };
 }
 
 export async function deleteQuestion(id: string): Promise<{ error?: string }> {
@@ -610,6 +617,7 @@ function questionToRow(q: Question) {
     target_ids: prepared.targetIds,
     topic_id: prepared.topicId,
     subtopic_id: prepared.subtopicId ?? null,
+    taxonomy: prepared.taxonomy ?? null,
     question_type: prepared.questionType,
     question_text: prepared.questionText,
     reading_passage: prepared.readingPassage ?? null,
@@ -634,6 +642,9 @@ function rowToQuestion(row: any): Question {
     targetIds: row.target_ids ?? [],
     topicId: row.topic_id,
     subtopicId: row.subtopic_id,
+    taxonomy: row.taxonomy ?? undefined,
+    contentRevision: row.content_revision ?? 1,
+    rowRevision: row.row_revision ?? 1,
     questionType: row.question_type,
     questionText: row.question_text,
     readingPassage: row.reading_passage,

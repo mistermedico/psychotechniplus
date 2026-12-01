@@ -23,6 +23,9 @@ export interface VisualQaRecord {
   reviewerId: string;
   platform: string;
   widths: number[];
+  /** Widths whose 200% text preview was rendered and loaded before attestation.
+   * Absent on historical records: absence must not be presented as evidence. */
+  largeTextWidths?: number[];
   checks: Record<VisualQaCheck, boolean>;
   assetDigests: VisualQaAssetDigest[];
 }
@@ -41,6 +44,10 @@ export function remoteVisualImageSources(q: VisualQaQuestion): Array<{ key: stri
 
 export function emptyVisualQaChecks(): Record<VisualQaCheck, boolean> {
   return { bounds: false, legibility: false, rtl: false, zoom: false, distinct: false, accessibility: false };
+}
+
+export function hasLargeTextReviewWidths(widths: readonly number[] | undefined): boolean {
+  return Array.isArray(widths) && VISUAL_QA_WIDTHS.every(width => widths.includes(width));
 }
 
 export function requiresVisualQa(q: VisualQaQuestion): boolean {
@@ -138,6 +145,7 @@ export function isVisualQaCurrent(q: VisualQaQuestion, record: VisualQaRecord | 
     && typeof record.reviewerId === 'string' && !!record.reviewerId
     && typeof record.reviewedAt === 'string' && Number.isFinite(Date.parse(record.reviewedAt))
     && Array.isArray(record.widths) && VISUAL_QA_WIDTHS.every(width => record.widths.includes(width))
+    && (record.largeTextWidths === undefined || hasLargeTextReviewWidths(record.largeTextWidths))
     && VISUAL_QA_CHECKS.every(check => record.checks?.[check.id] === true)
     && hasVisualAssetDigests(q, record.assetDigests)
     && auditVisualQuestion(q).length === 0;

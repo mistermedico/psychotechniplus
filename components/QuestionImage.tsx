@@ -5,8 +5,10 @@ import { FontFamily, FontSize, Radius } from '../constants/theme';
 import { imageFrameHeight, svgIntrinsicSize, svgXmlFromUri, VisualLoadStatus, VisualSize } from '../utils/visualMedia';
 import { VisualImage } from './VisualImage';
 import { focusImageControl, ImageZoomModal } from './ImageZoomModal';
+import { visualPreviewTextStyle } from '../utils/visualPreview';
+import type { VisualPreviewTextScale } from '../utils/visualPreview';
 
-export function ImageZoomButton({ uri, label }: { uri: string; label: string }) {
+export function ImageZoomButton({ uri, label, previewTextScale = 1 }: { uri: string; label: string; previewTextScale?: VisualPreviewTextScale }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<View>(null);
   useEffect(() => { setOpen(false); }, [uri]);
@@ -19,9 +21,9 @@ export function ImageZoomButton({ uri, label }: { uri: string; label: string }) 
       <Pressable ref={trigger} onPress={() => setOpen(true)} accessibilityRole="button"
         accessibilityLabel={`הגדלת ${label}`} accessibilityHint="פותח את האיור להגדלה ולגלילה, בלי לבחור תשובה"
         style={({ pressed }) => [styles.zoomButton, pressed && styles.pressed]}>
-        <Text style={styles.zoomText}>הגדלת האיור</Text>
+        <Text style={[styles.zoomText, visualPreviewTextStyle(FontSize.sm, 20, previewTextScale)]}>הגדלת האיור</Text>
       </Pressable>
-      {open && <ImageZoomModal uri={uri} label={label} visible onClose={close} />}
+      {open && <ImageZoomModal uri={uri} label={label} visible onClose={close} previewTextScale={previewTextScale} />}
     </>
   );
 }
@@ -32,10 +34,11 @@ interface QuestionImageProps {
   variant?: 'question' | 'option' | 'explanation';
   decorative?: boolean;
   onStatusChange?: (status: VisualLoadStatus) => void;
+  previewTextScale?: VisualPreviewTextScale;
 }
 
 /** Illustration and its zoom control are siblings, never nested answer controls. */
-export function QuestionImage({ uri, label, variant = 'question', decorative, onStatusChange }: QuestionImageProps) {
+export function QuestionImage({ uri, label, variant = 'question', decorative, onStatusChange, previewTextScale = 1 }: QuestionImageProps) {
   const initialSize = useMemo(() => svgIntrinsicSize(svgXmlFromUri(uri)), [uri]);
   const [intrinsic, setIntrinsic] = useState<VisualSize | null>(initialSize);
   const [width, setWidth] = useState(280);
@@ -45,7 +48,7 @@ export function QuestionImage({ uri, label, variant = 'question', decorative, on
       <VisualImage uri={uri} accessibilityLabel={label} decorative={decorative}
         style={[styles.image, { height: imageFrameHeight(width, intrinsic, variant) }]}
         resizeMode="contain" onIntrinsicSize={setIntrinsic} onStatusChange={onStatusChange} />
-      <ImageZoomButton uri={uri} label={label} />
+      <ImageZoomButton uri={uri} label={label} previewTextScale={previewTextScale} />
     </View>
   );
 }

@@ -37,7 +37,7 @@ test('only a complete, current human review authorizes a visual version', () => 
   const good = record(q);
   assert.equal(qa.isVisualQaCurrent(q, good), true);
   for (const bad of [null, {}, { ...good, version: 0 }, { ...good, status: 'needs_review' }, { ...good, reviewerId: '' },
-    { ...good, reviewedAt: 'invalid' }, { ...good, questionId: 'other' }, { ...good, widths: [320, 360, 390] },
+    { ...good, reviewedAt: 'invalid' }, { ...good, questionId: 'other' }, { ...good, widths: [320, 360, 390] }, { ...good, largeTextWidths: [320, 360, 390] },
     { ...good, checks: { ...good.checks, accessibility: false } }]) {
     assert.equal(qa.isVisualQaCurrent(q, bad), false);
     assert.ok(qa.visualApprovalIssues(q, bad).length);
@@ -125,17 +125,29 @@ function service(io = {}) {
 test('review is persisted privately with identity and read-back; publication fields are untouched', async () => {
   const { api, saved, writes } = service();
   const q = question(), before = JSON.stringify(q);
-  const result = await api.saveVisualQuestionReview(q, { widths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: digestsFor(q) });
+  const result = await api.saveVisualQuestionReview(q, { widths: [...qa.VISUAL_QA_WIDTHS], largeTextWidths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: digestsFor(q) });
   assert.equal(qa.isVisualQaCurrent(q, result), true);
   assert.equal(writes[0].key, `visual_question_qa:${q.id}`);
   assert.equal(saved.size, 1);
   assert.equal(JSON.stringify(q), before);
+  assert.equal(qa.hasLargeTextReviewWidths(result.largeTextWidths), true);
+});
+
+test('new attestations require 200% evidence at all widths; historical reviews do not acquire invented evidence', async () => {
+  const q = question(), old = record(q);
+  assert.equal(qa.isVisualQaCurrent(q, old), true);
+  assert.equal(qa.hasLargeTextReviewWidths(old.largeTextWidths), false);
+  for (const largeTextWidths of [undefined, [], [320, 360, 390]]) {
+    const { api, writes } = service();
+    await assert.rejects(api.saveVisualQuestionReview(q, { widths: [...qa.VISUAL_QA_WIDTHS], largeTextWidths, checks: completeChecks(), platform: 'web', assetDigests: digestsFor(q) }), /200%/);
+    assert.equal(writes.length, 0);
+  }
 });
 
 test('failed writes, missing read-back and signed-out reviewers cannot become successful attestations', async () => {
   for (const io of [{ writeError: true }, { dropWrite: true }, { readError: true }, { signedOut: true }]) {
     const { api } = service(io);
-    await assert.rejects(api.saveVisualQuestionReview(question(), { widths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: digestsFor(question()) }));
+    await assert.rejects(api.saveVisualQuestionReview(question(), { widths: [...qa.VISUAL_QA_WIDTHS], largeTextWidths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: digestsFor(question()) }));
   }
 });
 
@@ -167,7 +179,7 @@ test('same-URL image overwrites are rejected at both attestation save and later 
   const blocks = await api.getVisualApprovalBlocks([q]);
   assert.equal(blocks.has(q.id), true);
   assert.match(blocks.get(q.id)[0], /תוכן.*השתנה/);
-  await assert.rejects(api.saveVisualQuestionReview(q, { widths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: old.assetDigests }), /השתנה/);
+  await assert.rejects(api.saveVisualQuestionReview(q, { widths: [...qa.VISUAL_QA_WIDTHS], largeTextWidths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: old.assetDigests }), /השתנה/);
   assert.equal(writes.length, 0);
   assert.equal(qa.isVisualQaCurrent(q, { ...old, assetDigests: undefined }), false);
   const offline = service({ assetReadError: true });
@@ -179,7 +191,7 @@ test('different URLs that yield identical option images cannot pass automatic vi
   const q = question(), { api, saved } = service({ duplicateVisual: true });
   saved.set(`visual_question_qa:${q.id}`, record(q));
   assert.equal((await api.getVisualApprovalBlocks([q])).has(q.id), true);
-  await assert.rejects(api.saveVisualQuestionReview(q, { widths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: digestsFor(q) }), /אותו קובץ/);
+  await assert.rejects(api.saveVisualQuestionReview(q, { widths: [...qa.VISUAL_QA_WIDTHS], largeTextWidths: [...qa.VISUAL_QA_WIDTHS], checks: completeChecks(), platform: 'web', assetDigests: digestsFor(q) }), /אותו קובץ/);
 });
 
 function mutationGate(overrides = {}) {
@@ -194,6 +206,7 @@ function mutationGate(overrides = {}) {
   const exports = {};
   vm.runInNewContext(code, {
     exports, Map, Set, JSON, Promise,
+    questionMutationIds: new Set(),
     ensureSpatialVisualAssets: q => q,
     needsVisualQaForUpdate: qa.needsVisualQaForUpdate, visualQuestionFingerprint: qa.visualQuestionFingerprint,
     getVisualApprovalBlocks: async questions => {

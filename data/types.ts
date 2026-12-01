@@ -1,3 +1,5 @@
+import type { QuestionTaxonomy } from './questionTaxonomy';
+
 // ── Entities ──────────────────────────────────────────────────────────────
 
 export type QuestionType =
@@ -61,6 +63,11 @@ export interface Question {
   targetIds: string[];
   topicId: string;
   subtopicId?: string;
+  taxonomy?: QuestionTaxonomy;
+  /** Server-maintained content version; editorial reviews bind to this value. */
+  contentRevision?: number;
+  /** Server-maintained optimistic concurrency token for all question changes. */
+  rowRevision?: number;
   questionType: QuestionType;
   questionText: string;
   readingPassage?: string;

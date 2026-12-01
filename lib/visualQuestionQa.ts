@@ -6,6 +6,7 @@ import {
   VISUAL_QA_VERSION, VISUAL_QA_WIDTHS, VISUAL_QA_CHECKS,
   auditVisualQuestion, isVisualQaCurrent, requiresVisualQa, visualApprovalIssues,
   visualQuestionFingerprint, visualAssetDigestsMatch, hasVisualAssetDigests,
+  hasLargeTextReviewWidths,
 } from '../utils/visualQuestionQa';
 import type { VisualQaAssetDigest, VisualQaCheck, VisualQaRecord } from '../utils/visualQuestionQa';
 import { captureVisualQuestionAssets } from './visualQuestionAssets';
@@ -20,13 +21,16 @@ export function loadVisualQuestionReview(questionId: string): Promise<VisualQaRe
 
 export async function saveVisualQuestionReview(
   question: Question,
-  checklist: { widths: number[]; checks: Record<VisualQaCheck, boolean>; platform: string; assetDigests: VisualQaAssetDigest[] }
+  checklist: { widths: number[]; largeTextWidths: number[]; checks: Record<VisualQaCheck, boolean>; platform: string; assetDigests: VisualQaAssetDigest[] }
 ): Promise<VisualQaRecord> {
   const prepared = ensureSpatialVisualAssets(question);
   const issues = auditVisualQuestion(prepared);
   if (issues.length) throw new Error(issues.join('\n'));
   if (!VISUAL_QA_WIDTHS.every(w => checklist.widths.includes(w)) || !VISUAL_QA_CHECKS.every(c => checklist.checks[c.id] === true)) {
     throw new Error('יש להשלים את כל רוחבי התצוגה ואת כל סעיפי הבדיקה לפני השמירה.');
+  }
+  if (!hasLargeTextReviewWidths(checklist.largeTextWidths)) {
+    throw new Error('יש לפתוח את תצוגת הטקסט ב־200% בכל ארבעת הרוחבים ולבדוק קריאות לפני השמירה.');
   }
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) throw new Error('לא ניתן לזהות את הבודק. יש להתחבר מחדש לניהול.');
@@ -46,6 +50,7 @@ export async function saveVisualQuestionReview(
     reviewerId: data.user.id,
     platform: checklist.platform,
     widths: [...VISUAL_QA_WIDTHS],
+    largeTextWidths: [...VISUAL_QA_WIDTHS],
     checks: { ...checklist.checks },
     assetDigests: latestAssets.digests,
   };
@@ -53,7 +58,7 @@ export async function saveVisualQuestionReview(
   // A successful UI attestation is shown only after server read-back. A failed
   // save/read cannot turn the question into "reviewed" in this browser.
   const saved = await loadVisualQuestionReview(prepared.id);
-  if (!isVisualQaCurrent(prepared, saved)) throw new Error('הבדיקה לא נקלטה בשרת. נסה לשמור שוב.');
+  if (!isVisualQaCurrent(prepared, saved) || !hasLargeTextReviewWidths(saved?.largeTextWidths)) throw new Error('הבדיקה לא נקלטה בשרת. נסה לשמור שוב.');
   return saved!;
 }
 
