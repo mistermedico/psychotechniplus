@@ -4,20 +4,20 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router';
 import { useAdminStore } from '../../store/adminStore';
 import { TAXONOMY_DOMAINS, TAXONOMY_SKILLS, TAXONOMY_SUBSKILLS } from '../../data/questionTaxonomy';
-import { buildSkillCoverage } from '../../utils/questionEditorial';
-import type { SkillCoverageCell } from '../../utils/questionEditorial';
-import { isEnglishPracticeTopic } from '../../utils/topicVisibility';
+import { buildSkillCoverage, isPublicPracticeTopic, questionMatchesClassification, skillCoverageDrilldownFilters } from '../../utils/questionEditorial';
+import type { SkillCoverageCell, SkillCoverageMetric } from '../../utils/questionEditorial';
 import { Colors } from '../../constants/colors';
 import { FontFamily, Radius } from '../../constants/theme';
 import AdminSyncToolbar from '../../components/AdminSyncToolbar';
 
-type Metric = 'general' | 'smart' | 'freeGeneral' | 'approved';
+type Metric = SkillCoverageMetric;
 type CoverageRow = {
   id: string; label: string; domainId: string; domainLabel: string; skillId?: string; subskillId?: string;
   cells: SkillCoverageCell[];
 };
 const METRIC_LABELS: Record<Metric, string> = {
-  general: 'זמינות לתרגול כללי', smart: 'זמינות למבחנים חכמים', freeGeneral: 'זמינות לתרגול חינמי', approved: 'מאושרות',
+  general: 'זמינות לתרגול רגיל', adaptive: 'זמינות לתרגול אדפטיבי', freeGeneral: 'תרגול רגיל בחינם',
+  freeAdaptive: 'תרגול אדפטיבי בחינם', simulationCandidates: 'מועמדות לסימולציה לפי תבנית', approved: 'מאושרות',
 };
 
 export default function QuestionCoverage() {
@@ -31,11 +31,11 @@ export default function QuestionCoverage() {
   const [onlyReviewed, setOnlyReviewed] = useState(false);
   const [search, setSearch] = useState('');
   const domainIds = useMemo(() => domainId === 'all'
-    ? topics.filter(topic => !isEnglishPracticeTopic(topic)).map(topic => topic.id) : [domainId], [topics, domainId]);
+    ? topics.filter(topic => isPublicPracticeTopic(topic, targets)).map(topic => topic.id) : [domainId], [topics, targets, domainId]);
   const relevantSkills = TAXONOMY_SKILLS.filter(skill => domainIds.includes(skill.domainId));
   const context = useMemo(() => ({ topics, targets, premiumConfig, practiceSettings }), [topics, targets, premiumConfig, practiceSettings]);
   const scopedQuestions = useMemo(() => questions.filter(question => domainIds.includes(question.topicId)
-    && question.validationStatus !== 'deleted' && (!onlyReviewed || question.taxonomy?.classificationStatus === 'reviewed')),
+    && question.validationStatus !== 'deleted' && questionMatchesClassification(question, onlyReviewed ? 'reviewed' : 'all')),
   [questions, domainIds, onlyReviewed]);
   const coverage = useMemo(() => buildSkillCoverage(scopedQuestions, context), [scopedQuestions, context]);
   const rows = useMemo(() => {
@@ -55,10 +55,14 @@ export default function QuestionCoverage() {
         const matching = coverage.filter(cell => cell.skillId === definition.skillId && cell.difficulty === difficulty
           && (!definition.subskillId || cell.subskillId === definition.subskillId));
         const empty: SkillCoverageCell = { skillId: definition.skillId, subskillId: definition.subskillId ?? '', difficulty,
-          total: 0, approved: 0, pending: 0, general: 0, smart: 0, freeGeneral: 0, families: 0, unconfirmed: 0 };
+          total: 0, approved: 0, pending: 0, general: 0, adaptive: 0, smart: 0, freeGeneral: 0, freeAdaptive: 0,
+          simulationCandidates: 0, smartAssigned: 0, families: 0, simulationFamilies: 0, unconfirmed: 0 };
         return matching.reduce((sum, cell) => ({ ...sum, total: sum.total + cell.total, approved: sum.approved + cell.approved,
-          pending: sum.pending + cell.pending, general: sum.general + cell.general, smart: sum.smart + cell.smart,
-          freeGeneral: sum.freeGeneral + cell.freeGeneral, families: sum.families + cell.families, unconfirmed: sum.unconfirmed + cell.unconfirmed }), empty);
+          pending: sum.pending + cell.pending, general: sum.general + cell.general, adaptive: sum.adaptive + cell.adaptive,
+          smart: sum.smart + cell.smart, freeGeneral: sum.freeGeneral + cell.freeGeneral, freeAdaptive: sum.freeAdaptive + cell.freeAdaptive,
+          simulationCandidates: sum.simulationCandidates + cell.simulationCandidates, smartAssigned: sum.smartAssigned + cell.smartAssigned,
+          families: sum.families + cell.families, simulationFamilies: sum.simulationFamilies + cell.simulationFamilies,
+          unconfirmed: sum.unconfirmed + cell.unconfirmed }), empty);
       }),
     }));
     return result.filter(row => !search.trim() || `${row.label} ${row.domainLabel}`.includes(search.trim()));
@@ -69,10 +73,9 @@ export default function QuestionCoverage() {
   const confirmed = scopedQuestions.filter(question => question.taxonomy?.classificationStatus === 'reviewed').length;
   const selectedTopic = topics.find(topic => topic.id === domainId);
   const openCell = (row: CoverageRow, difficulty: number, pendingOnly = false) => {
-    router.push({ pathname: '/admin/questions', params: {
-      topicId: row.domainId, skillId: row.skillId ?? '', subskillId: row.subskillId ?? 'all', difficulty: String(difficulty),
-      status: pendingOnly ? 'pending' : 'validated', pool: pendingOnly || metric === 'approved' ? 'all' : metric,
-    } });
+    router.push({ pathname: '/admin/questions', params: skillCoverageDrilldownFilters({
+      domainId: row.domainId, skillId: row.skillId ?? '', subskillId: row.subskillId, difficulty, metric, onlyReviewed, pendingOnly,
+    }) });
   };
 
   const header = <View style={styles.header}>
@@ -84,10 +87,11 @@ export default function QuestionCoverage() {
     <View style={styles.wrap}>
       <Choice label="כל התחומים הגלויים" selected={domainId === 'all'} onPress={() => { setDomainId('all'); setSkillId('all'); }} />
       {TAXONOMY_DOMAINS.filter(domain => topics.some(topic => topic.id === domain.id)).map(domain => <Choice key={domain.id}
-        label={`${domain.label}${topics.some(topic => topic.id === domain.id && isEnglishPracticeTopic(topic)) ? ' · מוסתר' : ''}`}
+        label={`${domain.label}${topics.some(topic => topic.id === domain.id && !isPublicPracticeTopic(topic, targets)) ? ' · אינו גלוי בתרגול' : ''}`}
         selected={domainId === domain.id} onPress={() => { setDomainId(domain.id); setSkillId('all'); }} />)}
     </View>
-    {selectedTopic && isEnglishPracticeTopic(selectedTopic) && <Text style={styles.warning}>נושא זה מוסתר ממסכי התרגול. תאים ריקים כאן אינם פער במסלול תרגול פעיל.</Text>}
+    {selectedTopic && !isPublicPracticeTopic(selectedTopic, targets) && <Text style={styles.warning}>נושא זה אינו גלוי בבחירת התרגול הרגיל והאדפטיבי. תאים ריקים בתרגולים האלה אינם פער במסלול גלוי. מועמדות לסימולציה נבדקת בנפרד, לפי שיוך למסלול ותבנית.</Text>}
+    {domainId === 'all' && domainIds.length === 0 && <Text style={styles.warning}>אין כרגע נושאים במסלול תרגול גלוי. אפשר לבחור תחום בנפרד כדי לבדוק את המיפוי והשאלות שבו.</Text>}
     <Text style={styles.label}>מיומנות</Text>
     <View style={styles.wrap}>
       <Choice label="כל המיומנויות" selected={skillId === 'all'} onPress={() => setSkillId('all')} />
@@ -102,7 +106,8 @@ export default function QuestionCoverage() {
     <View style={styles.wrap}>
       {(Object.entries(METRIC_LABELS) as Array<[Metric, string]>).map(([value, label]) => <Choice key={value} label={label} selected={metric === value} onPress={() => setMetric(value)} />)}
     </View>
-    <Text style={styles.note}>זמינות נבדקת לפי תקינות השאלה, סטטוס, נושא, מסלול פעיל, שיוך למאגר והגדרות גישה. הספירות הכלליות כוללות פרימיום; בחינם נבדקת גם תקרת הקושי. תבנית, היסטוריה ומכסת חשבון עשויות לצמצם את הבחירה בפועל.</Text>
+    <Text style={styles.note}>תרגול רגיל ואדפטיבי משתמשים במאגר הכללי. הזמינות כוללת תקינות, אישור, מסלול ונושא גלויים, הרשאות מצב התרגול ותקרת קושי בחינם. סימון השיוך החכם הישן הוא שדה ניהולי נפרד, ואינו קובע את הספירות האלה.</Text>
+    <Text style={styles.note}>סימולציות דורשות פרימיום. ספירת המועמדות מתייחסת לשאלות מאושרות ותקינות במסלול הפסיכוטכני הגלוי; התבנית וההחרגות קובעות אם שאלה תיבחר ואם אפשר להרכיב מבחן מלא. היסטוריה ומכסת חשבון עשויות לצמצם גם את התרגול בפועל.</Text>
     <View style={styles.toggleRow}>
       <Switch accessibilityLabel="הצג רק שאלות שהמיפוי שלהן נבדק" value={onlyReviewed} onValueChange={setOnlyReviewed} />
       <Text style={[styles.body, { flex: 1 }]}>רק מיפויים שנבדקו</Text>
@@ -126,11 +131,11 @@ export default function QuestionCoverage() {
         <View style={styles.levelGrid}>
           {row.cells.map(cell => <View key={cell.difficulty} style={[styles.cell, { width: width >= 600 ? '18.5%' : '47.5%' }]}>
             <Pressable accessibilityRole="button" onPress={() => openCell(row, cell.difficulty)} style={styles.cellMain}
-              accessibilityLabel={`${row.label}, רמה ${cell.difficulty}, ${cell[metric]} ${METRIC_LABELS[metric]}, ${cell.families} משפחות במאגר הפעיל`}>
+              accessibilityLabel={`${row.label}, רמה ${cell.difficulty}, ${cell[metric]} ${METRIC_LABELS[metric]}, ${metric === 'simulationCandidates' ? cell.simulationFamilies : cell.families} משפחות ${metric === 'simulationCandidates' ? 'מועמדות לסימולציה' : 'בתרגול רגיל ואדפטיבי'}`}>
               <Text style={styles.level}>רמה {cell.difficulty}</Text>
               <Text style={[styles.count, cell[metric] === 0 && { color: Colors.warning }]}>{cell[metric]}</Text>
               <Text style={styles.cellLabel}>{METRIC_LABELS[metric]}</Text>
-              <Text style={styles.cellLabel}>{cell.families} משפחות במאגרים הפעילים</Text>
+              <Text style={styles.cellLabel}>{metric === 'simulationCandidates' ? cell.simulationFamilies : cell.families} משפחות {metric === 'simulationCandidates' ? 'מועמדות לסימולציה' : 'בתרגול רגיל ואדפטיבי'}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => openCell(row, cell.difficulty, true)} style={styles.pendingButton}
               accessibilityLabel={`${cell.pending} שאלות ממתינות, ${row.label}, רמה ${cell.difficulty}`}>

@@ -128,11 +128,20 @@ export function QuestionEditorialPanel({ question, canSaveReview = true }: {
 
     <View style={styles.box}>
       <Text style={styles.subtitle}>היכן השאלה זמינה</Text>
-      <Channel label="תרגול כללי" free={availability.generalFree} premium={availability.generalPremium} pool={availability.generalPool} />
-      <Channel label="מאגר מבחנים חכמים" free={availability.smartFree} premium={availability.smartPremium} pool={availability.smartPool} />
-      <Text style={styles.note}>הזמינות מתייחסת להגדרות הנוכחיות ולמסלולים הפעילים. הבחירה בפועל תלויה גם בתבנית המבחן, ברמה שנבחרה, בהיסטוריית התרגול ובמכסת החשבון.</Text>
+      <Channel label="תרגול רגיל" free={availability.generalFree} premium={availability.generalPremium} pool={availability.generalPool} />
+      <Channel label="תרגול אדפטיבי" free={availability.adaptiveFree} premium={availability.adaptivePremium} pool={availability.adaptivePool} />
+      <View style={styles.channel}>
+        <Text style={styles.body}>סימולציות</Text>
+        <Text style={availability.simulationPremium ? styles.success : styles.warning}>
+          {availability.simulationPremium ? 'מועמדת בפרימיום, בהתאם לתבנית' : 'אינה מועמדת במסלול הגלוי'}
+        </Text>
+      </View>
+      <Text style={styles.note}>תרגול רגיל ואדפטיבי משתמשים במאגר הכללי. הזמינות מתייחסת למסלול ולנושא הגלויים למשתמשים ולהרשאות המצב; רמה נבחרת, היסטוריה ומכסת החשבון עשויות לצמצם את הבחירה.</Text>
+      <Text style={styles.note}>סימולציות דורשות פרימיום. מועמדות אינה מבטיחה שהשאלה מופיעה במבחן: יש להתאים לתבנית ולהחרגות ולהרכיב מבחן מלא. בחירת הסימולציה אינה משתמשת בסימוני השיוך הכללי והחכם או בהגבלת הגישה לנושא של התרגול הרגיל.</Text>
+      <Text style={styles.body}>סימון שיוך חכם: {availability.smartAssigned ? 'מסומן' : 'אינו מסומן'} — שדה ניהולי</Text>
+      <Text style={styles.note}>הסימון נשמר בנפרד; כיום הוא אינו מסנן שאלות בתרגול האדפטיבי או בסימולציות.</Text>
       <Text style={styles.body}>מסלולים: {availability.assignedTargets.length
-        ? availability.assignedTargets.map(target => `${target.name} (${target.active ? 'פעיל' : 'לא פעיל'})`).join(' · ') : 'אין שיוך'}</Text>
+        ? availability.assignedTargets.map(target => `${target.name} (${target.visible ? 'גלוי למשתמשים' : target.active ? 'פעיל בנתונים, אינו גלוי בניווט' : 'לא פעיל'})`).join(' · ') : 'אין שיוך'}</Text>
       {availability.reasons.map(reason => <View key={reason.code} style={styles.reason}>
         <Text style={styles.warning}>{reason.label}</Text><Text style={styles.note}>{reason.nextAction}</Text>
       </View>)}

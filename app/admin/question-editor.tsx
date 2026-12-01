@@ -797,15 +797,16 @@ function QuestionEditorForm() {
             </View>
 
             <View style={styles.accessToggle}>
-              <Text style={styles.switchLabel}>שיוך לתרגול כללי</Text>
-              <Switch accessibilityLabel="שיוך השאלה לתרגול כללי" value={generalPracticeEligible}
+              <Text style={styles.switchLabel}>שיוך לתרגול רגיל ואדפטיבי</Text>
+              <Switch accessibilityLabel="שיוך השאלה לתרגול רגיל ואדפטיבי" value={generalPracticeEligible}
                 onValueChange={value => { setGeneralPracticeEligible(value); markDirty(); }} />
             </View>
             <View style={styles.accessToggle}>
-              <Text style={styles.switchLabel}>שיוך למבחנים חכמים</Text>
-              <Switch accessibilityLabel="שיוך השאלה למבחנים חכמים" value={smartPracticeEligible}
+              <Text style={styles.switchLabel}>סימון שיוך חכם — ניהולי</Text>
+              <Switch accessibilityLabel="סימון השיוך החכם הניהולי של השאלה" value={smartPracticeEligible}
                 onValueChange={value => { setSmartPracticeEligible(value); markDirty(); }} />
             </View>
+            <Text style={styles.accessHint}>הסימון החכם נשמר בנפרד ואינו מסנן כיום את התרגול האדפטיבי או את הסימולציות. את הזמינות בפועל מציגה חלונית הזמינות.</Text>
 
             <Text style={styles.fieldLabel}>סטטוס ולידציה</Text>
             <View style={styles.chipRow}>

@@ -14,6 +14,8 @@ import { imageFrameHeight, VisualLoadStatus } from '../utils/visualMedia';
 import { shuffleOptionsSafely } from '../utils/optionOrder';
 import { shuffleArray } from '../utils/shuffle';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { visualOptionLayout, visualPreviewTextStyle } from '../utils/visualPreview';
+import type { VisualPreviewTextScale } from '../utils/visualPreview';
 
 interface Props {
   question: Question;
@@ -23,6 +25,8 @@ interface Props {
   stableOptions?: boolean;
   /** Admin previews use the same rendering at an explicit mobile viewport width. */
   viewportWidth?: number;
+  /** Admin-only text-size simulation; does not change persisted preferences. */
+  previewTextScale?: VisualPreviewTextScale;
   onImageStatusChange?: (key: string, status: VisualLoadStatus) => void;
 }
 
@@ -32,7 +36,7 @@ const fontSizeMap: Record<FontSizeOption, number> = {
   large: FontSize.xl,
 };
 
-export function QuestionCard({ question, selectedId, revealed, onSelect, stableOptions = false, viewportWidth, onImageStatusChange }: Props) {
+export function QuestionCard({ question, selectedId, revealed, onSelect, stableOptions = false, viewportWidth, previewTextScale = 1, onImageStatusChange }: Props) {
   const { width, height } = useWindowDimensions();
   const compact = (viewportWidth ?? width) < 390 || (!viewportWidth && height < 680);
   const [cardWidth, setCardWidth] = useState(Math.max(240, (viewportWidth ?? width) - 32));
@@ -138,6 +142,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
   };
 
   const questionFontSize_ = fontSizeMap[questionFontSize];
+  const scaledText = (fontSize: number, lineHeight: number) => visualPreviewTextStyle(fontSize, lineHeight, previewTextScale);
   const questionDir = detectDir(displayQuestion.questionText);
   const passageDir = displayQuestion.readingPassage ? detectDir(displayQuestion.readingPassage) : 'rtl';
 
@@ -153,7 +158,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
       {displayQuestion.readingPassage && !isSpatial && (
         <View style={styles.passageBox}>
           <View style={styles.passageHeaderRow}>
-            <Text style={styles.passageLabel}>📖 קטע לקריאה</Text>
+            <Text style={[styles.passageLabel, scaledText(FontSize.sm, 20)]}>📖 קטע לקריאה</Text>
             {collapseReadingPassage && (
               <Pressable
                 onPress={() => setPassageExpanded(v => !v)}
@@ -166,7 +171,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                   pressed && { opacity: 0.78 },
                 ]}
               >
-                <Text style={styles.passageToggleText}>
+                <Text style={[styles.passageToggleText, scaledText(FontSize.xs, 16)]}>
                   {passageExpanded ? 'הסתר קטע' : 'הצג קטע'}
                 </Text>
               </Pressable>
@@ -174,7 +179,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
           </View>
           {passageExpanded && (
             <ScrollView style={styles.passageScroll} nestedScrollEnabled>
-              <Text style={[styles.passageText, { textAlign: textAlign(displayQuestion.readingPassage ?? ''), writingDirection: passageDir }]}>
+              <Text style={[styles.passageText, scaledText(FontSize.sm, 22), { textAlign: textAlign(displayQuestion.readingPassage ?? ''), writingDirection: passageDir }]}>
                 {displayQuestion.readingPassage}
               </Text>
             </ScrollView>
@@ -189,18 +194,18 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
           <View style={styles.badgeRow}>
             {showDifficultyBadge && (
               <View style={styles.difficultyBadge}>
-              <Text style={styles.difficultyText}>רמה {displayQuestion.difficulty}</Text>
+              <Text style={[styles.difficultyText, scaledText(FontSize.xs, 16)]}>רמה {displayQuestion.difficulty}</Text>
               </View>
             )}
             {showEloOnQuestion && (
               <View style={styles.eloBadge}>
-                <Text style={styles.eloText}>ELO {displayQuestion.psychometricStats.elo}</Text>
+                <Text style={[styles.eloText, scaledText(FontSize.xs, 16)]}>ELO {displayQuestion.psychometricStats.elo}</Text>
               </View>
             )}
           </View>
         )}
         {/* Instructions remain readable and scalable even when a copy is drawn in the SVG. */}
-        <Text style={[styles.questionText, { fontSize: questionFontSize_, textAlign: textAlign(displayQuestion.questionText), writingDirection: questionDir }]}>
+        <Text style={[styles.questionText, { fontSize: questionFontSize_, textAlign: textAlign(displayQuestion.questionText), writingDirection: questionDir }, scaledText(questionFontSize_, 28)]}>
           {displayQuestion.questionText}
         </Text>
         {/* Question image */}
@@ -208,10 +213,11 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
           <QuestionImage
             uri={displayQuestion.mediaUrl}
             label={isSpatial ? 'איור לתרגיל חשיבה חזותית' : 'איור מלווה לשאלה'}
+            previewTextScale={previewTextScale}
             onStatusChange={status => recordImageStatus('question', status)}
           />
         )}
-        {isSpatial && <Text style={styles.visualHint}>זהו תרגיל חזותי. אפשר להגדיל את האיור ואת כל החלופות.</Text>}
+        {isSpatial && <Text style={[styles.visualHint, scaledText(FontSize.sm, 20)]}>זהו תרגיל חזותי. אפשר להגדיל את האיור ואת כל החלופות.</Text>}
       </View>
 
       {/* Options */}
@@ -224,8 +230,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
             <View style={styles.optionsGrid} accessibilityRole="radiogroup" accessibilityLabel="אפשרויות תשובה">
               {displayOptions.map((opt, index) => {
                 const isTextEmpty = !opt.text || !opt.text.trim();
-                const singleColumn = compact || cardWidth < 340;
-                const cellWidth = singleColumn ? cardWidth : (cardWidth - 8) / 2;
+                const { singleColumn, cellWidth } = visualOptionLayout(cardWidth, compact);
                 const optionLabel = opt.text?.trim() || `אפשרות ${index + 1}`;
                 return (
                   <View
@@ -248,14 +253,14 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                         style={[styles.optionGridImage, { height: imageFrameHeight(cellWidth - 20, null, 'option') }]}
                         resizeMode="contain" onStatusChange={status => recordImageStatus(`option:${opt.id}`, status)}
                       />
-                      <Text style={[styles.optionGridText, getOptionTextStyle(opt.id)]}>
+                      <Text style={[styles.optionGridText, getOptionTextStyle(opt.id), scaledText(FontSize.sm, 20)]}>
                         {isTextEmpty ? `אפשרות ${index + 1}` : opt.text}
                       </Text>
-                      <Text style={[styles.optionGridIcon, getOptionTextStyle(opt.id)]}>
+                      <Text style={[styles.optionGridIcon, getOptionTextStyle(opt.id), scaledText(FontSize.sm, 20)]}>
                         {getOptionIcon(opt.id)}
                       </Text>
                     </Pressable>
-                    <ImageZoomButton uri={opt.imageUrl!} label={`האיור באפשרות ${index + 1}`} />
+                    <ImageZoomButton uri={opt.imageUrl!} label={`האיור באפשרות ${index + 1}`} previewTextScale={previewTextScale} />
                   </View>
                 );
               })}
@@ -285,9 +290,9 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                   ]}
                 >
                   <View style={[styles.optionIconBox, getOptionStyle(opt.id)]}>
-                    <Text style={getOptionTextStyle(opt.id)}>{getOptionIcon(opt.id)}</Text>
+                    <Text style={[getOptionTextStyle(opt.id), scaledText(FontSize.base, 22)]}>{getOptionIcon(opt.id)}</Text>
                   </View>
-                  <Text style={[styles.optionTextBase, getOptionTextStyle(opt.id), { textAlign: textAlign(opt.text), writingDirection: optDir }]}>
+                  <Text style={[styles.optionTextBase, getOptionTextStyle(opt.id), scaledText(FontSize.base, 22), { textAlign: textAlign(opt.text), writingDirection: optDir }]}>
                     {opt.text}
                   </Text>
                   {opt.imageUrl && (
@@ -299,7 +304,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                     />
                   )}
                 </Pressable>
-                {opt.imageUrl && <ImageZoomButton uri={opt.imageUrl} label={`האיור באפשרות ${index + 1}`} />}
+                {opt.imageUrl && <ImageZoomButton uri={opt.imageUrl} label={`האיור באפשרות ${index + 1}`} previewTextScale={previewTextScale} />}
                 </View>
               );
             })}
@@ -401,7 +406,7 @@ const styles = StyleSheet.create({
 
   optionsContainer: { gap: 10, minWidth: 0, maxWidth: '100%' },
 
-  // 2×2 grid for image options
+  // Two columns only when both illustration cards have enough usable width.
   optionsGrid: {
     direction: 'ltr',
     flexDirection: 'row-reverse',
@@ -469,8 +474,8 @@ const styles = StyleSheet.create({
   },
 
   optionIconBox: {
-    width: 28,
-    height: 28,
+    minWidth: 28,
+    minHeight: 28,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

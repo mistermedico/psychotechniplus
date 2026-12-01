@@ -53,7 +53,7 @@ export const EDITORIAL_REASONS: ReadonlyArray<{
   { id: 'editorial_hold', label: 'החלטה עריכתית', nextAction: 'לתעד את ההחלטה הנדרשת ואת התנאי לסיום ההמתנה.', priority: 'P2' },
   { id: 'content_review', label: 'בדיקת תוכן מלאה', nextAction: 'לבדוק את הניסוח, הפתרון, המסיחים, ההסבר ורמת הקושי לפני החלטה על פרסום.', priority: 'P1' },
   { id: 'target_assignment', label: 'שיוך למסלול או לנושא', nextAction: 'לבדוק שהשאלה משויכת לנושא ולמסלול המתאימים.', priority: 'P2' },
-  { id: 'practice_assignment', label: 'שיוך למאגרי תרגול', nextAction: 'להחליט בנפרד על זכאות לתרגול כללי ולמבחנים חכמים.', priority: 'P2' },
+  { id: 'practice_assignment', label: 'שיוך למאגרי תרגול', nextAction: 'לבדוק את השיוך לתרגול רגיל ואדפטיבי ואת סימון השיוך החכם הניהולי.', priority: 'P2' },
   { id: 'access_policy', label: 'הגדרת גישה', nextAction: 'לבדוק את הגישה החינמית או את גישת הפרימיום ואת הגדרות הנושא.', priority: 'P2' },
   { id: 'source_review', label: 'בירור מקור התוכן', nextAction: 'לתעד את מקור השאלה ולוודא שהשימוש בה מתאים למדיניות התוכן.', priority: 'P1' },
   { id: 'technical_format', label: 'מבנה נתונים', nextAction: 'לתקן שדות חסרים, סוגי נתונים או מבנה אפשרויות בלי לשנות פתרון על סמך ברירת מחדל.', priority: 'P1' },
@@ -97,25 +97,48 @@ export interface QuestionAvailabilityContext {
   practiceSettings: PracticeSessionSettings;
 }
 
+/** Mirrors the current public entry points (practice, targets and dashboard).
+ * This is a description of navigation, not a new session authorization rule. */
+export const PUBLIC_PRACTICE_TARGET_ID = 'target_psychometric';
+
+export function isPublicPracticeTarget(target: Target): boolean {
+  return target.id === PUBLIC_PRACTICE_TARGET_ID && target.isActive !== false && !target.comingSoon;
+}
+
+export function isPublicPracticeTopic(topic: Topic, targets: Target[]): boolean {
+  return topic.targetId === PUBLIC_PRACTICE_TARGET_ID && !isEnglishPracticeTopic(topic)
+    && targets.some(isPublicPracticeTarget);
+}
+
 export interface QuestionAvailability {
   generalPool: boolean;
-  smartPool: boolean;
+  adaptivePool: boolean;
+  /** Saved administrative assignment; neither runtime selector enforces it. */
+  smartAssigned: boolean;
   generalFree: boolean;
   generalPremium: boolean;
-  smartFree: boolean;
-  smartPremium: boolean;
+  adaptiveFree: boolean;
+  adaptivePremium: boolean;
+  /** Candidate only: the active template, exclusions and a complete exam still
+   * determine selection. Independent of general/smart assignment and topic access. */
+  simulationCandidate: boolean;
+  simulationFree: false;
+  simulationPremium: boolean;
   topicVisible: boolean;
   activeTargets: Target[];
-  assignedTargets: Array<{ id: string; name: string; active: boolean }>;
+  visibleTargets: Target[];
+  assignedTargets: Array<{ id: string; name: string; active: boolean; visible: boolean }>;
   reasons: Array<{ code: string; label: string; nextAction: string }>;
   freeReasons: string[];
   premiumReasons: string[];
   visualReadiness: 'not_required' | 'not_loaded' | 'current' | 'needs_review';
 }
 
-/** Static eligibility only. Session history, exact template rules and remaining
- * account quotas are intentionally not claimed to be evaluated here. A visual
- * review is an approval gate, not an invented runtime filter for legacy rows. */
+/** Describes existing selectors, without changing them. Ordinary and adaptive
+ * practice share the general pool. Simulation selection does not inspect either
+ * assignment flag or canAccessTopic, and its entry point always requires premium.
+ * Session history, exact templates and remaining quotas are not evaluated here.
+ * A visual review is an approval gate, not a runtime filter for legacy rows. */
 export function getQuestionAvailability(
   question: Question,
   context: QuestionAvailabilityContext,
@@ -123,53 +146,67 @@ export function getQuestionAvailability(
   visualMetadataLoaded = true,
 ): QuestionAvailability {
   const topic = context.topics.find(item => item.id === question.topicId);
-  const topicVisible = !!topic && !isEnglishPracticeTopic(topic);
+  const topicVisible = !!topic && isPublicPracticeTopic(topic, context.targets);
   const assignedTargets = question.targetIds.map(id => {
     const target = context.targets.find(item => item.id === id);
-    return { id, name: target?.name ?? id, active: !!target?.isActive && !target.comingSoon };
+    return { id, name: target?.name ?? id, active: !!target && target.isActive !== false && !target.comingSoon,
+      visible: !!target && isPublicPracticeTarget(target) };
   });
-  const activeTargets = context.targets.filter(target => question.targetIds.includes(target.id) && target.isActive && !target.comingSoon);
+  const activeTargets = context.targets.filter(target => question.targetIds.includes(target.id) && target.isActive !== false && !target.comingSoon);
+  const visibleTargets = context.targets.filter(target => question.targetIds.includes(target.id) && isPublicPracticeTarget(target));
   const validated = question.validationStatus === 'validated';
   const generalPool = validated && question.generalPracticeEligible !== false;
-  const smartPool = validated && question.smartPracticeEligible === true;
+  const adaptivePool = generalPool;
+  const smartAssigned = question.smartPracticeEligible === true;
   const structuralIssues = auditPsychotechnicQuestion(question);
-  const navigationAvailable = topicVisible && activeTargets.length > 0 && structuralIssues.length === 0;
+  const navigationAvailable = topicVisible && visibleTargets.length > 0 && structuralIssues.length === 0;
   const freeTopic = !!topic && canAccessTopic(topic, false, context.premiumConfig);
   const premiumTopic = !!topic && canAccessTopic(topic, true, context.premiumConfig);
   const freeMax = Math.min(Math.max(1, context.premiumConfig.freeUserMaxDifficulty), Math.max(1, context.practiceSettings.freeUserMaxDifficulty));
   const freeQuestion = canAccessQuestion(question, false);
-  const freeSimulation = canAccessMode('simulation', false, context.premiumConfig, context.practiceSettings.premiumOnlyModes);
+  const freeAdaptiveMode = canAccessMode('adaptive', false, context.premiumConfig, context.practiceSettings.premiumOnlyModes);
+  const premiumAdaptiveMode = canAccessMode('adaptive', true, context.premiumConfig, context.practiceSettings.premiumOnlyModes);
+  const generalFree = generalPool && navigationAvailable && freeTopic && freeQuestion && question.difficulty <= freeMax;
+  const generalPremium = generalPool && navigationAvailable && premiumTopic;
+  // Public simulations fetch by the template's target, then filter status and
+  // quality. They can include a topic hidden from ordinary navigation, including
+  // through an anyTopic fallback, so do not add a topic visibility/access gate.
+  const simulationCandidate = validated && structuralIssues.length === 0 && visibleTargets.length > 0;
+  const simulationPremium = simulationCandidate
+    && canAccessMode('simulation', true, context.premiumConfig, context.practiceSettings.premiumOnlyModes);
   const reasons: QuestionAvailability['reasons'] = [];
   if (!validated) reasons.push({ code: 'status', label: `סטטוס ${question.validationStatus === 'pending' ? 'ממתינה' : question.validationStatus === 'draft' ? 'טיוטה' : question.validationStatus === 'rejected' ? 'נדחתה' : 'נמחקה'}: אינה במאגר הפעיל`, nextAction: 'להשלים בדיקת תוכן; החלטת האישור נעשית בנפרד.' });
-  if (!topic) reasons.push({ code: 'missing_topic', label: 'הנושא המשויך לא נמצא', nextAction: 'לתקן את שיוך הנושא.' });
-  else if (!topicVisible) reasons.push({ code: 'hidden_topic', label: 'הנושא מוסתר ממסכי התרגול', nextAction: 'נדרשת החלטת מוצר על הפעלת הנושא.' });
+  if (!topic) reasons.push({ code: 'missing_topic', label: 'הנושא המשויך לא נמצא בבחירת התרגול הרגיל והאדפטיבי', nextAction: 'לתקן את שיוך הנושא.' });
+  else if (!topicVisible) reasons.push({ code: 'hidden_topic', label: 'הנושא אינו גלוי בבחירת התרגול הרגיל והאדפטיבי', nextAction: 'לבדוק את שיוך הנושא למסלול הפסיכוטכני הגלוי ואת הפעלת המסלול.' });
   if (!activeTargets.length) reasons.push({ code: 'inactive_target', label: 'אין שיוך למסלול פעיל', nextAction: 'לבדוק את שיוך השאלה ואת מצב המסלול.' });
-  if (!question.generalPracticeEligible) reasons.push({ code: 'general_disabled', label: 'לא משויכת לתרגול הכללי', nextAction: 'לבדוק את החלטת השיוך לתרגול כללי.' });
-  if (!question.smartPracticeEligible) reasons.push({ code: 'smart_disabled', label: 'לא משויכת למאגר המבחנים החכמים', nextAction: 'לבדוק את החלטת השיוך למבחנים חכמים.' });
+  else if (!visibleTargets.length) reasons.push({ code: 'hidden_target', label: 'השאלה אינה משויכת למסלול הגלוי למשתמשים', nextAction: 'לבדוק את שיוך השאלה למסלול הפסיכוטכני. מסלול פעיל אחר אינו מוצג בניווט הנוכחי.' });
+  if (question.generalPracticeEligible === false) reasons.push({ code: 'general_disabled', label: 'לא משויכת לתרגול רגיל או אדפטיבי', nextAction: 'לבדוק את החלטת השיוך למאגר הכללי. סימולציות נבחרות בנפרד לפי תבנית.' });
   if (structuralIssues.length) reasons.push({ code: 'quality_gate', label: 'אינה עוברת את בדיקת התקינות של מאגר התרגול', nextAction: structuralIssues.join(' ') });
   const freeReasons: string[] = [];
   const premiumReasons: string[] = [];
   if (!freeQuestion) freeReasons.push('השאלה מוגדרת לפרימיום');
-  if (topic && !freeTopic) freeReasons.push('הנושא אינו פתוח בחינם');
-  if (question.difficulty > freeMax) freeReasons.push(`מעל תקרת הקושי בתרגול חינמי (${freeMax})`);
-  if (!freeSimulation) freeReasons.push('מצב סימולציה מוגדר לפרימיום');
-  if (topic && !premiumTopic) premiumReasons.push('הגישה לנושא כבויה גם בהגדרות הפרימיום');
+  if (topic && !freeTopic) freeReasons.push('הנושא אינו פתוח בחינם בתרגול רגיל ואדפטיבי');
+  if (question.difficulty > freeMax) freeReasons.push(`מעל תקרת הקושי בתרגול רגיל ואדפטיבי בחינם (${freeMax})`);
+  if (!freeAdaptiveMode) freeReasons.push('מצב התרגול האדפטיבי דורש פרימיום');
+  freeReasons.push('סימולציות דורשות פרימיום');
+  if (topic && !premiumTopic) premiumReasons.push('הגישה לנושא בתרגול רגיל ואדפטיבי כבויה גם בהגדרות הפרימיום; סימולציות נבדקות בנפרד');
   const visualReadiness = !requiresVisualQa(question) ? 'not_required' : !visualMetadataLoaded ? 'not_loaded'
     : isVisualQaCurrent(question, visualReview) ? 'current' : 'needs_review';
   return {
-    generalPool, smartPool, topicVisible, activeTargets, assignedTargets, reasons, freeReasons, premiumReasons, visualReadiness,
-    generalFree: generalPool && navigationAvailable && freeTopic && freeQuestion && question.difficulty <= freeMax,
-    generalPremium: generalPool && navigationAvailable && premiumTopic,
-    smartFree: smartPool && navigationAvailable && freeTopic && freeQuestion && freeSimulation,
-    smartPremium: smartPool && navigationAvailable && premiumTopic,
+    generalPool, adaptivePool, smartAssigned, topicVisible, activeTargets, visibleTargets, assignedTargets,
+    reasons, freeReasons, premiumReasons, visualReadiness, generalFree, generalPremium,
+    adaptiveFree: generalFree && freeAdaptiveMode,
+    adaptivePremium: generalPremium && premiumAdaptiveMode,
+    simulationCandidate, simulationFree: false, simulationPremium,
   };
 }
 
 export function availabilitySummary(availability: QuestionAvailability): string {
-  const channels = [availability.generalPremium && 'תרגול כללי', availability.smartPremium && 'מאגר מבחנים חכמים'].filter(Boolean);
+  const channels = [availability.generalPremium && `תרגול רגיל${availability.generalFree ? '' : ' בפרימיום'}`,
+    availability.adaptivePremium && `תרגול אדפטיבי${availability.adaptiveFree ? '' : ' בפרימיום'}`,
+    availability.simulationPremium && 'מועמדת לסימולציה בפרימיום, לפי תבנית'].filter(Boolean);
   if (!channels.length) return 'אינה זמינה דרך מסלולי התרגול הפעילים';
-  const free = availability.generalFree || availability.smartFree;
-  return `${channels.join(' · ')}${free ? '' : ' · לפרימיום'}`;
+  return channels.join(' · ');
 }
 
 export interface SkillCoverageCell {
@@ -180,32 +217,81 @@ export interface SkillCoverageCell {
   approved: number;
   pending: number;
   general: number;
+  adaptive: number;
+  /** @deprecated Compatibility alias for adaptive, never the administrative smart flag. */
   smart: number;
   freeGeneral: number;
+  freeAdaptive: number;
+  simulationCandidates: number;
+  smartAssigned: number;
   families: number;
+  simulationFamilies: number;
   unconfirmed: number;
 }
 
 export function buildSkillCoverage(questions: Question[], context: QuestionAvailabilityContext): SkillCoverageCell[] {
-  const cells = new Map<string, SkillCoverageCell & { familyIds: Set<string> }>();
+  const cells = new Map<string, SkillCoverageCell & { familyIds: Set<string>; simulationFamilyIds: Set<string> }>();
   for (const question of questions) {
     if (question.validationStatus === 'deleted') continue;
     const taxonomy = question.taxonomy;
     const skillId = taxonomy?.skillId || 'unclassified';
     const subskillId = taxonomy?.subskillId || 'unclassified';
     const key = `${skillId}|${subskillId}|${question.difficulty}`;
-    const cell = cells.get(key) ?? { skillId, subskillId, difficulty: question.difficulty, total: 0, approved: 0, pending: 0, general: 0, smart: 0, freeGeneral: 0, families: 0, unconfirmed: 0, familyIds: new Set<string>() };
+    const cell = cells.get(key) ?? { skillId, subskillId, difficulty: question.difficulty, total: 0, approved: 0, pending: 0,
+      general: 0, adaptive: 0, smart: 0, freeGeneral: 0, freeAdaptive: 0, simulationCandidates: 0, smartAssigned: 0,
+      families: 0, simulationFamilies: 0, unconfirmed: 0, familyIds: new Set<string>(), simulationFamilyIds: new Set<string>() };
     cell.total++;
     if (question.validationStatus === 'validated') cell.approved++;
     if (question.validationStatus === 'pending') cell.pending++;
     const availability = getQuestionAvailability(question, context);
     if (availability.generalPremium) cell.general++;
-    if (availability.smartPremium) cell.smart++;
+    if (availability.adaptivePremium) { cell.adaptive++; cell.smart++; }
     if (availability.generalFree) cell.freeGeneral++;
-    if ((availability.generalPremium || availability.smartPremium) && taxonomy?.familyId) cell.familyIds.add(taxonomy.familyId);
+    if (availability.adaptiveFree) cell.freeAdaptive++;
+    if (availability.simulationPremium) cell.simulationCandidates++;
+    if (availability.smartAssigned) cell.smartAssigned++;
+    if ((availability.generalPremium || availability.adaptivePremium) && taxonomy?.familyId) cell.familyIds.add(taxonomy.familyId);
+    if (availability.simulationPremium && taxonomy?.familyId) cell.simulationFamilyIds.add(taxonomy.familyId);
     if (!taxonomy || taxonomy.classificationStatus !== 'reviewed') cell.unconfirmed++;
     cells.set(key, cell);
   }
-  return [...cells.values()].map(({ familyIds, ...cell }) => ({ ...cell, families: familyIds.size }))
+  return [...cells.values()].map(({ familyIds, simulationFamilyIds, ...cell }) => ({ ...cell, families: familyIds.size, simulationFamilies: simulationFamilyIds.size }))
     .sort((a, b) => a.skillId.localeCompare(b.skillId) || a.subskillId.localeCompare(b.subskillId) || a.difficulty - b.difficulty);
+}
+
+export type QuestionPoolFilter = 'all' | 'general' | 'adaptive' | 'freeGeneral' | 'freeAdaptive' | 'simulation' | 'smartAssigned' | 'missing';
+export type QuestionClassificationFilter = 'all' | 'reviewed' | 'rule_based' | 'needs_review' | 'unclassified';
+export type SkillCoverageMetric = 'general' | 'adaptive' | 'freeGeneral' | 'freeAdaptive' | 'simulationCandidates' | 'approved';
+
+export function parseQuestionPoolFilter(value?: string): QuestionPoolFilter | undefined {
+  // Existing admin links used smart; its current coverage meaning is adaptive.
+  if (value === 'smart') return 'adaptive';
+  return ['all', 'general', 'adaptive', 'freeGeneral', 'freeAdaptive', 'simulation', 'smartAssigned', 'missing'].includes(value ?? '')
+    ? value as QuestionPoolFilter : undefined;
+}
+
+export function parseQuestionClassificationFilter(value?: string): QuestionClassificationFilter | undefined {
+  return ['all', 'reviewed', 'rule_based', 'needs_review', 'unclassified'].includes(value ?? '')
+    ? value as QuestionClassificationFilter : undefined;
+}
+
+export function questionMatchesClassification(question: Question, classification: QuestionClassificationFilter): boolean {
+  if (classification === 'all') return true;
+  if (classification === 'unclassified') return !question.taxonomy;
+  return question.taxonomy?.classificationStatus === classification;
+}
+
+/** Keep drilldown filters identical to the scope used for the displayed count,
+ * including reviewed-only zero cells and their separate pending queue. */
+export function skillCoverageDrilldownFilters(input: {
+  domainId: string; skillId: string; subskillId?: string; difficulty: number;
+  metric: SkillCoverageMetric; onlyReviewed: boolean; pendingOnly?: boolean;
+}) {
+  const pool: QuestionPoolFilter = input.pendingOnly || input.metric === 'approved' ? 'all'
+    : input.metric === 'simulationCandidates' ? 'simulation' : input.metric;
+  return {
+    topicId: input.domainId, skillId: input.skillId, subskillId: input.subskillId ?? 'all', difficulty: String(input.difficulty),
+    status: input.pendingOnly ? 'pending' : 'validated', pool,
+    classification: input.onlyReviewed ? 'reviewed' : 'all',
+  };
 }

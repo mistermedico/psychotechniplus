@@ -13,7 +13,9 @@ import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 import { detectDir, textAlign as ta } from '../../utils/textDirection';
 import { buildQuestionPerformanceMap } from '../../utils/questionQaAgent';
 import { getSkillsForDomain, getSubskillsForSkill, getTaxonomyLabels, TAXONOMY_SKILLS } from '../../data/questionTaxonomy';
-import { availabilitySummary, EDITORIAL_PRIORITY_LABELS, EDITORIAL_REASONS, editorialReasonLabel, editorialReviewSummary, getQuestionAvailability } from '../../utils/questionEditorial';
+import { availabilitySummary, EDITORIAL_PRIORITY_LABELS, EDITORIAL_REASONS, editorialReasonLabel, editorialReviewSummary,
+  getQuestionAvailability, parseQuestionClassificationFilter, parseQuestionPoolFilter, questionMatchesClassification } from '../../utils/questionEditorial';
+import type { QuestionClassificationFilter, QuestionPoolFilter } from '../../utils/questionEditorial';
 import type { EditorialPriority } from '../../utils/questionEditorial';
 import AdminSyncToolbar from '../../components/AdminSyncToolbar';
 import { VisualImage } from '../../components/VisualImage';
@@ -62,7 +64,7 @@ function isSpatialQuestion(q: Question) {
 
 export default function QuestionsAdmin() {
   const insets = useSafeAreaInsets();
-  const routeFilters = useLocalSearchParams<{ skillId?: string; subskillId?: string; difficulty?: string; topicId?: string; status?: string; familyId?: string; pool?: string }>();
+  const routeFilters = useLocalSearchParams<{ skillId?: string; subskillId?: string; difficulty?: string; topicId?: string; status?: string; familyId?: string; pool?: string; classification?: string }>();
   const { questions, topics, targets, premiumConfig, practiceSettings, selectedQuestionIds, toggleSelectQuestion, clearSelection,
     selectAll, deleteQuestions, bulkValidate, deleteQuestion, addQuestion,
     setQuestionsAccessLevel, setQuestionsAdaptiveEligibility,
@@ -74,7 +76,7 @@ export default function QuestionsAdmin() {
   const [filterTopicId, setFilterTopicId] = useState<string>('all');
   const [filterAccess, setFilterAccess] = useState<AccessLevel | 'all'>('all');
   const [filterType, setFilterType] = useState<QuestionType | 'all'>('all');
-  const [filterPool, setFilterPool] = useState<'all' | 'smart' | 'general' | 'freeGeneral' | 'missing'>('all');
+  const [filterPool, setFilterPool] = useState<QuestionPoolFilter>('all');
   const [qualityFilter, setQualityFilter] = useState<QualityFilter>('all');
   const [sortIdx, setSortIdx] = useState(0);
   const [bulkMode, setBulkMode] = useState(false);
@@ -84,7 +86,7 @@ export default function QuestionsAdmin() {
   const [filterFamily, setFilterFamily] = useState('');
   const [filterReason, setFilterReason] = useState('all');
   const [filterPriority, setFilterPriority] = useState<EditorialPriority | 'all'>('all');
-  const [filterClassification, setFilterClassification] = useState('all');
+  const [filterClassification, setFilterClassification] = useState<QuestionClassificationFilter>('all');
   const [showEditorialFilters, setShowEditorialFilters] = useState(false);
   const availabilityByQuestion = useMemo(() => new Map(questions.map(question => [question.id,
     getQuestionAvailability(question, { topics, targets, premiumConfig, practiceSettings }, visualQaReviews[question.id], editorialMetadataLoaded && !editorialMetadataError)])),
@@ -100,9 +102,12 @@ export default function QuestionsAdmin() {
     const difficulty = Number(routeFilters.difficulty);
     if (Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 10) setFilterDifficulty(difficulty);
     if (['pending', 'validated', 'draft', 'rejected'].includes(routeFilters.status ?? '')) setFilterStatus(routeFilters.status as ValidationStatus);
-    if (['all', 'smart', 'general', 'freeGeneral', 'missing'].includes(routeFilters.pool ?? '')) setFilterPool(routeFilters.pool as typeof filterPool);
+    const pool = parseQuestionPoolFilter(routeFilters.pool);
+    if (pool) setFilterPool(pool);
+    const classification = parseQuestionClassificationFilter(routeFilters.classification);
+    if (classification) setFilterClassification(classification);
     if (routeFilters.skillId || routeFilters.subskillId || routeFilters.difficulty) setShowEditorialFilters(true);
-  }, [routeFilters.topicId, routeFilters.skillId, routeFilters.subskillId, routeFilters.familyId, routeFilters.difficulty, routeFilters.status, routeFilters.pool]);
+  }, [routeFilters.topicId, routeFilters.skillId, routeFilters.subskillId, routeFilters.familyId, routeFilters.difficulty, routeFilters.status, routeFilters.pool, routeFilters.classification]);
 
   useEffect(() => { void loadEditorialMetadata(); }, [loadEditorialMetadata]);
   useEffect(() => {
@@ -132,10 +137,14 @@ export default function QuestionsAdmin() {
     if (filterTopicId !== 'all') q = q.filter(x => x.topicId === filterTopicId);
     if (filterAccess !== 'all') q = q.filter(x => x.accessLevel === filterAccess);
     if (filterType !== 'all') q = q.filter(x => x.questionType === filterType);
-    if (filterPool === 'smart') q = q.filter(x => availabilityByQuestion.get(x.id)?.smartPremium);
+    if (filterPool === 'adaptive') q = q.filter(x => availabilityByQuestion.get(x.id)?.adaptivePremium);
     if (filterPool === 'general') q = q.filter(x => availabilityByQuestion.get(x.id)?.generalPremium);
     if (filterPool === 'freeGeneral') q = q.filter(x => availabilityByQuestion.get(x.id)?.generalFree);
-    if (filterPool === 'missing') q = q.filter(x => !availabilityByQuestion.get(x.id)?.smartPremium && !availabilityByQuestion.get(x.id)?.generalPremium);
+    if (filterPool === 'freeAdaptive') q = q.filter(x => availabilityByQuestion.get(x.id)?.adaptiveFree);
+    if (filterPool === 'simulation') q = q.filter(x => availabilityByQuestion.get(x.id)?.simulationPremium);
+    if (filterPool === 'smartAssigned') q = q.filter(x => availabilityByQuestion.get(x.id)?.smartAssigned);
+    if (filterPool === 'missing') q = q.filter(x => !availabilityByQuestion.get(x.id)?.generalPremium
+      && !availabilityByQuestion.get(x.id)?.adaptivePremium && !availabilityByQuestion.get(x.id)?.simulationPremium);
     if (qualityFilter !== 'all') q = q.filter(x => hasQualityIssue(x, qualityFilter));
     if (filterSkill !== 'all') q = q.filter(x => x.taxonomy?.skillId === filterSkill);
     if (filterSubskill !== 'all') q = q.filter(x => x.taxonomy?.subskillId === filterSubskill);
@@ -144,8 +153,7 @@ export default function QuestionsAdmin() {
     if (filterReason === 'unrecorded') q = q.filter(x => !editorialReviews[x.id]);
     else if (filterReason !== 'all') q = q.filter(x => editorialReviews[x.id]?.reasonCodes.includes(filterReason));
     if (filterPriority !== 'all') q = q.filter(x => editorialReviews[x.id]?.priority === filterPriority);
-    if (filterClassification === 'unclassified') q = q.filter(x => !x.taxonomy);
-    else if (filterClassification !== 'all') q = q.filter(x => x.taxonomy?.classificationStatus === filterClassification);
+    q = q.filter(x => questionMatchesClassification(x, filterClassification));
 
     switch (sortIdx) {
       case 0: /* natural order = newest first (loaded by created_at desc) */ break;
@@ -163,8 +171,10 @@ export default function QuestionsAdmin() {
     const visibleQuestions = questions.filter(q => q.validationStatus !== 'deleted');
     const validated = visibleQuestions.filter(q => q.validationStatus === 'validated').length;
     const premium = visibleQuestions.filter(q => q.accessLevel === 'premium').length;
-    const smart = visibleQuestions.filter(q => availabilityByQuestion.get(q.id)?.smartPremium).length;
-    const missingPool = visibleQuestions.filter(q => !availabilityByQuestion.get(q.id)?.smartPremium && !availabilityByQuestion.get(q.id)?.generalPremium).length;
+    const adaptive = visibleQuestions.filter(q => availabilityByQuestion.get(q.id)?.adaptivePremium).length;
+    const simulationCandidates = visibleQuestions.filter(q => availabilityByQuestion.get(q.id)?.simulationPremium).length;
+    const missingPool = visibleQuestions.filter(q => !availabilityByQuestion.get(q.id)?.adaptivePremium
+      && !availabilityByQuestion.get(q.id)?.generalPremium && !availabilityByQuestion.get(q.id)?.simulationPremium).length;
     const qualityIssues = visibleQuestions.filter(q =>
       hasQualityIssue(q, 'missingExplanation') ||
       hasQualityIssue(q, 'weakOptions') ||
@@ -172,7 +182,7 @@ export default function QuestionsAdmin() {
       hasQualityIssue(q, 'difficulty')
     ).length;
     const avgDifficulty = visibleQuestions.length ? (visibleQuestions.reduce((sum, q) => sum + q.difficulty, 0) / visibleQuestions.length).toFixed(1) : '0.0';
-    return { validated, premium, smart, missingPool, qualityIssues, avgDifficulty };
+    return { validated, premium, adaptive, simulationCandidates, missingPool, qualityIssues, avgDifficulty };
   }, [questions, availabilityByQuestion]);
 
   const topicAudit = useMemo(() => {
@@ -482,7 +492,8 @@ export default function QuestionsAdmin() {
       >
         <AuditPill label="מאושרות" value={`${audit.validated}/${visibleQuestions.length}`} color={Colors.success} />
         <AuditPill label="פרימיום" value={audit.premium} color={Colors.warning} />
-        <AuditPill label="זמינות למבחנים" value={audit.smart} color={Colors.primary} />
+        <AuditPill label="זמינות לתרגול אדפטיבי" value={audit.adaptive} color={Colors.primary} />
+        <AuditPill label="מועמדות לסימולציה לפי תבנית" value={audit.simulationCandidates} color={Colors.accent} />
         <AuditPill label="אינן זמינות במסלולים" value={audit.missingPool} color={audit.missingPool ? Colors.danger : Colors.success} />
         <AuditPill label="בעיות איכות" value={audit.qualityIssues} color={audit.qualityIssues ? Colors.warning : Colors.success} />
         <AuditPill label="קושי ממוצע" value={audit.avgDifficulty} color={Colors.accent} />
@@ -555,7 +566,7 @@ export default function QuestionsAdmin() {
           <TextInput accessibilityLabel="סינון לפי מזהה משפחת שאלות" style={styles.familyInput} value={filterFamily} onChangeText={setFilterFamily}
             placeholder="חיפוש לפי מזהה משפחה" placeholderTextColor={Colors.textTertiary} textAlign="right" autoCapitalize="none" />
           <Text style={styles.editorialLabel}>מצב המיפוי</Text>
-          <FilterChoices value={filterClassification} onChange={setFilterClassification} options={[
+          <FilterChoices value={filterClassification} onChange={value => setFilterClassification(parseQuestionClassificationFilter(value) ?? 'all')} options={[
             ['all', 'כל המיפויים'], ['reviewed', 'נבדק'], ['rule_based', 'לפי כללים'], ['needs_review', 'דורש בדיקה'], ['unclassified', 'ללא מיפוי'],
           ]} />
           <Text style={styles.editorialLabel}>עדיפות טיפול</Text>
@@ -645,10 +656,13 @@ export default function QuestionsAdmin() {
           </Pressable>
         ))}
         {([
-          ['all', 'כל הפולים'],
-          ['smart', 'זמינות למבחנים'],
-          ['general', 'זמינות לתרגול כללי'],
-          ['freeGeneral', 'זמינות לתרגול חינמי'],
+          ['all', 'כל השיוכים'],
+          ['adaptive', 'זמינות לתרגול אדפטיבי'],
+          ['general', 'זמינות לתרגול רגיל'],
+          ['freeGeneral', 'תרגול רגיל בחינם'],
+          ['freeAdaptive', 'תרגול אדפטיבי בחינם'],
+          ['simulation', 'מועמדות לסימולציה לפי תבנית'],
+          ['smartAssigned', 'סימון שיוך חכם — ניהולי'],
           ['missing', 'אינן זמינות במסלולים'],
         ] as Array<[typeof filterPool, string]>).map(([value, label]) => (
           <Pressable
@@ -762,10 +776,10 @@ export default function QuestionsAdmin() {
             <Text style={[styles.bulkActionText, { color: Colors.success }]}>חינמי</Text>
           </Pressable>
           <Pressable onPress={() => applyBulkPool(true, true)} style={[styles.bulkAction, { backgroundColor: Colors.primaryLighter }]}>
-            <Text style={[styles.bulkActionText, { color: Colors.primary }]}>פול חכם</Text>
+            <Text style={[styles.bulkActionText, { color: Colors.primary }]}>כללי + סימון חכם</Text>
           </Pressable>
           <Pressable onPress={() => applyBulkPool(false, true)} style={[styles.bulkAction, { backgroundColor: Colors.surfaceSecondary }]}>
-            <Text style={[styles.bulkActionText, { color: Colors.textSecondary }]}>פול כללי</Text>
+            <Text style={[styles.bulkActionText, { color: Colors.textSecondary }]}>כללי ללא סימון חכם</Text>
           </Pressable>
         </ScrollView>
       )}

@@ -5,6 +5,27 @@ import {
   containedVisualSize, imageFrameHeight, clampPan, zoomAroundCenter, normalizeSvgViewport,
 } from '../utils/visualMedia.ts';
 import { shuffleOptionsSafely } from '../utils/optionOrder.ts';
+import { visualOptionLayout, visualPreviewTextStyle } from '../utils/visualPreview.ts';
+
+test('visual options never become smaller when moving from 360 to 390px; two columns need usable width', () => {
+  let previousWidth = 0;
+  for (const viewport of [320, 360, 390, 430]) {
+    const layout = visualOptionLayout(viewport - 32, viewport < 390);
+    assert.equal(layout.singleColumn, true);
+    assert.ok(layout.cellWidth > previousWidth);
+    previousWidth = layout.cellWidth;
+  }
+  assert.equal(visualOptionLayout(607, false).singleColumn, true);
+  const wide = visualOptionLayout(608, false);
+  assert.equal(wide.singleColumn, false);
+  assert.equal(wide.cellWidth, 300);
+});
+
+test('text preview scales type and line spacing together while leaving ordinary rendering intact', () => {
+  assert.equal(visualPreviewTextStyle(17, 28, 1), undefined);
+  assert.deepEqual(visualPreviewTextStyle(17, 28, 1.5), { fontSize: 25.5, lineHeight: 42 });
+  assert.deepEqual(visualPreviewTextStyle(17, 28, 2), { fontSize: 34, lineHeight: 56 });
+});
 
 test('Hebrew SVGs retain their visible content with percent and base64 encodings', () => {
   const svg = '<svg viewBox="0 0 600 240"><text>איזה איור משלים את התבנית?</text></svg>';
