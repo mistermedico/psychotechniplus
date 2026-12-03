@@ -87,7 +87,13 @@ function screen(entry, { premium = false, admin = false } = {}) {
     while (dirty) { assert.ok(++count < 30, 'render loop'); dirty = false; cursor = 0; tree = expand(Component({ onExit() { calls.exits++; } })); while (pending.length) pending.shift()(); }
   }
   function text(node) { return typeof node === 'string' || typeof node === 'number' ? normalize(String(node)) : node?.props?.children?.map(text).join('') ?? ''; }
-  function nodes(predicate, node = tree) { return !node || typeof node !== 'object' ? [] : [...(predicate(node) ? [node] : []), ...(node.props.children ?? []).flatMap(child => nodes(predicate, child))]; }
+  function nodes(predicate) {
+    // Undefined conditional children are leaves, never a request to restart at
+    // the root (which a recursive default parameter would do).
+    const visit = node => !node || typeof node !== 'object' ? []
+      : [...(predicate(node) ? [node] : []), ...(node.props?.children ?? []).flatMap(visit)];
+    return visit(tree);
+  }
   function button(label) { return nodes(n => n.type === 'Pressable' && text(n) === label)[0]; }
   function press(node) { assert.ok(node && !node.props.disabled, 'button exists and is enabled'); node.props.onPress(); flush(); }
   function advance(ms) {
