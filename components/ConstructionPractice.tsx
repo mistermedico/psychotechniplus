@@ -1,6 +1,6 @@
 import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 import React, {useEffect,useMemo,useRef,useState} from 'react';
-import {BackHandler,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {BackHandler,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Colors} from '../constants/colors';
 import {FontFamily} from '../constants/theme';
@@ -75,7 +75,7 @@ function AnswerEditor({item,answer,onChange}:{item:ConstructionItem;answer:Const
     const invalid=!!value.trim()&&parsePracticeNumber(value)===null;
     return <View style={s.panel}>
       <Text style={s.section}>הזנת תשובה מספרית</Text>
-      <TextInput accessibilityLabel="תשובה מספרית" value={value} onChangeText={onChange}
+      <TextInput {...(Platform.OS==='web'?{dir:'ltr'}:{})} accessibilityLabel="תשובה מספרית" value={value} onChangeText={onChange}
         placeholder="למשל 12 או 3/4" placeholderTextColor="#A8B3CA" maxLength={40}
         autoCorrect={false} autoCapitalize="none" style={s.input}/>
       <Text style={s.note}>אפשר להזין מספר, מספר עשרוני או שבר, בלי יחידות.</Text>
