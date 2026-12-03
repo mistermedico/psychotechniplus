@@ -42,7 +42,7 @@ function screen(entry, { premium = false, admin = false } = {}) {
   const external = {
     react: React,
     'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', ScrollView: 'ScrollView', TextInput: 'TextInput',
-      StyleSheet: { create: value => value }, AppState: { addEventListener: () => ({ remove() {} }) },
+      StyleSheet: { create: value => value }, Platform: { OS: 'ios' }, AppState: { addEventListener: () => ({ remove() {} }) },
       BackHandler: { addEventListener(_event, callback) { backListeners.add(callback); return { remove() { backListeners.delete(callback); } }; } } },
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
     'react-native-svg': { __esModule: true, default: 'Svg', Rect: 'Rect' },
