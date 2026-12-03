@@ -406,3 +406,13 @@ export const visualSearchItems: readonly VisualSearchItem[] = [
     featureSearch(round), aboveReverseSearch(round), rowEndingSearch(round),
   ]).flat(),
 ];
+
+/** One board from each kind; the first six form the complete free introduction. */
+export const visualSearchMixedItems: readonly VisualSearchItem[] = [...new Set(visualSearchItems.map(q=>q.kind))].map((kind,i)=>{
+  const group=visualSearchItems.filter(q=>q.kind===kind);
+  return group[i%group.length];
+});
+export const visualSearchStarterItems = visualSearchMixedItems.slice(0,6);
+export function isVisualSearchStarter(items: readonly VisualSearchItem[]) {
+  return items.length===visualSearchStarterItems.length && items.every((q,i)=>q===visualSearchStarterItems[i]);
+}

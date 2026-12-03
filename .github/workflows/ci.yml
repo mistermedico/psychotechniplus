@@ -48,11 +48,21 @@ jobs:
       - name: Training store integration and failure recovery
         run: node --test scripts/verify-training-integration.mjs
 
+      - name: Hebrew text, lab, reasoning sessions and ad lifecycle
+        run: node --test scripts/verify-text-direction.mjs scripts/verify-cognitive-lab.mjs scripts/verify-reasoning-sessions.mjs scripts/verify-reasoning-components.mjs scripts/verify-performance-release.mjs
+
       - name: Validate newly added question pack
         run: node --test scripts/verify-training-coverage.mjs
 
       - name: Web build
         run: npm run build:web
+
+      - name: Save web preview for UI verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-preview
+          path: dist/
+          retention-days: 3
 
       - name: iOS JS export
         run: npm run build:ios-js

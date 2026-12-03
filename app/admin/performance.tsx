@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { fetchAllAdminRows } from '../../lib/db';
 import { Colors } from '../../constants/colors';
+import { questionTextStyle, formatQuestionText } from '../../utils/textDirection';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 import { useAdminStore } from '../../store/adminStore';
 import { logger } from '../../utils/logger';
@@ -303,7 +304,7 @@ export default function PerformanceScreen() {
                     <Text style={styles.hardQRankText}>{idx + 1}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.hardQText}>{text}</Text>
+                    <Text style={[styles.hardQText, questionTextStyle(q.questionText)]}>{formatQuestionText(text)}</Text>
                     <View style={styles.hardQMeta}>
                       {topic && (
                         <Text style={styles.hardQTopic}>{topic.icon} {topic.name}</Text>

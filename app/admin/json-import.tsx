@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '../../utils/haptics';
 import { useAdminStore } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
+import { questionTextStyle, formatQuestionText } from '../../utils/textDirection';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 import { VisualImage } from '../../components/VisualImage';
 import AdminErrorToast, { AdminToastError, showAdminErrorToast } from '../../components/AdminErrorToast';
@@ -302,7 +303,7 @@ export default function JsonImportScreen() {
                     <Text style={styles.previewNum}>שאלה {i + 1}</Text>
                     {isDup && <Text style={{ fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.warning }}>⚠️ כפולה</Text>}
                   </View>
-                  <Text style={styles.previewText} numberOfLines={3}>{q.questionText}</Text>
+                  <Text style={[styles.previewText, questionTextStyle(q.questionText)]} numberOfLines={3}>{formatQuestionText(q.questionText)}</Text>
                   <View style={styles.previewImageGrid}>
                     <VisualImage uri={q.mediaUrl} style={styles.previewImage} fallbackLabel="אין תמונת שאלה" />
                     <VisualImage uri={q.explanationImageUrl} style={styles.previewImage} fallbackLabel="אין תמונת הסבר" />
@@ -312,7 +313,7 @@ export default function JsonImportScreen() {
                       <View key={option.id} style={[styles.previewOption, option.isCorrect && styles.previewOptionCorrect]}>
                         <Text style={styles.previewOptionLabel}>{option.id.toUpperCase()}</Text>
                         <VisualImage uri={option.imageUrl} style={styles.previewOptionImage} fallbackLabel="אין תמונה" />
-                        <Text style={styles.previewOptionText} numberOfLines={1}>{option.text || 'תמונה בלבד'}</Text>
+                        <Text style={[styles.previewOptionText, questionTextStyle(option.text || 'תמונה בלבד')]} numberOfLines={1}>{formatQuestionText(option.text || 'תמונה בלבד')}</Text>
                       </View>
                     ))}
                   </View>
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
   previewOptionCorrect: { borderColor: Colors.success, backgroundColor: Colors.successLight },
   previewOptionLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.primary, marginBottom: 4 },
   previewOptionImage: { width: '100%', height: 64, borderRadius: Radius.md, backgroundColor: Colors.background },
-  previewOptionText: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textSecondary, textAlign: 'center', marginTop: 4 },
+  previewOptionText: { alignSelf: 'stretch', fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textSecondary, marginTop: 4 },
   dupWarning: {
     backgroundColor: Colors.warning + '20', borderRadius: Radius.lg, padding: 10,
     borderWidth: 1, borderColor: Colors.warning + '60', marginBottom: 10,

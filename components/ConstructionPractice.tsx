@@ -1,12 +1,22 @@
 import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
-import React, {useEffect,useRef,useState} from 'react';
-import {BackHandler,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import React, {useEffect,useMemo,useRef,useState} from 'react';
+import {BackHandler,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Colors} from '../constants/colors';
 import {FontFamily} from '../constants/theme';
 import {constructionItems,type ConstructionItem} from '../data/constructionTests';
 import {constructionGrade,constructionGradeCategory,parsePracticeNumber,percent,scoreConstruction,type ConstructionAnswer} from '../data/practiceScoring';
 import {reasoningDomains} from '../data/reasoningTests';
+import {usePreventRemove} from '@react-navigation/native';
+import {router} from 'expo-router';
+import {createReasoningSession,toggleConstructionIndex} from '../data/reasoningSession';
+import {questionTextStyle,formatQuestionText,isolateInlineText} from '../utils/textDirection';
+import {useUserStore} from '../store/userStore';
+import {useAdminStore} from '../store/adminStore';
+import {canAccessPerformanceModule} from '../lib/performanceAccess';
+import {PerformanceAccessCard} from './PerformanceAccessCard';
+import {AdBanner} from './AdBanner';
+import {showInterstitialAfterSession} from '../lib/ads';
 
 const domainNames=reasoningDomains as Record<string,string>;
 const asIndexes=(a:ConstructionAnswer)=>Array.isArray(a)?a as readonly number[]:[];
@@ -18,7 +28,7 @@ function Button({title,onPress,alt=false,disabled=false,label}:{
 }){return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled}
   onPress={onPress} accessibilityState={{disabled}}
   style={({pressed})=>[s.action,alt&&s.alt,disabled&&s.disabled,pressed&&s.pressed]}>
-  <Text style={[s.actionText,alt&&s.altText]}>{title}</Text>
+  <Text style={[s.actionText,alt&&s.altText]}>{formatQuestionText(title)}</Text>
 </Pressable>;}
 
 function Grid({side,picked,onToggle,label}:{
@@ -42,24 +52,30 @@ function Grid({side,picked,onToggle,label}:{
   </View>;
 }
 
-function AnswerEditor({item,answer,onChange}:{item:ConstructionItem;answer:ConstructionAnswer;onChange:(a:ConstructionAnswer)=>void}){
+type AnswerChange=ConstructionAnswer|((current:ConstructionAnswer)=>ConstructionAnswer);
+function AnswerEditor({item,answer,onChange}:{item:ConstructionItem;answer:ConstructionAnswer;onChange:(a:AnswerChange)=>void}){
   const chosen=asIndexes(answer);
   function toggle(n:number){
-    const next=chosen.includes(n)?chosen.filter(x=>x!==n):[...chosen,n];
-    onChange(next.length?next:null);
+    onChange(current=>{
+      const next=toggleConstructionIndex(asIndexes(current),n);
+      return next.length?next:null;
+    });
   }
   function move(index:number,to:number){
-    if(to<0||to>=chosen.length)return;
-    const next=[...chosen];
-    [next[index],next[to]]=[next[to],next[index]];
-    onChange(next);
+    const value=chosen[index],delta=to-index;
+    onChange(current=>{
+      const next=[...asIndexes(current)],from=next.indexOf(value),destination=from+delta;
+      if(from<0||destination<0||destination>=next.length)return current;
+      [next[from],next[destination]]=[next[destination],next[from]];
+      return next;
+    });
   }
   if(item.type==='number'){
     const value=typeof answer==='string'?answer:'';
     const invalid=!!value.trim()&&parsePracticeNumber(value)===null;
     return <View style={s.panel}>
       <Text style={s.section}>הזנת תשובה מספרית</Text>
-      <TextInput accessibilityLabel="תשובה מספרית" value={value} onChangeText={onChange}
+      <TextInput {...(Platform.OS==='web'?{dir:'ltr'}:{})} accessibilityLabel="תשובה מספרית" value={value} onChangeText={onChange}
         placeholder="למשל 12 או 3/4" placeholderTextColor="#A8B3CA" maxLength={40}
         autoCorrect={false} autoCapitalize="none" style={s.input}/>
       <Text style={s.note}>אפשר להזין מספר, מספר עשרוני או שבר, בלי יחידות.</Text>
@@ -75,14 +91,14 @@ function AnswerEditor({item,answer,onChange}:{item:ConstructionItem;answer:Const
     {item.options.map((value,i)=><Pressable key={i} accessibilityRole="checkbox" accessibilityLabel={value}
       accessibilityState={{checked:chosen.includes(i)}} aria-checked={chosen.includes(i)} onPress={()=>toggle(i)}
       style={[s.choice,chosen.includes(i)&&s.active]}>
-      <Text style={s.body}>{chosen.includes(i)?'✓ ':''}{value}</Text>
+      <Text style={[s.body,questionTextStyle(value)]}>{chosen.includes(i)?'✓ ':''}{formatQuestionText(value)}</Text>
     </Pressable>)}
   </View>;
   return <View style={s.panel}>
     <Text style={s.section}>הסדר שלכם · {chosen.length} מתוך {item.options.length}</Text>
     <Text style={s.note}>הוסיפו פריטים בסדר הרצוי. אפשר להזיז פריט למעלה או למטה, או להסירו.</Text>
     {chosen.map((value,i)=><View key={value} style={s.orderLine}>
-      <Text style={[s.body,s.flex]}>{i+1}. {item.options[value]}</Text>
+      <Text style={[s.body,s.flex]}>{i+1}. {isolateInlineText(item.options[value])}</Text>
       <View style={s.orderButtons}>
         <Button title="↑" label={`להקדים את ${item.options[value]}`} onPress={()=>move(i,i-1)} disabled={i===0} alt/>
         <Button title="↓" label={`לאחר את ${item.options[value]}`} onPress={()=>move(i,i+1)} disabled={i===chosen.length-1} alt/>
@@ -100,24 +116,30 @@ function Explain({item,answer}:{item:ConstructionItem;answer:ConstructionAnswer}
   const status={skipped:'לא נענתה',correct:'פתרון מלא',partial:`ניקוד חלקי: ${percent(grade.fraction)}`,wrong:'תשובה שגויה'}[constructionGradeCategory(grade)];
   return <View style={s.panel}>
     <Text style={s.kicker}>{item.label} · {status}</Text>
-    <Text style={s.section}>{item.prompt}</Text>
+    <Text style={[s.section,questionTextStyle(item.prompt)]}>{formatQuestionText(item.prompt)}</Text>
     {item.type==='grid'?<>
       <Grid side={item.side} picked={list} label="הלוח שלכם"/>
       <Grid side={item.side} picked={item.correct} label="הלוח הנכון"/>
     </>:item.type==='number'?<>
-      <Text style={s.body}>התשובה שלכם: {grade.skipped?'—':String(answer)}</Text>
-      <Text style={s.kicker}>תשובה נכונה: {item.correct}</Text>
+      <Text style={s.body}>התשובה שלכם: {isolateInlineText(grade.skipped?'—':String(answer))}</Text>
+      <Text style={s.kicker}>תשובה נכונה: {isolateInlineText(String(item.correct))}</Text>
     </>:<>
-      <Text style={s.body}>התשובה שלכם: {display(list,item.options)||'—'}</Text>
-      <Text style={s.kicker}>תשובה נכונה: {display(item.correct,item.options)}</Text>
+      <Text style={s.body}>התשובה שלכם: {isolateInlineText(display(list,item.options)||'—')}</Text>
+      <Text style={s.kicker}>תשובה נכונה: {isolateInlineText(display(item.correct,item.options))}</Text>
     </>}
-    <Text style={s.body}>{item.explanation}</Text>
+    <Text style={[s.body,questionTextStyle(item.explanation)]}>{formatQuestionText(item.explanation)}</Text>
   </View>;
 }
 
 export function ConstructionPractice({onExit}:{onExit:()=>void}){
   const scroll=useRef<ScrollView>(null);
   const reportStorage=useSpecialTrainingReport('construction');
+  const isPremium=useUserStore(s=>s.isPremium);
+  const isAdmin=useAdminStore(s=>s.isAdmin);
+  const session=useRef(createReasoningSession());
+  const run=session.current.run;
+  const advertisedRun=useRef<number|null>(null);
+  const [durationMs,setDurationMs]=useState(0);
   const [items,setItems]=useState<readonly ConstructionItem[]>([]);
   const [answers,setAnswers]=useState<ConstructionAnswer[]>([]);
   const [index,setIndex]=useState(0);
@@ -129,10 +151,27 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
   const current=items[index];
   const grades=items.map((q,i)=>constructionGrade(q,answers[i]??null));
   const done=grades.filter(g=>g.complete).length;
-  const report=page==='result'?scoreConstruction(items,answers):null;
-  useEffect(()=>{if(report&&report.total) reportStorage.save({title:'מעבדת חשיבה',total:report.total,correct:report.correct,skipped:report.skipped,score:report.index===null?null:Math.round(report.index*100)});},[page,items,answers]);
+  const report=useMemo(()=>page==='result'?scoreConstruction(items,answers):null,[page,items,answers]);
+  useEffect(()=>{if(report&&report.total) void reportStorage.save({title:'מעבדת חשיבה',total:report.total,correct:report.correct,skipped:report.skipped,score:report.index===null?null:Math.round(report.index*100),durationMs});},[report,durationMs,reportStorage.save]);
+  useEffect(()=>{
+    if(!report||isPremium||isAdmin||advertisedRun.current===run)return;
+    advertisedRun.current=run;
+    void showInterstitialAfterSession().catch(()=>null);
+  },[report,isPremium,isAdmin,run]);
+  usePreventRemove(items.length>0&&page!=='result',()=>{
+    if(!session.current.accepts(run,index))return;
+    setResume(page==='check'?'check':'work');setPage('quit');
+  });
   function start(next:readonly ConstructionItem[]){
-    if(next.length) reportStorage.begin();
+    if(next.length) {
+      if(!canAccessPerformanceModule('reasoning','construction',useUserStore.getState().isPremium,useAdminStore.getState().isAdmin)) {
+        router.push({pathname:'/performance-plan',params:{area:'reasoning',module:'construction'}});
+        return;
+      }
+      if(session.current.accepts(session.current.run))return;
+      session.current.begin(Date.now()); reportStorage.begin();
+    } else if(!session.current.clear(run))return;
+    setDurationMs(0);setResume('work');
     setItems(next);setAnswers(Array(next.length).fill(null));setIndex(0);setPage('work');setReviewIndex(null);setOnlyPractice(false);setConfirmed(false);
   }
   function mixed(){start(kinds.map((label,i)=>{
@@ -140,6 +179,7 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
     return group[i%group.length];
   }));}
   function goBack(){
+    if(session.current.run!==run||(items.length&&page!=='result'&&!session.current.accepts(run,index)))return;
     if(!items.length)onExit();
     else if(page==='result')start([]);
     else if(page==='quit')setPage(resume);
@@ -150,8 +190,14 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
     return ()=>listener.remove();
   });
   useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false});},[index,page,items]);
-  function change(a:ConstructionAnswer){setAnswers(old=>old.map((v,i)=>i===index?a:v));}
-  function jump(i:number){setIndex(i);setConfirmed(false);setPage('work');}
+  function change(a:AnswerChange){if(session.current.accepts(run,index))setAnswers(old=>old.map((v,i)=>i===index?(typeof a==='function'?a(v):a):v));}
+  function jump(i:number){if(!session.current.move(run,index,i,items.length))return;setIndex(i);setConfirmed(false);setPage('work');}
+  function check(){if(session.current.accepts(run,index)){setConfirmed(false);setPage('check');}}
+  function finish(){
+    const finished=session.current.finish(run,Date.now());
+    if(!finished)return;
+    setDurationMs(finished.durationMs);setPage('result');
+  }
   const needWork=report?.byDomain.filter(d=>d.skipped<d.total&&d.points<d.total)
     .sort((a,b)=>a.points/a.total-b.points/b.total)[0];
   return <SafeAreaView style={s.safe}>
@@ -161,10 +207,13 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
         <View style={s.hero}>
           <Text accessibilityRole="header" style={s.title}>בונים את התשובה</Text>
           <Text style={s.body}>{constructionItems.length} משימות ב־{kinds.length} סוגים: סדרו פריטים, סמנו קבוצות, בנו לוחות והקלידו תשובות.</Text>
+          <Text style={s.kicker}>כל המסלולים במעבדת החשיבה כלולים בפרימיום.</Text>
           <Button title={`אתגר מעורב · ${kinds.length} משימות`} onPress={mixed}/>
           <Button title={`כל המשימות · ${constructionItems.length}`} onPress={()=>start(constructionItems)} alt/>
           <Text style={s.note}>תרגול ללא טיימר. התוצאות נשמרות בהיסטוריית האימונים ואינן ציון IQ מתוקנן.</Text>
         </View>
+        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="reasoning-intro"/>
+        {!isPremium&&!isAdmin&&<PerformanceAccessCard area="reasoning" compact/>}
         <View style={s.panel}>
           <Text accessibilityRole="header" style={s.section}>תרגול לפי יכולת</Text>
           {domains.map(d=><Button key={d} title={domainNames[d]} onPress={()=>start(constructionItems.filter(q=>q.domain===d))} alt/>)}
@@ -184,7 +233,11 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
           <Text style={s.section}>ציון תרגול עם ניקוד חלקי: {percent(report.index)}</Text>
           <Text style={s.body}>{report.partial} חלקיות · {report.wrong} שגויות · {report.skipped} ללא תשובה</Text>
           <Text style={s.note}>כל משימה שווה נקודה. בסדר נותנים חלק יחסי על מקומות נכונים. בקבוצות ובלוחות, החמצה או סימון מיותר מקטינים את הניקוד. תשובה מספרית מזכה רק אם היא נכונה.</Text>
+          <Text style={s.note} accessibilityLiveRegion="polite">{reportStorage.status==='error'?'שמירת התוצאה לא הצליחה. אפשר לנסות שוב.':reportStorage.status==='saving'?'שומר תוצאה…':reportStorage.status==='saved'?'התוצאה נשמרה בהיסטוריית האימונים.':''}</Text>
+          {reportStorage.status==='error'&&<Button title="ניסיון נוסף לשמירת התוצאה" onPress={()=>{void reportStorage.retry();}} alt/>}
         </View>
+        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="reasoning-result"/>
+        {!isPremium&&!isAdmin&&<PerformanceAccessCard area="reasoning" compact/>}
         <View style={s.panel}>
           <Text accessibilityRole="header" style={s.section}>לפי יכולת</Text>
           {report.byDomain.map(d=><Text key={d.name} style={s.body}>{domainNames[d.name]} · {d.correct}/{d.total} מלאים · {percent(d.points/d.total)} עם ניקוד חלקי</Text>)}
@@ -207,18 +260,18 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
         <Text style={s.body}>נענו במלואן {done} מתוך {items.length}. תשובה חלקית תיבדק כפי שהיא.</Text>
         <View style={s.picker}>{items.map((q,i)=><Button key={q.id} title={String(i+1)} label={`משימה ${i+1}, ${grades[i].complete?'נענתה':grades[i].skipped?'פתוחה':'חלקית'}`} alt onPress={()=>jump(i)}/>)}</View>
         {confirmed&&<Text accessibilityLiveRegion="polite" style={s.alert}>יש משימות פתוחות או חלקיות. להגיש בכל זאת?</Text>}
-        <Button title={confirmed?'הגשה בכל זאת':'הגשת התרגול'} onPress={()=>done===items.length||confirmed?setPage('result'):setConfirmed(true)}/>
+        <Button title={confirmed?'הגשה בכל זאת':'הגשת התרגול'} onPress={()=>{if(session.current.accepts(run,index)){if(done===items.length||confirmed)finish();else setConfirmed(true);}}}/>
         <Button title="לחזור למשימה הנוכחית" onPress={()=>jump(index)} alt/>
       </View>:<View style={s.group}>
         <View style={s.hero}>
           <Text style={s.kicker} accessibilityLiveRegion="polite">משימה {index+1} מתוך {items.length} · {current.label}</Text>
-          <Text accessibilityRole="header" style={s.section}>{current.prompt}</Text>
+          <Text accessibilityRole="header" style={[s.section,questionTextStyle(current.prompt)]}>{formatQuestionText(current.prompt)}</Text>
         </View>
         <AnswerEditor key={current.id} item={current} answer={answers[index]??null} onChange={change}/>
-        <Button title={index+1<items.length?'למשימה הבאה':'לבדיקה לפני הגשה'} onPress={()=>index+1<items.length?jump(index+1):setPage('check')}/>
+        <Button title={index+1<items.length?'למשימה הבאה':'לבדיקה לפני הגשה'} onPress={()=>index+1<items.length?jump(index+1):check()}/>
         {!grades[index].skipped&&<Button title="ניקוי תשובה" onPress={()=>change(null)} alt/>}
         {index>0&&<Button title="למשימה הקודמת" onPress={()=>jump(index-1)} alt/>}
-        {index+1<items.length&&<Button title="סקירה מוקדמת" onPress={()=>setPage('check')} alt/>}
+        {index+1<items.length&&<Button title="סקירה מוקדמת" onPress={check} alt/>}
       </View>}
     </ScrollView>
   </SafeAreaView>;
@@ -233,17 +286,17 @@ const s=StyleSheet.create({
   section:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:19,textAlign:'right',writingDirection:'rtl'},
   body:{color:Colors.textSecondary,fontFamily:FontFamily.regular,fontSize:16,textAlign:'right',writingDirection:'rtl'},
   note:{color:'#C7D4EB',fontFamily:FontFamily.regular,fontSize:14,textAlign:'right',writingDirection:'rtl'},
-  alert:{color:'#FFB4C0',fontFamily:FontFamily.bold,fontSize:15,textAlign:'right'},
+  alert:{color:'#FFB4C0',fontFamily:FontFamily.bold,fontSize:15,textAlign:'right',writingDirection:'rtl'},
   kicker:{color:Colors.cyan,fontFamily:FontFamily.bold,fontSize:15,textAlign:'right',writingDirection:'rtl'},
   action:{minHeight:45,minWidth:40,padding:8,justifyContent:'center',backgroundColor:'#AB9CFF',borderRadius:10},
   alt:{backgroundColor:Colors.surface,borderColor:Colors.border,borderWidth:1},pressed:{opacity:.8},disabled:{opacity:.4},
-  actionText:{color:'#120E29',fontFamily:FontFamily.bold,fontSize:15,textAlign:'center'},altText:{color:Colors.text},
+  actionText:{color:'#120E29',fontFamily:FontFamily.bold,fontSize:15,textAlign:'center',writingDirection:'rtl'},altText:{color:Colors.text},
   row:{direction:'ltr',flexDirection:'row',gap:5},tileGrid:{gap:5,marginTop:5,maxWidth:290,width:'100%',alignSelf:'center'},
   tile:{flex:1,minHeight:46,borderWidth:2,borderColor:'#62728F',borderRadius:7,backgroundColor:'#253650',justifyContent:'center',alignItems:'center'},
-  tileText:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:18},active:{borderColor:Colors.cyan,backgroundColor:'#1C4556'},
+  tileText:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:18,writingDirection:'ltr'},active:{borderColor:Colors.cyan,backgroundColor:'#1C4556'},
   choice:{minHeight:46,justifyContent:'center',borderRadius:10,borderWidth:1,borderColor:'#62728F',padding:10},
   picker:{flexDirection:'row-reverse',flexWrap:'wrap',gap:5},orderLine:{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:6},
   orderButtons:{flexDirection:'row',gap:3},flex:{flex:1,minWidth:95},
   input:{minHeight:47,borderWidth:1,borderColor:'#7788AA',color:Colors.text,backgroundColor:'#172339',borderRadius:9,
-    fontFamily:FontFamily.regular,fontSize:20,textAlign:'left',writingDirection:'ltr',padding:8},
+    fontFamily:FontFamily.regular,fontSize:20,textAlign:'left',writingDirection:'ltr',direction:'ltr',padding:8},
 });

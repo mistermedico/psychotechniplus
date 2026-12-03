@@ -10,7 +10,7 @@ import { useAdminStore } from '../../store/adminStore';
 import { Question, QuestionOption, QuestionType, AccessLevel, ValidationStatus } from '../../data/types';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
-import { detectDir, textAlign as ta } from '../../utils/textDirection';
+import { detectDir, textAlign as ta, formatQuestionText } from '../../utils/textDirection';
 import { AdminImagePicker } from '../../components/AdminImagePicker';
 import { VisualImage } from '../../components/VisualImage';
 import { loadQuestionUsageStats, QuestionUsageStats } from '../../lib/db';
@@ -917,7 +917,7 @@ function QuestionEditorPreview({
   return (
     <View style={styles.livePreviewWrap}>
       <Text style={[styles.livePreviewQuestion, { textAlign: ta(questionText), writingDirection: detectDir(questionText) }]}>
-        {questionText.trim() || 'נוסח השאלה יוצג כאן'}
+        {formatQuestionText(questionText.trim() || 'נוסח השאלה יוצג כאן')}
       </Text>
       <VisualImage uri={mediaUrl} style={styles.livePreviewQuestionImage} fallbackLabel="אין תמונת שאלה" />
       <View style={styles.livePreviewOptions}>
@@ -929,7 +929,7 @@ function QuestionEditorPreview({
             </View>
             <VisualImage uri={option.imageUrl} style={styles.livePreviewOptionImage} fallbackLabel="אין תמונה" />
             <Text style={[styles.livePreviewOptionText, { textAlign: ta(option.text), writingDirection: detectDir(option.text) }]} numberOfLines={2}>
-              {option.text?.trim() || 'טקסט תשובה ריק'}
+              {formatQuestionText(option.text?.trim() || 'טקסט תשובה ריק')}
             </Text>
           </View>
         ))}
@@ -938,7 +938,7 @@ function QuestionEditorPreview({
         <View style={styles.livePreviewExplanationTextBox}>
           <Text style={styles.previewMiniTitle}>הסבר</Text>
           <Text style={[styles.livePreviewExplanationText, { textAlign: ta(explanation), writingDirection: detectDir(explanation) }]}>
-            {explanation.trim() || 'הסבר יוצג כאן'}
+            {formatQuestionText(explanation.trim() || 'הסבר יוצג כאן')}
           </Text>
         </View>
         <VisualImage uri={explanationImageUrl} style={styles.livePreviewExplanationImage} fallbackLabel="אין תמונת הסבר" />

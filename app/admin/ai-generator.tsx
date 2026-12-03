@@ -15,6 +15,7 @@ import { useAdminStore } from '../../store/adminStore';
 import { Question, QuestionOption, QuestionType } from '../../data/types';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
+import { questionTextStyle, formatQuestionText, isolateInlineText } from '../../utils/textDirection';
 
 type DraftQuestion = Omit<Question, 'id'> & { localId: string };
 
@@ -289,13 +290,13 @@ export default function AiGenerator() {
             {drafts.map(draft => (
               <View key={draft.localId} style={styles.draftCard}>
                 <Text style={styles.draftMeta}>{QUESTION_TYPES.find(item => item.type === draft.questionType)?.label} · רמה {draft.difficulty}</Text>
-                <Text style={styles.draftQuestion}>{draft.questionText}</Text>
+                <Text style={[styles.draftQuestion, questionTextStyle(draft.questionText)]}>{formatQuestionText(draft.questionText)}</Text>
                 {draft.options.map(option => (
-                  <Text key={option.id} style={[styles.optionLine, option.isCorrect && styles.correctOption]}>
-                    {option.id.toUpperCase()}. {option.text}
+                  <Text key={option.id} style={[styles.optionLine, option.isCorrect && styles.correctOption, questionTextStyle(option.text)]}>
+                    {isolateInlineText(option.id.toUpperCase())}. {formatQuestionText(option.text)}
                   </Text>
                 ))}
-                <Text style={styles.explanation}>{draft.explanation}</Text>
+                <Text style={[styles.explanation, questionTextStyle(draft.explanation)]}>{formatQuestionText(draft.explanation)}</Text>
                 <View style={styles.draftActions}>
                   <Pressable onPress={() => saveDraft(draft)} style={styles.smallPrimaryBtn}><Text style={styles.smallPrimaryText}>שמור</Text></Pressable>
                   <Pressable onPress={() => setDrafts(prev => prev.filter(item => item.localId !== draft.localId))} style={styles.smallDangerBtn}><Text style={styles.smallDangerText}>הסר</Text></Pressable>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
@@ -13,6 +13,15 @@ import { ConstructionPractice } from '../components/ConstructionPractice';
 import { constructionItems } from '../data/constructionTests';
 import { multipleChoiceDetail, percent } from '../data/practiceScoring';
 import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
+import { usePreventRemove } from '@react-navigation/native';
+import { createReasoningSession } from '../data/reasoningSession';
+import { questionTextStyle, formatQuestionText, isolateInlineText } from '../utils/textDirection';
+import { useUserStore } from '../store/userStore';
+import { useAdminStore } from '../store/adminStore';
+import { canAccessPerformanceModule } from '../lib/performanceAccess';
+import { PerformanceAccessCard } from '../components/PerformanceAccessCard';
+import { AdBanner } from '../components/AdBanner';
+import { showInterstitialAfterSession } from '../lib/ads';
 
 const notice = 'זהו תרגול בסגנון IQ, לא מבחן IQ מתוקנן ולא אבחון. הציונים מתארים דיוק במבחן הזה בלבד ואינם מיועדים להשוואה לאוכלוסייה.';
 const attentionNotice = 'זהו תרגול דיוק במשימות ריכוז, לא אבחון קשב (ADHD). לא נועד להשוואה לאוכלוסייה.';
@@ -44,20 +53,24 @@ function Board({ rows }: {rows: AttentionBoard}) {
 function Action({ title, onPress, secondary=false, disabled=false }: { title:string; onPress:()=>void; secondary?:boolean; disabled?:boolean }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={({pressed})=>[styles.action,secondary&&styles.secondary,disabled&&styles.disabled,pressed&&styles.pressed]}>
-    <Text style={[styles.actionLabel,secondary&&styles.secondaryLabel]}>{title}</Text>
+    <Text style={[styles.actionLabel,secondary&&styles.secondaryLabel]}>{formatQuestionText(title)}</Text>
   </Pressable>;
 }
 
 export default function ReasoningTestsScreen() {
   const scroll = useRef<ScrollView>(null);
   const reportStorage=useSpecialTrainingReport('reasoning');
+  const isPremium=useUserStore(s=>s.isPremium);
+  const isAdmin=useAdminStore(s=>s.isAdmin);
+  const session=useRef(createReasoningSession());
+  const run=session.current.run;
+  const advertisedRun=useRef<number|null>(null);
   const [visual,setVisual] = useState(false);
   const [construction,setConstruction] = useState(false);
   const [onlyIncorrect,setOnlyIncorrect] = useState(false);
   const [showTimer,setShowTimer] = useState(true);
   const [deadline,setDeadline] = useState<number|null>(null);
   const deadlineRef=useRef<number|null>(null);
-  const settled=useRef(false);
   const [msLeft,setMsLeft] = useState(0);
   const [usedMs,setUsedMs] = useState<number|null>(null);
   const [timedOut,setTimedOut] = useState(false);
@@ -71,18 +84,26 @@ export default function ReasoningTestsScreen() {
   const [reviewJump,setReviewJump] = useState(false);
   const [submitConfirm,setSubmitConfirm] = useState(false);
   const question = form?.items[index];
-  const result = form && complete ? multipleChoiceDetail(form,answers) : null;
-  useEffect(()=>{ if(result&&form) reportStorage.save({title: 'מבחן חשיבה וריכוז · '+form.id,total:result.total,correct:result.correct,skipped:result.skipped,score:result.overallAccuracy===null?null:Math.round(result.overallAccuracy*100),durationMs:usedMs??undefined}); },[complete,form,answers,usedMs]);
+  const result = useMemo(()=>form && complete ? multipleChoiceDetail(form,answers) : null,[form,complete,answers]);
+  useEffect(()=>{ if(result&&form) void reportStorage.save({title: 'מבחן חשיבה וריכוז · '+form.id,total:result.total,correct:result.correct,skipped:result.skipped,score:result.overallAccuracy===null?null:Math.round(result.overallAccuracy*100),durationMs:usedMs??undefined}); },[result,form,usedMs,reportStorage.save]);
+  useEffect(()=>{
+    if (!result || isPremium || isAdmin || advertisedRun.current===run) return;
+    advertisedRun.current=run;
+    void showInterstitialAfterSession().catch(()=>null);
+  },[result,isPremium,isAdmin,run]);
+  usePreventRemove(!!form&&!complete&&!visual&&!construction,()=>{
+    if(session.current.accepts(run)) setConfirm(true);
+  });
 
   const isAttention = form?.id === 'scan' || form?.id === 'rules';
   const answered = answers.filter(a => a !== null).length;
   useEffect(()=>{
     if (deadline===null||complete) return;
     const sync=()=>{
-      if (settled.current||deadlineRef.current!==deadline) return;
+      if (!session.current.accepts(run)||deadlineRef.current!==deadline) return;
       const left=remainingMs(deadline,Date.now());
       setMsLeft(Math.ceil(left/1000)*1000);
-      if (left===0) finish(true,0);
+      if (left===0) finish();
     };
     sync();
     const interval=setInterval(sync,200);
@@ -94,43 +115,51 @@ export default function ReasoningTestsScreen() {
       appState.remove();
       if (typeof document!=='undefined') document.removeEventListener('visibilitychange',onVisibility);
     };
-  },[deadline,complete,form]); // The deadline is absolute, even if ticks are suspended in the background.
+  },[deadline,complete,form,run]); // The deadline is absolute, even if ticks are suspended in the background.
   useEffect(()=>{ scroll.current?.scrollTo({y:0,animated:false}); },[form,index,complete,checking,confirm,submitConfirm]);
   useEffect(() => {
     if (!form || complete || visual) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!session.current.accepts(run)) return false;
       if (confirm) setConfirm(false);
       else if (submitConfirm) setSubmitConfirm(false);
       else setConfirm(true);
       return true;
     });
     return () => subscription.remove();
-  }, [form, complete, confirm, submitConfirm,visual]);
+  }, [form, complete, confirm, submitConfirm,visual,run]);
   function resetClock(next:number|null) {
     deadlineRef.current=next;
-    settled.current=false;
     setDeadline(next);
     setMsLeft(next===null?0:remainingMs(next,Date.now()));
     setUsedMs(null);
     setTimedOut(false);
     setShowTimer(true);
   }
-  function menu() { resetClock(null); setForm(null); setIndex(0); setAnswers([]); setComplete(false); setConfirm(false); setReview(false); setOnlyIncorrect(false); setChecking(false); setReviewJump(false); setSubmitConfirm(false); }
-  function start(f:ReasoningForm,minutes?: number) { reportStorage.begin(); resetClock(minutes===undefined?null:Date.now()+minutes*60000); setForm(f); setIndex(0); setAnswers(Array(f.items.length).fill(null)); setComplete(false); setConfirm(false); setReview(false); setOnlyIncorrect(false); setChecking(false); setReviewJump(false); setSubmitConfirm(false); }
+  function menu() { if(form&&!complete&&!session.current.accepts(run))return; if(!session.current.clear(run))return; resetClock(null); setForm(null); setIndex(0); setAnswers([]); setComplete(false); setConfirm(false); setReview(false); setOnlyIncorrect(false); setChecking(false); setReviewJump(false); setSubmitConfirm(false); }
+  function allowed(module:string) {
+    if (canAccessPerformanceModule('reasoning',module,useUserStore.getState().isPremium,useAdminStore.getState().isAdmin)) return true;
+    router.push({pathname:'/performance-plan',params:{area:'reasoning',module}});
+    return false;
+  }
+  function start(f:ReasoningForm,minutes?: number) {
+    if (!allowed(f.id)||session.current.accepts(session.current.run)) return;
+    reportStorage.begin(); resetClock(session.current.begin(Date.now(),minutes===undefined?undefined:minutes*60000)); setForm(f); setIndex(0); setAnswers(Array(f.items.length).fill(null)); setComplete(false); setConfirm(false); setReview(false); setOnlyIncorrect(false); setChecking(false); setReviewJump(false); setSubmitConfirm(false);
+  }
   function leave() {
+    if(session.current.run!==run||(form&&!complete&&!session.current.accepts(run)))return;
     if (submitConfirm) { setSubmitConfirm(false); return; }
     if (form && !complete) { setConfirm(true); scroll.current?.scrollTo({y:0,animated:false}); return; }
     if (form) { menu(); return; }
     if (router.canGoBack()) router.back(); else router.replace('/(tabs)/practice');
   }
-  function openCheck() { setChecking(true); setReviewJump(false); setSubmitConfirm(false); }
-  function jumpTo(i: number) { setIndex(i); setReviewJump(true); setChecking(false); setSubmitConfirm(false); }
-  function finish(expired:boolean,left:number) {
-    if (settled.current) return;
-    settled.current=true;
-    setTimedOut(expired);
-    const minutes=form?minutesForForm(form.id):undefined;
-    if (deadlineRef.current!==null&&minutes!==undefined) setUsedMs(Math.max(0,minutes*60000-left));
+  function openCheck() { if (!canContinue()) return; setChecking(true); setReviewJump(false); setSubmitConfirm(false); }
+  function jumpTo(i: number,fromReview=true) { if (!form||!canContinue()||!session.current.move(run,index,i,form.items.length)) return; setIndex(i); setReviewJump(fromReview); setChecking(false); setSubmitConfirm(false); }
+  function finish() {
+    const finished=session.current.finish(run,Date.now());
+    if (!finished) return;
+    setTimedOut(finished.timedOut);
+    setUsedMs(finished.durationMs);
     setConfirm(false);
     setComplete(true);
     setChecking(false);
@@ -138,19 +167,17 @@ export default function ReasoningTestsScreen() {
     setSubmitConfirm(false);
   }
   function canContinue() {
-    if (settled.current) return false;
+    if (!session.current.accepts(run,index)) return false;
     const d=deadlineRef.current;
     if (d!==null&&remainingMs(d,Date.now())===0) {
-      finish(true,0);
+      finish();
       return false;
     }
     return true;
   }
   function submit() {
     if (!canContinue()) return;
-    const d=deadlineRef.current;
-    const left=d===null?0:remainingMs(d,Date.now());
-    finish(d!==null&&left===0,left);
+    finish();
   }
   function answer(value:number|null) {
     if (canContinue()) setAnswers(old=>old.map((a,j)=>j===index?value:a));
@@ -159,7 +186,7 @@ export default function ReasoningTestsScreen() {
     if (!form || !question || !canContinue()) return;
     if (!skip && answers[index] == null) return;
     if (reviewJump || index === form.items.length - 1) openCheck();
-    else setIndex(index+1);
+    else jumpTo(index+1,false);
   }
 
   if (construction) return <ConstructionPractice onExit={()=>setConstruction(false)}/>;
@@ -189,18 +216,21 @@ export default function ReasoningTestsScreen() {
           <Text style={styles.kicker}>פסיכוטכני פלוס · מבחנים מיוחדים</Text>
           <Text accessibilityRole="header" style={styles.title}>איך תרצו להתאמן?</Text>
           <Text style={styles.body}>בחרו אתגר עם ספירה לאחור, או תרגלו בקצב אישי. בחיפוש החזותי מסמנים את המטרות ישירות על הלוח.</Text>
+          <Text style={styles.note}>פתוח בחינם: טופס א׳, החלפת כללים ומסלול היכרות בחיפוש חזותי. יתר המבחנים כלולים בפרימיום.</Text>
         </View>
+        {!isPremium&&!isAdmin&&<PerformanceAccessCard area="reasoning"/>}
+        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="reasoning-menu"/>
         <View style={styles.hero}>
           <Text style={styles.kicker}>חדש · משחק אינטראקטיבי</Text>
           <Text accessibilityRole="header" style={styles.sectionTitle}>חיפוש חזותי אינטראקטיבי</Text>
-          <Text style={styles.body}>{visualSearchItems.length} לוחות ב־{new Set(visualSearchItems.map(q=>q.kind)).size} סוגים. תרגלו מסלול מעורב או התמקדו בסוג אחד.</Text>
-          <Action title="פתיחת חיפוש חזותי אינטראקטיבי" onPress={()=>setVisual(true)}/>
+          <Text style={styles.body}>מסלול היכרות חינמי של 6 לוחות. בפרימיום: {visualSearchItems.length} לוחות ב־{new Set(visualSearchItems.map(q=>q.kind)).size} סוגים ומסלולים ממוקדים.</Text>
+          <Action title="פתיחת חיפוש חזותי אינטראקטיבי" onPress={()=>{if(allowed('visual'))setVisual(true);}}/>
         </View>
         <View style={styles.hero}>
           <Text style={styles.kicker}>חדש · בונים תשובות</Text>
           <Text accessibilityRole="header" style={styles.sectionTitle}>מעבדת חשיבה אינטראקטיבית</Text>
           <Text style={styles.body}>{constructionItems.length} משימות שבהן מסדרים, משייכים, מסמנים, בונים לוח או מקלידים מספר. כולל ניקוד חלקי ודוח לפי יכולת.</Text>
-          <Action title="פתיחת מעבדת חשיבה אינטראקטיבית" onPress={()=>setConstruction(true)}/>
+          <Action title={isPremium||isAdmin?'פתיחת מעבדת חשיבה אינטראקטיבית':'מעבדת חשיבה · כלולה בפרימיום'} onPress={()=>{if(allowed('construction'))setConstruction(true);}}/>
         </View>
         {[
           { title: 'חשיבה בסגנון IQ', notice, forms: reasoningForms },
@@ -212,6 +242,7 @@ export default function ReasoningTestsScreen() {
             <Text style={styles.sectionTitle}>{f.title}</Text>
             <Text style={styles.body}>{f.description ?? 'חשיבה מילולית, לוגית, כמותית ומרחבית.'}</Text>
             <Text style={styles.note}>{f.items.length} שאלות · תוצאות והסברים בסיום</Text>
+            <Text style={styles.kicker}>{canAccessPerformanceModule('reasoning',f.id,false,false)?'פתוח בחינם':'כלול בפרימיום'}</Text>
             {minutesForForm(f.id)!==undefined&&<>
               <Text style={styles.note}>במצב מתוזמן השעון ממשיך גם ברקע ובהגעה לאפס התשובות מוגשות אוטומטית.</Text>
               <Action title={`${f.title} · ${minutesForForm(f.id)} דקות`} onPress={()=>start(f,minutesForForm(f.id))}/>
@@ -226,9 +257,13 @@ export default function ReasoningTestsScreen() {
           <Text accessibilityRole="header" style={styles.title}>{result.correct} מתוך {result.total} נכונות</Text>
           <Text style={styles.body}>{result.correct} נכונות · {result.wrong} שגויות · {result.skipped} ללא תשובה</Text>
           <Text style={styles.body}>ציון תרגול: {percent(result.overallAccuracy)} · דיוק מבין השאלות שנענו: {percent(result.attemptedAccuracy)} · השלמה: {percent(result.completion)}</Text>
-          {usedMs!==null&&<Text style={styles.body}>{timedOut?'הזמן נגמר. התשובות הוגשו אוטומטית.':'המבחן הוגש לפני תום הזמן.'} זמן שנוצל: {timerText(usedMs)}.</Text>}
+          {usedMs!==null&&<Text style={styles.body}>{deadline!==null?(timedOut?'הזמן נגמר. התשובות הוגשו אוטומטית.':'המבחן הוגש לפני תום הזמן.'):''} זמן שנוצל: {timerText(usedMs)}.</Text>}
           <Text style={styles.note}>{isAttention ? attentionNotice : notice}</Text>
+          <Text style={styles.note} accessibilityLiveRegion="polite">{reportStorage.status==='error'?'שמירת התוצאה לא הצליחה. אפשר לנסות שוב.':reportStorage.status==='saving'?'שומר תוצאה…':reportStorage.status==='saved'?'התוצאה נשמרה בהיסטוריית האימונים.':''}</Text>
+          {reportStorage.status==='error'&&<Action title="ניסיון נוסף לשמירת התוצאה" onPress={()=>{void reportStorage.retry();}} secondary/>}
         </View>
+        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="reasoning-result"/>
+        {!isPremium&&!isAdmin&&<PerformanceAccessCard area="reasoning" compact/>}
         <View style={styles.panel}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>דיוק לפי תחום</Text>
           {result.byDomain.map(r=><View key={r.name} style={styles.domainRow}>
@@ -241,12 +276,13 @@ export default function ReasoningTestsScreen() {
         {review&&onlyIncorrect&&result.correct===result.total&&<Text style={styles.note}>אין שאלות לשיפור בניסיון הזה.</Text>}
         {review && form.items.map((q,i)=>(!onlyIncorrect||answers[i]!==q.answer)&&<View key={q.id} style={styles.panel}>
           <Text style={styles.kicker}>שאלה {i+1} · {reasoningDomains[q.domain]}</Text>
-          <Text style={styles.sectionTitle}>{q.prompt}</Text>
+          <Text style={[styles.sectionTitle,questionTextStyle(q.prompt)]}>{formatQuestionText(q.prompt)}</Text>
           {q.board && <Board rows={q.board}/>}
-          <Text style={styles.body}>התשובה שלך: {answers[i]==null?'לא נענתה':q.options[answers[i] as number]}</Text>
-          <Text style={styles.score}>תשובה נכונה: {q.options[q.answer]}</Text>
+          {q.grid && <Diagram cells={q.grid} side={q.gridSize}/>}
+          <Text style={styles.body}>התשובה שלך: {isolateInlineText(answers[i]==null?'לא נענתה':q.options[answers[i] as number])}</Text>
+          <Text style={styles.score}>תשובה נכונה: {isolateInlineText(q.options[q.answer])}</Text>
           {q.optionGrids && <Diagram cells={q.optionGrids[q.answer]} size={68} side={q.gridSize}/>}
-          <Text style={styles.body}>{q.explanation}</Text>
+          <Text style={[styles.body,questionTextStyle(q.explanation)]}>{formatQuestionText(q.explanation)}</Text>
         </View>)}
         <Action title="לבחירת מבחן אחר" onPress={menu}/>
       </> : checking && submitConfirm ? <View style={styles.panel}>
@@ -278,7 +314,7 @@ export default function ReasoningTestsScreen() {
           <Text style={styles.kicker} accessibilityLiveRegion="polite">{form.title} · שאלה {index+1} מתוך {form.items.length}</Text>
           <View style={styles.track}><View style={[styles.fill,{width:`${((index+1)/form.items.length)*100}%`}]}/></View>
           <Text style={styles.note}>{reasoningDomains[question.domain]} · נענו {answered} מתוך {form.items.length}</Text>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>{question.prompt}</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle,questionTextStyle(question.prompt)]}>{formatQuestionText(question.prompt)}</Text>
           {question.board && <Board rows={question.board}/>}
           {question.grid && <Diagram cells={question.grid} side={question.gridSize}/>}
         </View>
@@ -289,7 +325,10 @@ export default function ReasoningTestsScreen() {
             onPress={()=>answer(i)}
             style={({pressed})=>[styles.option,question.grid&&styles.gridOption,answers[index]===i&&styles.selected,pressed&&styles.pressed]}>
             {question.optionGrids && <Diagram cells={question.optionGrids[i]} size={62} side={question.gridSize}/>}
-            <Text style={styles.optionLabel}>{question.grid?option:`${letters[i]}. ${option}`}</Text>
+            <View style={styles.optionContent}>
+              {!question.grid&&<Text style={styles.optionLabel}>{letters[i]}.</Text>}
+              <Text style={[styles.optionLabel,styles.optionValue,questionTextStyle(option)]}>{formatQuestionText(option)}</Text>
+            </View>
           </Pressable>)}
         </View>
         {reviewJump || index===form.items.length-1
@@ -297,7 +336,7 @@ export default function ReasoningTestsScreen() {
           : <Action title="לשאלה הבאה" onPress={()=>next()} disabled={answers[index]==null}/>}
         {!reviewJump && index<form.items.length-1 && answers[index]==null && <Action title="דלג על השאלה" onPress={()=>next(true)} secondary/>}
         {answers[index]!=null && <Action title="ניקוי התשובה" onPress={()=>answer(null)} secondary/>}
-        {!reviewJump && index>0 && <Action title="לשאלה הקודמת" onPress={()=>setIndex(index-1)} secondary/>}
+        {!reviewJump && index>0 && <Action title="לשאלה הקודמת" onPress={()=>jumpTo(index-1,false)} secondary/>}
         {!reviewJump && index<form.items.length-1 && <Action title="סקירת השאלות" onPress={openCheck} secondary/>}
       </>}
     </ScrollView>
@@ -309,10 +348,10 @@ const styles=StyleSheet.create({
   header:{width:'100%',maxWidth:740,alignSelf:'center',paddingHorizontal:16,paddingVertical:9,alignItems:'center',flexDirection:'row',gap:12},
   back:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',backgroundColor:Colors.surface,borderRadius:12},
   backLabel:{color:Colors.text,fontSize:29},
-  heading:{flex:1,textAlign:'right',color:Colors.text,fontFamily:FontFamily.bold,fontSize:20},
+  heading:{flex:1,textAlign:'right',writingDirection:'rtl',color:Colors.text,fontFamily:FontFamily.bold,fontSize:20},
   timer:{width:'100%',maxWidth:740,alignSelf:'center',minHeight:44,paddingHorizontal:16,backgroundColor:'#192442',flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
   timerWarning:{backgroundColor:'#682533'},
-  timerDigits:{color:Colors.text,fontFamily:FontFamily.bold,fontVariant:['tabular-nums'],fontSize:21},
+  timerDigits:{color:Colors.text,fontFamily:FontFamily.bold,fontVariant:['tabular-nums'],fontSize:21,writingDirection:'ltr'},
   timerToggle:{paddingHorizontal:8,minHeight:44,justifyContent:'center'},
   content:{width:'100%',maxWidth:740,alignSelf:'center',padding:16,paddingBottom:36,gap:12},
   hero:{backgroundColor:'#192442',padding:17,borderRadius:Radius.lg,borderColor:'#405780',borderWidth:1,gap:9},
@@ -326,7 +365,7 @@ const styles=StyleSheet.create({
   secondary:{backgroundColor:Colors.surface,borderWidth:1,borderColor:Colors.border},
   disabled:{opacity:0.48},
   pressed:{opacity:.8},
-  actionLabel:{fontFamily:FontFamily.bold,fontSize:16,color:'#120E29',textAlign:'center'},
+  actionLabel:{fontFamily:FontFamily.bold,fontSize:16,color:'#120E29',textAlign:'center',writingDirection:'rtl'},
   secondaryLabel:{color:Colors.text},
   group:{gap:9},
   board:{gap:5,padding:7,backgroundColor:'#18253C',borderRadius:12},
@@ -341,6 +380,8 @@ const styles=StyleSheet.create({
   option:{backgroundColor:Colors.surface,minHeight:49,borderRadius:12,borderWidth:2,borderColor:'transparent',padding:11,justifyContent:'center'},
   gridOption:{width:'49%',alignItems:'center',gap:4},
   optionLabel:{color:Colors.text,fontFamily:FontFamily.medium,fontSize:16,textAlign:'right',writingDirection:'rtl'},
+  optionContent:{flexDirection:'row-reverse',alignItems:'center',gap:8},
+  optionValue:{flexShrink:1},
   selected:{borderColor:Colors.cyan,backgroundColor:'#233A54'},
   track:{height:5,borderRadius:5,backgroundColor:'#394266',overflow:'hidden'},
   fill:{height:5,backgroundColor:Colors.cyan,borderRadius:5,alignSelf:'flex-end'},
@@ -349,6 +390,6 @@ const styles=StyleSheet.create({
   reviewTile:{alignItems:'center',justifyContent:'center',flexBasis:'22%',flexGrow:0,minHeight:50,borderWidth:1,borderColor:'#7182a1',borderRadius:9,backgroundColor:'#202a42'},
   reviewAnswered:{borderColor:Colors.cyan,backgroundColor:'#173a4a'},
   tileLabel:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:16},
-  tileStatus:{color:Colors.textSecondary,fontFamily:FontFamily.regular,fontSize:12},
-  score:{color:Colors.cyan,fontFamily:FontFamily.bold,fontSize:16,textAlign:'right'},
+  tileStatus:{color:Colors.textSecondary,fontFamily:FontFamily.regular,fontSize:12,writingDirection:'rtl'},
+  score:{color:Colors.cyan,fontFamily:FontFamily.bold,fontSize:16,textAlign:'right',writingDirection:'rtl'},
 });
