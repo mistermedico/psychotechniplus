@@ -298,5 +298,5 @@ const s=StyleSheet.create({
   picker:{flexDirection:'row-reverse',flexWrap:'wrap',gap:5},orderLine:{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:6},
   orderButtons:{flexDirection:'row',gap:3},flex:{flex:1,minWidth:95},
   input:{minHeight:47,borderWidth:1,borderColor:'#7788AA',color:Colors.text,backgroundColor:'#172339',borderRadius:9,
-    fontFamily:FontFamily.regular,fontSize:20,textAlign:'left',writingDirection:'ltr',padding:8},
+    fontFamily:FontFamily.regular,fontSize:20,textAlign:'left',writingDirection:'ltr',direction:'ltr',padding:8},
 });
