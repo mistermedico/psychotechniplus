@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import * as Haptics from '../../utils/haptics';
 import { useAdminStore } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
+import { questionTextStyle, formatQuestionText, isolateInlineText } from '../../utils/textDirection';
 import { FontFamily, FontSize, Radius } from '../../constants/theme';
 import { AccessLevel, Question, QuestionType, ValidationStatus } from '../../data/types';
 import { VisualImage } from '../../components/VisualImage';
@@ -166,7 +167,7 @@ function QuestionRow({
         <VisualImage uri={q.mediaUrl ?? q.options.find(o => o.imageUrl)?.imageUrl ?? q.explanationImageUrl} style={styles.qThumb} fallbackLabel="אין תמונה" />
       </View>
       <View style={styles.qInfo}>
-        <Text style={styles.qText} numberOfLines={2}>{q.questionText}</Text>
+        <Text style={[styles.qText, questionTextStyle(q.questionText)]} numberOfLines={2}>{formatQuestionText(q.questionText)}</Text>
         <View style={styles.qMeta}>
           <View style={[styles.statusPill, { backgroundColor: statusColor + '22' }]}>
             <Text style={[styles.statusPillText, { color: statusColor }]}>{statusLabel}</Text>
@@ -180,7 +181,7 @@ function QuestionRow({
         </View>
         <Text style={styles.qMetaLine} numberOfLines={1}>מסלולים/קורסים: {targetNames.join(', ') || 'לא משויך'}</Text>
         <Text style={styles.qMetaLine} numberOfLines={1}>מבחנים: {examNames.slice(0, 3).join(', ') || 'לא מוצמד; יכול להיכנס לפי כלל נושא'}{examNames.length > 3 ? ` +${examNames.length - 3}` : ''}</Text>
-        <Text style={styles.qMetaLine} numberOfLines={2}>הסבר: {q.explanation || 'חסר הסבר'}</Text>
+        <Text style={[styles.qMetaLine, questionTextStyle('הסבר')]} numberOfLines={2}>הסבר: {isolateInlineText(q.explanation || 'חסר הסבר')}</Text>
         <View style={styles.qQuickActions}>
           <Pressable
             onPress={() => router.push({ pathname: '/admin/question-editor', params: { questionId: q.id, mode: 'edit' } })}
@@ -675,7 +676,7 @@ function ExamAssignmentTab({ onError }: { onError: (error: AdminToastError | nul
             <Text style={styles.ruleRemoveText}>✕</Text>
           </Pressable>
           <View style={styles.qInfo}>
-            <Text style={styles.qText} numberOfLines={2}>{q.questionText}</Text>
+            <Text style={[styles.qText, questionTextStyle(q.questionText)]} numberOfLines={2}>{formatQuestionText(q.questionText)}</Text>
             <Text style={styles.qMetaText}>⚖️ {q.difficulty} · {topics.find(t => t.id === q.topicId)?.name}</Text>
           </View>
         </View>
@@ -759,7 +760,7 @@ function ExamAssignmentTab({ onError }: { onError: (error: AdminToastError | nul
                   style={styles.modalOption}
                 >
                   <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                    <Text style={styles.modalOptionName} numberOfLines={2}>{q.questionText}</Text>
+                    <Text style={[styles.modalOptionName, questionTextStyle(q.questionText)]} numberOfLines={2}>{formatQuestionText(q.questionText)}</Text>
                     <View style={{ flexDirection: 'row-reverse', gap: 6, marginTop: 2 }}>
                       <View style={[styles.statusPill, { backgroundColor: STATUS_COLORS[q.validationStatus as ValidationStatus] + '22' }]}>
                         <Text style={[styles.statusPillText, { color: STATUS_COLORS[q.validationStatus as ValidationStatus] }]}>
@@ -928,7 +929,7 @@ function AdaptivePoolTab({ onError }: { onError: (error: AdminToastError | null)
                 {isSelected && <Text style={styles.checkmark}>✓</Text>}
               </View>
               <View style={styles.qInfo}>
-                <Text style={styles.qText} numberOfLines={2}>{q.questionText}</Text>
+                <Text style={[styles.qText, questionTextStyle(q.questionText)]} numberOfLines={2}>{formatQuestionText(q.questionText)}</Text>
                 <View style={styles.qMeta}>
                   <View style={[styles.statusPill, { backgroundColor: STATUS_COLORS[q.validationStatus as ValidationStatus] + '22' }]}>
                     <Text style={[styles.statusPillText, { color: STATUS_COLORS[q.validationStatus as ValidationStatus] }]}>

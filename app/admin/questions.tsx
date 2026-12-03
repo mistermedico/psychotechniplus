@@ -10,7 +10,7 @@ import { useAdminStore, BulkValidateResult } from '../../store/adminStore';
 import { AccessLevel, Question, QuestionType, ValidationStatus } from '../../data/types';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
-import { detectDir, textAlign as ta } from '../../utils/textDirection';
+import { detectDir, textAlign as ta, formatQuestionText } from '../../utils/textDirection';
 import { buildQuestionPerformanceMap } from '../../utils/questionQaAgent';
 import { getSkillsForDomain, getSubskillsForSkill, getTaxonomyLabels, TAXONOMY_SKILLS } from '../../data/questionTaxonomy';
 import { availabilitySummary, EDITORIAL_PRIORITY_LABELS, EDITORIAL_REASONS, editorialReasonLabel, editorialReviewSummary,
@@ -349,7 +349,7 @@ export default function QuestionsAdmin() {
             style={[styles.questionText, { flex: 1, textAlign: ta(item.questionText), writingDirection: detectDir(item.questionText) }]}
             numberOfLines={2}
           >
-            {item.questionText}
+            {formatQuestionText(item.questionText)}
           </Text>
           {item.mediaUrl && <Text style={styles.imageBadge}>🖼️</Text>}
         </View>
@@ -871,7 +871,7 @@ function QuestionAssetPreview({ question }: { question: Question }) {
                     style={[styles.optionPreviewText, { textAlign: ta(option.text), writingDirection: detectDir(option.text) }]}
                     numberOfLines={2}
                   >
-                    {option.text}
+                    {formatQuestionText(option.text)}
                   </Text>
                 )}
               </View>
@@ -887,7 +887,7 @@ function QuestionAssetPreview({ question }: { question: Question }) {
             style={[styles.explanationPreviewText, { textAlign: ta(question.explanation), writingDirection: detectDir(question.explanation) }]}
             numberOfLines={5}
           >
-            {question.explanation?.trim() || 'אין הסבר'}
+            {formatQuestionText(question.explanation?.trim() || 'אין הסבר')}
           </Text>
         </View>
         <VisualImage uri={question.explanationImageUrl} style={styles.explanationPreviewImage} fallbackLabel="אין תמונת הסבר" />

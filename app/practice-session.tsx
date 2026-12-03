@@ -34,6 +34,7 @@ import { canAccessMode, canAccessQuestion, canAccessTopic, getSessionQuestionLim
 import { isEnglishPracticeTopic } from '../utils/topicVisibility';
 import { claimFreePracticeSession } from '../lib/freePracticeUsage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { questionTextStyle, formatQuestionText } from '../utils/textDirection';
 
 const SPEED_LIMIT = 60; // seconds per question in speed mode
 const KNOWN_SESSION_MODES: readonly SessionMode[] = ['practice', 'speed', 'simulation', 'review', 'adaptive'];
@@ -1513,7 +1514,7 @@ export default function PracticeSession() {
                   resizeMode="contain"
                 />
               ) : null}
-              <Text style={styles.explanationText}>{question.explanation}</Text>
+              <Text style={[styles.explanationText, questionTextStyle(question.explanation)]}>{formatQuestionText(question.explanation)}</Text>
             </LinearGradient>
           </Animated.View>
         )}
@@ -1687,6 +1688,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xl,
     color: Colors.text,
     textAlign: 'right',
+    writingDirection: 'rtl',
     marginBottom: 10,
   },
   explanationTitle: {
@@ -1694,6 +1696,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
     textAlign: 'right',
+    writingDirection: 'rtl',
     marginBottom: 6,
   },
   explanationImage: {

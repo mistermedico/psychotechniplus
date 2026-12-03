@@ -16,6 +16,7 @@ import { QuestionCard } from '../QuestionCard';
 import { QuestionImage } from '../QuestionImage';
 import { VISUAL_PREVIEW_TEXT_SCALES, visualPreviewTextStyle } from '../../utils/visualPreview';
 import type { VisualPreviewTextScale } from '../../utils/visualPreview';
+import { questionTextStyle, formatQuestionText, isolateInlineText } from '../../utils/textDirection';
 
 type LoadStatus = 'loading' | 'loaded' | 'error';
 
@@ -184,15 +185,15 @@ export function VisualQuestionQaPanel({ question, canSaveReview = true, onReview
           {currentSnapshot && <QuestionCard question={currentSnapshot.question} selectedId={selectedId} onSelect={setSelectedId} revealed={false}
             stableOptions viewportWidth={width} previewTextScale={previewTextScale} onImageStatusChange={onImageStatusChange} />}
           <Text style={[styles.selection, scaledText(14, 22)]} accessibilityLiveRegion="polite">
-            {selectedId ? `בחירה לבדיקה: ${prepared.options.find(o => o.id === selectedId)?.text || selectedId}` : 'טרם נבחרה תשובה. הגדלת איור אינה אמורה לשנות מצב זה.'}
+            {selectedId ? `בחירה לבדיקה: ${isolateInlineText(prepared.options.find(o => o.id === selectedId)?.text || selectedId)}` : 'טרם נבחרה תשובה. הגדלת איור אינה אמורה לשנות מצב זה.'}
           </Text>
           {selectedId && <Pressable accessibilityRole="button" onPress={() => setSelectedId(null)} style={styles.secondaryButton}><Text style={[styles.buttonText, scaledText(16, 24)]}>נקה בחירה</Text></Pressable>}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showExplanation }} aria-expanded={showExplanation} onPress={() => setShowExplanation(v => !v)} style={styles.secondaryButton}>
             <Text style={[styles.buttonText, scaledText(16, 24)]}>{showExplanation ? 'הסתר פתרון' : 'בדוק גם את הפתרון'}</Text>
           </Pressable>
           {showExplanation && <View style={styles.explanation}>
-            <Text style={[styles.body, scaledText(16, 25)]}>תשובה נכונה: {prepared.options.find(o => o.id === prepared.correctAnswer)?.text || prepared.correctAnswer}</Text>
-            <Text style={[styles.body, scaledText(16, 25)]}>{prepared.explanation}</Text>
+            <Text style={[styles.body, scaledText(16, 25), questionTextStyle('תשובה נכונה')]}>תשובה נכונה: {isolateInlineText(prepared.options.find(o => o.id === prepared.correctAnswer)?.text || prepared.correctAnswer)}</Text>
+            <Text style={[styles.body, scaledText(16, 25), questionTextStyle(prepared.explanation)]}>{formatQuestionText(prepared.explanation)}</Text>
             {currentSnapshot?.question.explanationImageUrl && <QuestionImage uri={currentSnapshot.question.explanationImageUrl} label="איור בהסבר הפתרון" variant="explanation" previewTextScale={previewTextScale} onStatusChange={onExplanationStatus} />}
           </View>}
         </View>

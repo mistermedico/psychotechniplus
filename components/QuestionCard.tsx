@@ -6,7 +6,7 @@ import { Question } from '../data/types';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
 import { useSettingsStore, FontSizeOption } from '../store/settingsStore';
-import { detectDir, textAlign } from '../utils/textDirection';
+import { detectDir, textAlign, questionTextStyle, formatQuestionText } from '../utils/textDirection';
 import { ensureSpatialVisualAssets, isSpatialQuestion } from '../utils/spatialVisualAssets';
 import { VisualImage } from './VisualImage';
 import { ImageZoomButton, QuestionImage } from './QuestionImage';
@@ -180,7 +180,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
           {passageExpanded && (
             <ScrollView style={styles.passageScroll} nestedScrollEnabled>
               <Text style={[styles.passageText, scaledText(FontSize.sm, 22), { textAlign: textAlign(displayQuestion.readingPassage ?? ''), writingDirection: passageDir }]}>
-                {displayQuestion.readingPassage}
+                {formatQuestionText(displayQuestion.readingPassage)}
               </Text>
             </ScrollView>
           )}
@@ -206,7 +206,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
         )}
         {/* Instructions remain readable and scalable even when a copy is drawn in the SVG. */}
         <Text style={[styles.questionText, { fontSize: questionFontSize_, textAlign: textAlign(displayQuestion.questionText), writingDirection: questionDir }, scaledText(questionFontSize_, 28)]}>
-          {displayQuestion.questionText}
+          {formatQuestionText(displayQuestion.questionText)}
         </Text>
         {/* Question image */}
         {displayQuestion.mediaUrl && displayQuestion.mediaType === 'image' && (
@@ -229,7 +229,6 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
           return (
             <View style={styles.optionsGrid} accessibilityRole="radiogroup" accessibilityLabel="אפשרויות תשובה">
               {displayOptions.map((opt, index) => {
-                const isTextEmpty = !opt.text || !opt.text.trim();
                 const { singleColumn, cellWidth } = visualOptionLayout(cardWidth, compact);
                 const optionLabel = opt.text?.trim() || `אפשרות ${index + 1}`;
                 return (
@@ -253,8 +252,8 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                         style={[styles.optionGridImage, { height: imageFrameHeight(cellWidth - 20, null, 'option') }]}
                         resizeMode="contain" onStatusChange={status => recordImageStatus(`option:${opt.id}`, status)}
                       />
-                      <Text style={[styles.optionGridText, getOptionTextStyle(opt.id), scaledText(FontSize.sm, 20)]}>
-                        {isTextEmpty ? `אפשרות ${index + 1}` : opt.text}
+                      <Text style={[styles.optionGridText, getOptionTextStyle(opt.id), scaledText(FontSize.sm, 20), questionTextStyle(optionLabel)]}>
+                        {formatQuestionText(optionLabel)}
                       </Text>
                       <Text style={[styles.optionGridIcon, getOptionTextStyle(opt.id), scaledText(FontSize.sm, 20)]}>
                         {getOptionIcon(opt.id)}
@@ -293,7 +292,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                     <Text style={[getOptionTextStyle(opt.id), scaledText(FontSize.base, 22)]}>{getOptionIcon(opt.id)}</Text>
                   </View>
                   <Text style={[styles.optionTextBase, getOptionTextStyle(opt.id), scaledText(FontSize.base, 22), { textAlign: textAlign(opt.text), writingDirection: optDir }]}>
-                    {opt.text}
+                    {formatQuestionText(opt.text)}
                   </Text>
                   {opt.imageUrl && (
                     <VisualImage
@@ -427,12 +426,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   optionGridText: {
+    alignSelf: 'stretch',
     maxWidth: '100%',
     flexShrink: 1,
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
-    textAlign: 'center',
-    writingDirection: 'rtl',
     marginTop: 2,
   },
   optionGridIcon: {

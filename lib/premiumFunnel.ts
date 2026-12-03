@@ -10,7 +10,7 @@ export function createFunnelJourney(): string {
 
 // Only known routes, never URLs or arbitrary text. Analytics never blocks payment.
 function normalizeSource(source?: string): string {
-  const allowed = ['/', '/practice', '/progress', '/profile', '/targets', '/results', '/practice-session', '/cognitive-lab', '/reasoning-tests', '/landing'];
+  const allowed = ['/', '/practice', '/progress', '/profile', '/targets', '/results', '/practice-session', '/cognitive-lab', '/reasoning-tests', '/performance-plan', '/landing'];
   return source && allowed.includes(source) ? source : 'other';
 }
 

@@ -66,6 +66,8 @@ export async function initializeAds(): Promise<void> {
   return;
 }
 
+export function isAdsReady(): boolean { return false; }
+
 export async function showInterstitialAfterSession(): Promise<boolean> {
   return false;
 }

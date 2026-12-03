@@ -1,6 +1,11 @@
 // Procedural exercises are separate from the scored question bank.
 // All rounds have bounded generation, deterministic injectable RNG, and explicit rules.
 export const LAB_SYMBOLS=['●','▲','■','◆','★','✚'] as const;
+export const LAB_COLORS = [
+ {name:'אדום',value:'#FF6B6B'}, {name:'כחול',value:'#4DABF7'},
+ {name:'ירוק',value:'#51CF66'}, {name:'צהוב',value:'#FFD43B'},
+] as const;
+const DUAL_SYMBOLS=['●','○','■','□','▲','△'] as const;
 export type Random=()=>number;
 export function labLevel(level:number){return Math.min(4,Math.max(1,Number.isFinite(level)?Math.floor(level):1));}
 function pick(n:number,rng:Random){return Math.floor(Math.max(0,Math.min(0.999999999,Number(rng())||0))*n);}
@@ -52,4 +57,17 @@ export function generateCoding(level=1,rng:Random=Math.random){
  const symbols=labShuffle(LAB_SYMBOLS,rng).slice(0,tier<=2?4:tier===3?5:6);
  const targetIndex=pick(symbols.length,rng);
  return {symbols,target:symbols[targetIndex],correct:targetIndex+1,options:symbols.map((_,i)=>i+1),level:tier};
+}
+export function generateReaction(rng:Random=Math.random){
+ const common=LAB_SYMBOLS[pick(LAB_SYMBOLS.length,rng)];
+ const alternatives=LAB_SYMBOLS.filter(symbol=>symbol!==common);
+ const odd=alternatives[pick(alternatives.length,rng)],oddIndex=pick(9,rng);
+ return {oddIndex,cells:Array.from({length:9},(_,index)=>index===oddIndex?odd:common)};
+}
+export function generateInhibition(rng:Random=Math.random){
+ return {word:LAB_COLORS[pick(LAB_COLORS.length,rng)],ink:LAB_COLORS[pick(LAB_COLORS.length,rng)]};
+}
+export function generateDual(rng:Random=Math.random){
+ const number=1+pick(9,rng),symbol=DUAL_SYMBOLS[pick(DUAL_SYMBOLS.length,rng)];
+ return {number,symbol,correct:number>=5&&['●','■','▲'].includes(symbol)};
 }

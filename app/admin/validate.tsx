@@ -11,7 +11,7 @@ import { useAdminStore } from '../../store/adminStore';
 import { Question, QuestionOption, QuestionType, AccessLevel, ValidationStatus } from '../../data/types';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
-import { detectDir, textAlign as ta } from '../../utils/textDirection';
+import { detectDir, textAlign as ta, questionTextStyle, formatQuestionText } from '../../utils/textDirection';
 import { startBulkGeneration, stopBulkGeneration } from '../../utils/backgroundGenerator';
 import { auditPsychotechnicQuestion } from '../../utils/questionQuality';
 import { VisualImage } from '../../components/VisualImage';
@@ -639,12 +639,12 @@ function QuestionEditForm({
     >
       <Text style={editStyles.sectionLabel}>טקסט השאלה</Text>
       <TextInput
-        style={[editStyles.textInput, editStyles.multiline]}
+        style={[editStyles.textInput, editStyles.multiline, questionTextStyle(draft.questionText)]}
         value={draft.questionText}
         onChangeText={v => onChange({ ...draft, questionText: v })}
         multiline
         numberOfLines={4}
-        textAlign="right"
+        textAlign={ta(draft.questionText)}
         textAlignVertical="top"
         placeholder="הכנס טקסט שאלה..."
         placeholderTextColor="rgba(255,255,255,0.25)"
@@ -652,12 +652,12 @@ function QuestionEditForm({
 
       <Text style={editStyles.sectionLabel}>קטע קריאה / נתון מקדים</Text>
       <TextInput
-        style={[editStyles.textInput, editStyles.multiline]}
+        style={[editStyles.textInput, editStyles.multiline, questionTextStyle(draft.readingPassage ?? '')]}
         value={draft.readingPassage ?? ''}
         onChangeText={v => onChange({ ...draft, readingPassage: v || undefined })}
         multiline
         numberOfLines={3}
-        textAlign="right"
+        textAlign={ta(draft.readingPassage ?? '')}
         textAlignVertical="top"
         placeholder="אופציונלי: קטע קריאה, טבלה מילולית או נתון מקדים..."
         placeholderTextColor="rgba(255,255,255,0.25)"
@@ -697,10 +697,10 @@ function QuestionEditForm({
             </Pressable>
             <Text style={editStyles.optionLetter}>{opt.id.toUpperCase()}</Text>
             <TextInput
-              style={editStyles.optionInput}
+              style={[editStyles.optionInput, questionTextStyle(opt.text)]}
               value={opt.text}
               onChangeText={v => updateOptionText(opt.id, v)}
-              textAlign="right"
+              textAlign={ta(opt.text)}
               placeholder={`אפשרות ${opt.id.toUpperCase()}`}
               placeholderTextColor="rgba(255,255,255,0.2)"
             />
@@ -733,12 +733,12 @@ function QuestionEditForm({
 
       <Text style={editStyles.sectionLabel}>הסבר</Text>
       <TextInput
-        style={[editStyles.textInput, editStyles.multiline]}
+        style={[editStyles.textInput, editStyles.multiline, questionTextStyle(draft.explanation)]}
         value={draft.explanation}
         onChangeText={v => onChange({ ...draft, explanation: v })}
         multiline
         numberOfLines={3}
-        textAlign="right"
+        textAlign={ta(draft.explanation)}
         textAlignVertical="top"
         placeholder="הסבר מפורט..."
         placeholderTextColor="rgba(255,255,255,0.25)"
@@ -955,7 +955,7 @@ function QuestionPreviewCard({ question }: { question: Question }) {
         </View>
 
         <Text style={[cardStyles.questionText, { textAlign: ta(question.questionText), writingDirection: detectDir(question.questionText) }]}>
-          {question.questionText}
+          {formatQuestionText(question.questionText)}
         </Text>
 
         {question.mediaUrl && question.mediaType === 'image' && (
@@ -975,7 +975,7 @@ function QuestionPreviewCard({ question }: { question: Question }) {
                 ]}
               >
                 <Text style={[cardStyles.optionId, opt.isCorrect && { color: Colors.success }]}>{opt.id.toUpperCase()}</Text>
-                <Text style={[cardStyles.optionText, { textAlign: ta(opt.text), writingDirection: optDir }]}>{opt.text}</Text>
+                <Text style={[cardStyles.optionText, { textAlign: ta(opt.text), writingDirection: optDir }]}>{formatQuestionText(opt.text)}</Text>
                 {opt.imageUrl ? (
                   <VisualImage uri={opt.imageUrl} style={cardStyles.optionImage} resizeMode="contain" />
                 ) : null}
@@ -992,7 +992,7 @@ function QuestionPreviewCard({ question }: { question: Question }) {
               <VisualImage uri={question.mediaUrl} style={cardStyles.explanationImage} resizeMode="contain" />
             ) : null}
             <Text style={[cardStyles.explanationText, { textAlign: ta(question.explanation), writingDirection: detectDir(question.explanation) }]}>
-              {question.explanation}
+              {formatQuestionText(question.explanation)}
             </Text>
           </View>
         ) : null}

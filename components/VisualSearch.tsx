@@ -3,9 +3,19 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/colors';
 import { FontFamily, Radius } from '../constants/theme';
-import { visualSearchItems, type VisualSearchItem } from '../data/attentionTests';
+import { visualSearchItems, visualSearchMixedItems, visualSearchStarterItems, isVisualSearchStarter, type VisualSearchItem } from '../data/attentionTests';
 import { hitScore, percent, scoreVisual } from '../data/practiceScoring';
 import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
+import { usePreventRemove } from '@react-navigation/native';
+import { router } from 'expo-router';
+import { createReasoningSession } from '../data/reasoningSession';
+import { useUserStore } from '../store/userStore';
+import { useAdminStore } from '../store/adminStore';
+import { canAccessPerformanceModule } from '../lib/performanceAccess';
+import { PerformanceAccessCard } from './PerformanceAccessCard';
+import { AdBanner } from './AdBanner';
+import { showInterstitialAfterSession } from '../lib/ads';
+import { questionTextStyle, formatQuestionText } from '../utils/textDirection';
 
 type Markings = readonly number[] | null;
 const allKinds=[...new Set(visualSearchItems.map(q=>q.kind))];
@@ -45,13 +55,19 @@ function Button({title,onPress,secondary=false,disabled=false}: {
 }) {
   return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled}
     onPress={onPress} style={({pressed})=>[styles.button,secondary&&styles.secondary,disabled&&styles.disabled,pressed&&styles.pressed]}>
-    <Text style={[styles.buttonText,secondary&&styles.secondaryText]}>{title}</Text>
+    <Text style={[styles.buttonText,secondary&&styles.secondaryText]}>{formatQuestionText(title)}</Text>
   </Pressable>;
 }
 
 export function VisualSearch({onExit}:{onExit:()=>void}){
   const scroll=useRef<ScrollView>(null);
   const reportStorage=useSpecialTrainingReport('visual');
+  const isPremium=useUserStore(s=>s.isPremium);
+  const isAdmin=useAdminStore(s=>s.isAdmin);
+  const session=useRef(createReasoningSession());
+  const run=session.current.run;
+  const advertisedRun=useRef<number|null>(null);
+  const [durationMs,setDurationMs]=useState(0);
   const [items,setItems]=useState<readonly VisualSearchItem[]>([]);
   const [answers,setAnswers]=useState<Markings[]>([]);
   const [index,setIndex]=useState(0);
@@ -65,24 +81,38 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
   const total=items.length;
   const answered=answers.filter(a=>a!==null).length;
   const stats=useMemo(()=>done?scoreVisual(items,answers):null,[items,answers,done]);
-  useEffect(()=>{ if(stats&&stats.total) reportStorage.save({title:'חיפוש חזותי',total:stats.total,correct:stats.exact,skipped:stats.skipped,score:stats.index===null?null:Math.round(stats.index*100)}); },[stats]);
+  useEffect(()=>{ if(stats&&stats.total) void reportStorage.save({title:'חיפוש חזותי',total:stats.total,correct:stats.exact,skipped:stats.skipped,score:stats.index===null?null:Math.round(stats.index*100),durationMs}); },[stats,durationMs,reportStorage.save]);
+  useEffect(()=>{
+    if (!stats || isPremium || isAdmin || advertisedRun.current===run) return;
+    advertisedRun.current=run;
+    void showInterstitialAfterSession().catch(()=>null);
+  },[stats,isPremium,isAdmin,run]);
+  usePreventRemove(total>0&&!done,()=>{
+    if(session.current.accepts(run,index))setQuit(true);
+  });
   const focus=stats?.skipped!==stats?.total
     ? stats?.byKind.filter(r=>r.skipped<r.total&&r.index!==null&&r.index<1).sort((a,b)=>(a.index??1)-(b.index??1))[0] : undefined;
   function start(list:readonly VisualSearchItem[]){
-    if(list.length) reportStorage.begin();
+    if(list.length) {
+      if (!isVisualSearchStarter(list)&&!canAccessPerformanceModule('reasoning','visual-advanced',useUserStore.getState().isPremium,useAdminStore.getState().isAdmin)) {
+        router.push({pathname:'/performance-plan',params:{area:'reasoning',module:'visual-advanced'}});
+        return;
+      }
+      if(session.current.accepts(session.current.run)) return;
+      session.current.begin(Date.now()); reportStorage.begin();
+    } else if(!session.current.clear(run))return;
+    setDurationMs(0);
     setItems(list);
     setAnswers(Array(list.length).fill(null));
     setIndex(0);setDone(false);setConfirm(false);setQuit(false);setReviewIndex(null);setOnlyMisses(false);
   }
   function mixed(){
-    start(allKinds.map((kind,i)=>{
-      const group=visualSearchItems.filter(q=>q.kind===kind);
-      return group[i%group.length];
-    }));
+    start(visualSearchMixedItems);
   }
   useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false});},[index,done,quit,confirm,items]);
   useEffect(()=>{
     const sub=BackHandler.addEventListener('hardwareBackPress',()=>{
+      if(session.current.run!==run||(total&&!done&&!session.current.accepts(run,index)))return false;
       if(!total) onExit();
       else if(done) start([]);
       else if(quit) setQuit(false);
@@ -91,20 +121,29 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
       return true;
     });
     return ()=>sub.remove();
-  },[onExit,done,quit,confirm,total]);
-  function update(value:Markings){setAnswers(old=>old.map((v,i)=>i===index?value:v));}
-  function toggle(value:number){setAnswers(old=>old.map((v,i)=>{
+  },[onExit,done,quit,confirm,total,run,index]);
+  function update(value:Markings){if(session.current.accepts(run,index))setAnswers(old=>old.map((v,i)=>i===index?value:v));}
+  function toggle(value:number){if(!session.current.accepts(run,index))return;setAnswers(old=>old.map((v,i)=>{
     if(i!==index)return v;
     const previous=v??[];
     const next=previous.includes(value)?previous.filter(n=>n!==value):[...previous,value];
     return next.length?next:null;
   }));}
+  function jump(next:number){if(session.current.move(run,index,next,total))setIndex(next);}
+  function finish(){
+    if(!session.current.accepts(run,index))return;
+    const finished=session.current.finish(run,Date.now());
+    if(!finished)return;
+    setDurationMs(finished.durationMs);setConfirm(false);setQuit(false);setDone(true);
+  }
   function forward(){
-    if(index+1<total) setIndex(index+1);
+    if(!session.current.accepts(run,index))return;
+    if(index+1<total) jump(index+1);
     else if(answered<total) setConfirm(true);
-    else setDone(true);
+    else finish();
   }
   function back(){
+    if(session.current.run!==run||(total&&!done&&!session.current.accepts(run,index)))return;
     if(!total) onExit();
     else if(done) start([]);
     else if(confirm) setConfirm(false);
@@ -122,12 +161,15 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
         <View style={styles.hero}>
           <Text style={styles.kicker}>אימון חיפוש חזותי</Text>
           <Text accessibilityRole="header" style={styles.title}>איך תרצו לתרגל?</Text>
-          <Text style={styles.body}>{visualSearchItems.length} לוחות, {allKinds.length} סוגי חיפוש. אפשר לערבב סוגים או להתמקד בכלל אחד.</Text>
-          <Button title={`מסלול מעורב · ${allKinds.length} לוחות`} onPress={mixed}/>
-          <Button title={`כל הלוחות · ${visualSearchItems.length}`} onPress={()=>start(visualSearchItems)} secondary/>
+          <Text style={styles.body}>מסלול ההיכרות פתוח בחינם וכולל 6 לוחות מסוגים שונים. בפרימיום: {visualSearchItems.length} לוחות, {allKinds.length} סוגי חיפוש ומסלולים ממוקדים.</Text>
+          <Button title="מסלול היכרות חינמי · 6 לוחות" onPress={()=>start(visualSearchStarterItems)}/>
+          <Button title={`מסלול מעורב מלא · ${allKinds.length} לוחות · פרימיום`} onPress={mixed} secondary/>
+          <Button title={`כל הלוחות · ${visualSearchItems.length} · פרימיום`} onPress={()=>start(visualSearchItems)} secondary/>
         </View>
+        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="reasoning-intro"/>
+        {!isPremium&&!isAdmin&&<PerformanceAccessCard area="reasoning" compact/>}
         <View style={styles.panel}>
-          <Text accessibilityRole="header" style={styles.section}>אימון ממוקד לפי סוג</Text>
+          <Text accessibilityRole="header" style={styles.section}>אימון ממוקד לפי סוג · פרימיום</Text>
           {allKinds.map(kind=><Button key={kind} title={kind} secondary onPress={()=>start(visualSearchItems.filter(q=>q.kind===kind))}/>)}
         </View>
       </View>:quit&&!done?<View style={styles.panel}>
@@ -144,14 +186,18 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
           <Text style={styles.body}>דיוק הסימונים: {percent(stats.precision)} · כיסוי המטרות: {percent(stats.coverage)} · לוחות פתוחים: {stats.skipped}</Text>
           <Text style={styles.note}>מדד האיתור הוא 2×זיהויים חלקי (2×זיהויים + החמצות + סימונים שגויים). ״—״ מציין שלא היו סימונים למדוד.</Text>
           <Text style={styles.note}>לוח מדויק הוא לוח שבו סומנו כל המטרות ורק הן. לוחות שדולגו נספרים כלא מדויקים. זה תרגול, לא אבחון.</Text>
+          <Text style={styles.note} accessibilityLiveRegion="polite">{reportStorage.status==='error'?'שמירת התוצאה לא הצליחה. אפשר לנסות שוב.':reportStorage.status==='saving'?'שומר תוצאה…':reportStorage.status==='saved'?'התוצאה נשמרה בהיסטוריית האימונים.':''}</Text>
+          {reportStorage.status==='error'&&<Button title="ניסיון נוסף לשמירת התוצאה" onPress={()=>{void reportStorage.retry();}} secondary/>}
         </View>
+        <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="reasoning-result"/>
+        {!isPremium&&!isAdmin&&<PerformanceAccessCard area="reasoning" compact/>}
         <View style={styles.panel}>
           <Text accessibilityRole="header" style={styles.section}>ביצועים לפי סוג חיפוש</Text>
           {stats.byKind.map(row=><View key={row.name} style={styles.rowBlock}>
             <Text style={styles.kicker}>{row.name} · {percent(row.index)}</Text>
             <Text style={styles.note}>{row.hits} זוהו · {row.misses} הוחמצו · {row.falseMarks} סימונים שגויים</Text>
           </View>)}
-          {focus&&<Button title={`תרגול ממוקד: ${focus.name}`} onPress={()=>start(visualSearchItems.filter(q=>q.kind===focus.name))} secondary/>}
+          {focus&&<Button title={`תרגול ממוקד: ${focus.name}${isPremium||isAdmin?'':' · פרימיום'}`} onPress={()=>start(visualSearchItems.filter(q=>q.kind===focus.name))} secondary/>}
         </View>
         <View style={styles.panel}>
           <Text accessibilityRole="header" style={styles.section}>סקירת הלוחות</Text>
@@ -162,10 +208,10 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
           </View>
           {reviewItem&&reviewIndex!==null&&<>
             <Text style={styles.kicker}>לוח {reviewIndex+1} · {reviewItem.kind}</Text>
-            <Text style={styles.body}>{reviewItem.prompt}</Text>
+            <Text style={[styles.body,questionTextStyle(reviewItem.prompt)]}>{formatQuestionText(reviewItem.prompt)}</Text>
             <Board item={reviewItem} selected={answers[reviewIndex]??[]} reveal/>
             <Text style={styles.note}>✓ זוהתה · + הוחמצה · × סימון שגוי</Text>
-            <Text style={styles.body}>{reviewItem.explanation}</Text>
+            <Text style={[styles.body,questionTextStyle(reviewItem.explanation)]}>{formatQuestionText(reviewItem.explanation)}</Text>
           </>}
         </View>
         <Button title="תרגול חוזר" onPress={()=>start(items)}/>
@@ -175,12 +221,12 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
         <Text accessibilityRole="header" style={styles.title}>להגיש עם לוחות פתוחים?</Text>
         <Text style={styles.body}>{total-answered} לוחות ללא סימונים. אפשר לחזור אליהם לפני ההגשה.</Text>
         <Button title="להמשיך בלוח הנוכחי" onPress={()=>setConfirm(false)} secondary/>
-        <Button title="ללוח הראשון ללא סימונים" onPress={()=>{setIndex(answers.findIndex(a=>a===null));setConfirm(false);}}/>
-        <Button title="הגשה והצגת תוצאות" onPress={()=>{setConfirm(false);setDone(true);}} secondary/>
+        <Button title="ללוח הראשון ללא סימונים" onPress={()=>{jump(answers.findIndex(a=>a===null));setConfirm(false);}}/>
+        <Button title="הגשה והצגת תוצאות" onPress={finish} secondary/>
       </View>:item&&<>
         <View style={styles.hero}>
           <Text style={styles.kicker} accessibilityLiveRegion="polite">לוח {index+1} מתוך {total} · {item.kind}</Text>
-          <Text accessibilityRole="header" style={styles.section}>{item.prompt}</Text>
+          <Text accessibilityRole="header" style={[styles.section,questionTextStyle(item.prompt)]}>{formatQuestionText(item.prompt)}</Text>
           <Text style={styles.note}>לחצו על תאים לסימון, ולחצו שוב לביטול. אין הגבלת זמן.</Text>
         </View>
         <View style={styles.panel}>
@@ -190,8 +236,8 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
         <Button title={index+1<total?'ללוח הבא':'לסיום התרגול'} onPress={forward} disabled={!selected.length}/>
         {!selected.length&&<Button title={index+1<total?'דלג על הלוח':'בדיקה והגשה'} onPress={forward} secondary/>}
         {selected.length>0&&<Button title="ניקוי סימונים" onPress={()=>update(null)} secondary/>}
-        {index>0&&<Button title="ללוח הקודם" onPress={()=>setIndex(i=>i-1)} secondary/>}
-        {index+1<total&&<Button title="הגשה מוקדמת" onPress={()=>answered<total?setConfirm(true):setDone(true)} secondary/>}
+        {index>0&&<Button title="ללוח הקודם" onPress={()=>jump(index-1)} secondary/>}
+        {index+1<total&&<Button title="הגשה מוקדמת" onPress={()=>{if(session.current.accepts(run,index)){if(answered<total)setConfirm(true);else finish();}}} secondary/>}
       </>}
     </ScrollView>
   </SafeAreaView>;
@@ -200,7 +246,7 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
 const styles=StyleSheet.create({
   safe:{flex:1,backgroundColor:Colors.background},
   header:{width:'100%',maxWidth:640,alignSelf:'center',paddingHorizontal:12,paddingVertical:8,alignItems:'center',flexDirection:'row',gap:10},
-  heading:{flex:1,textAlign:'right',color:Colors.text,fontFamily:FontFamily.bold,fontSize:20},
+  heading:{flex:1,textAlign:'right',writingDirection:'rtl',color:Colors.text,fontFamily:FontFamily.bold,fontSize:20},
   content:{width:'100%',maxWidth:640,alignSelf:'center',padding:12,paddingBottom:32,gap:12},
   group:{gap:12},
   hero:{backgroundColor:'#192442',padding:14,borderRadius:Radius.lg,borderColor:'#405780',borderWidth:1,gap:8},
@@ -220,7 +266,7 @@ const styles=StyleSheet.create({
   note:{color:'#C7D4EB',fontFamily:FontFamily.regular,fontSize:14,textAlign:'right',writingDirection:'rtl'},
   button:{minHeight:46,paddingVertical:9,paddingHorizontal:12,borderRadius:11,justifyContent:'center',backgroundColor:'#AB9CFF'},
   secondary:{backgroundColor:Colors.surface,borderWidth:1,borderColor:Colors.border},
-  buttonText:{fontFamily:FontFamily.bold,fontSize:16,textAlign:'center',color:'#120E29'},
+  buttonText:{fontFamily:FontFamily.bold,fontSize:16,textAlign:'center',writingDirection:'rtl',color:'#120E29'},
   secondaryText:{color:Colors.text},
   pressed:{opacity:.8},
   disabled:{opacity:.48},

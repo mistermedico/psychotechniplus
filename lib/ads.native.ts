@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import mobileAds, {
   AdEventType,
   InterstitialAd,
@@ -6,6 +6,8 @@ import mobileAds, {
   RewardedAdEventType,
 } from 'react-native-google-mobile-ads';
 import { logger } from '../utils/logger';
+import { useUserStore } from '../store/userStore';
+import { useAdminStore } from '../store/adminStore';
 
 const TEST_BANNER_IDS = {
   ios: 'ca-app-pub-3940256099942544/2934735716',
@@ -32,6 +34,7 @@ export function canShowAdsForUser(isPremium: boolean, isAdmin = false): boolean 
 }
 
 export function getBannerAdUnitId(): string {
+  if (__DEV__) return Platform.select(TEST_BANNER_IDS) || TEST_BANNER_IDS.ios;
   const configured = Platform.select({
     ios: process.env.EXPO_PUBLIC_ADMOB_IOS_BANNER_AD_UNIT_ID,
     android: process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER_AD_UNIT_ID,
@@ -42,6 +45,7 @@ export function getBannerAdUnitId(): string {
 }
 
 export function getInterstitialAdUnitId(): string {
+  if (__DEV__) return Platform.select(TEST_INTERSTITIAL_IDS) || TEST_INTERSTITIAL_IDS.ios;
   const configured = Platform.select({
     ios: process.env.EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL_AD_UNIT_ID,
     android: process.env.EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_AD_UNIT_ID,
@@ -52,6 +56,7 @@ export function getInterstitialAdUnitId(): string {
 }
 
 export function getRewardedAdUnitId(): string {
+  if (__DEV__) return Platform.select(TEST_REWARDED_IDS) || TEST_REWARDED_IDS.ios;
   const configured = Platform.select({
     ios: process.env.EXPO_PUBLIC_ADMOB_IOS_REWARDED_AD_UNIT_ID,
     android: process.env.EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_AD_UNIT_ID,
@@ -62,6 +67,10 @@ export function getRewardedAdUnitId(): string {
 }
 
 let initialized = false;
+let initializing: Promise<void> | null = null;
+let fullScreenShowing = false;
+let lastFullScreenClosedAt: number | null = null;
+const INTERSTITIAL_COOLDOWN_MS = 90_000;
 let interstitial: InterstitialAd | null = null;
 let interstitialLoaded = false;
 let interstitialLoading = false;
@@ -71,92 +80,128 @@ let rewardedLoaded = false;
 let rewardedLoading = false;
 let cleanupRewardedListeners: (() => void) | null = null;
 
+function disposeAdListeners(listeners: Array<() => void>): void {
+  for (const unsubscribe of listeners.splice(0)) {
+    try { unsubscribe(); } catch (error: any) {
+      logger.warn('ads', `Ad listener cleanup failed: ${error?.message ?? String(error)}`);
+    }
+  }
+}
+
 function prepareInterstitial(): void {
-  if (!isAdMobRuntimeSupported()) return;
+  if (!canShowAdsForUser(useUserStore.getState().isPremium, useAdminStore.getState().isAdmin)) return;
   const unitId = getInterstitialAdUnitId();
   if (!unitId || interstitialLoaded || interstitialLoading) return;
 
   cleanupInterstitialListeners?.();
   interstitialLoading = true;
-  interstitial = InterstitialAd.createForAdRequest(unitId, {
-    requestNonPersonalizedAdsOnly: true,
-  });
-
-  const unsubscribeLoaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
-    interstitialLoaded = true;
-    interstitialLoading = false;
-  });
-  const unsubscribeClosed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
-    interstitialLoaded = false;
-    interstitialLoading = false;
-    prepareInterstitial();
-  });
-  const unsubscribeError = interstitial.addAdEventListener(AdEventType.ERROR, error => {
-    interstitialLoaded = false;
-    interstitialLoading = false;
-    logger.warn('ads', `Interstitial failed: ${error.message}`);
-  });
-
-  cleanupInterstitialListeners = () => {
-    unsubscribeLoaded();
-    unsubscribeClosed();
-    unsubscribeError();
-    cleanupInterstitialListeners = null;
+  const listeners: Array<() => void> = [];
+  const cleanup = () => {
+    disposeAdListeners(listeners);
+    if (cleanupInterstitialListeners === cleanup) cleanupInterstitialListeners = null;
   };
-
-  interstitial.load();
+  cleanupInterstitialListeners = cleanup;
+  try {
+    const ad = InterstitialAd.createForAdRequest(unitId, { requestNonPersonalizedAdsOnly: true });
+    interstitial = ad;
+    listeners.push(ad.addAdEventListener(AdEventType.LOADED, () => {
+      if (interstitial !== ad) return;
+      interstitialLoaded = true;
+      interstitialLoading = false;
+    }));
+    listeners.push(ad.addAdEventListener(AdEventType.CLOSED, () => {
+      if (interstitial !== ad) return;
+      interstitialLoaded = false;
+      interstitialLoading = false;
+      // The presentation's finish callback releases its lock before preloading.
+    }));
+    listeners.push(ad.addAdEventListener(AdEventType.ERROR, error => {
+      if (interstitial !== ad) return;
+      interstitialLoaded = false;
+      interstitialLoading = false;
+      logger.warn('ads', `Interstitial failed: ${error.message}`);
+    }));
+    ad.load();
+  } catch (error: any) {
+    cleanup();
+    interstitial = null;
+    interstitialLoaded = false;
+    interstitialLoading = false;
+    logger.warn('ads', `Interstitial preload failed: ${error?.message ?? String(error)}`);
+  }
 }
 
 function prepareRewarded(): void {
-  if (!isAdMobRuntimeSupported()) return;
+  if (!canShowAdsForUser(useUserStore.getState().isPremium, useAdminStore.getState().isAdmin)) return;
   const unitId = getRewardedAdUnitId();
   if (!unitId || rewardedLoaded || rewardedLoading) return;
 
   cleanupRewardedListeners?.();
   rewardedLoading = true;
-  rewarded = RewardedAd.createForAdRequest(unitId, {
-    requestNonPersonalizedAdsOnly: true,
-  });
-
-  const unsubscribeLoaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => {
-    rewardedLoaded = true;
-    rewardedLoading = false;
-  });
-  const unsubscribeClosed = rewarded.addAdEventListener(AdEventType.CLOSED, () => {
-    rewardedLoaded = false;
-    rewardedLoading = false;
-    prepareRewarded();
-  });
-  const unsubscribeError = rewarded.addAdEventListener(AdEventType.ERROR, error => {
-    rewardedLoaded = false;
-    rewardedLoading = false;
-    logger.warn('ads', `Rewarded failed: ${error.message}`);
-  });
-
-  cleanupRewardedListeners = () => {
-    unsubscribeLoaded();
-    unsubscribeClosed();
-    unsubscribeError();
-    cleanupRewardedListeners = null;
+  const listeners: Array<() => void> = [];
+  const cleanup = () => {
+    disposeAdListeners(listeners);
+    if (cleanupRewardedListeners === cleanup) cleanupRewardedListeners = null;
   };
-  rewarded.load();
-}
-
-export async function initializeAds(): Promise<void> {
-  if (!isAdMobRuntimeSupported() || initialized) return;
+  cleanupRewardedListeners = cleanup;
   try {
-    await mobileAds().initialize();
-    initialized = true;
-    prepareInterstitial();
-    prepareRewarded();
+    const ad = RewardedAd.createForAdRequest(unitId, { requestNonPersonalizedAdsOnly: true });
+    rewarded = ad;
+    listeners.push(ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+      if (rewarded !== ad) return;
+      rewardedLoaded = true;
+      rewardedLoading = false;
+    }));
+    listeners.push(ad.addAdEventListener(AdEventType.CLOSED, () => {
+      if (rewarded !== ad) return;
+      rewardedLoaded = false;
+      rewardedLoading = false;
+    }));
+    listeners.push(ad.addAdEventListener(AdEventType.ERROR, error => {
+      if (rewarded !== ad) return;
+      rewardedLoaded = false;
+      rewardedLoading = false;
+      logger.warn('ads', `Rewarded failed: ${error.message}`);
+    }));
+    ad.load();
   } catch (error: any) {
-    logger.warn('ads', `AdMob initialization failed: ${error?.message ?? String(error)}`);
+    cleanup();
+    rewarded = null;
+    rewardedLoaded = false;
+    rewardedLoading = false;
+    logger.warn('ads', `Rewarded preload failed: ${error?.message ?? String(error)}`);
   }
 }
 
+export function isAdsReady(): boolean { return initialized; }
+
+function present(ad: InterstitialAd | RewardedAd, onError: (error: any) => void): void {
+  // The SDK may reject its promise or throw synchronously when native state changed.
+  try { void ad.show().catch(onError); } catch (error) { onError(error); }
+}
+
+export async function initializeAds(): Promise<void> {
+  if (!canShowAdsForUser(useUserStore.getState().isPremium, useAdminStore.getState().isAdmin) || initialized) return;
+  if (initializing) return initializing;
+  initializing = (async () => {
+    try {
+      await mobileAds().initialize();
+      initialized = true;
+      prepareInterstitial();
+      prepareRewarded();
+    } catch (error: any) {
+      logger.warn('ads', `AdMob initialization failed: ${error?.message ?? String(error)}`);
+    }
+  })();
+  try { await initializing; } finally { initializing = null; }
+}
+
 export async function showInterstitialAfterSession(): Promise<boolean> {
-  if (!isAdMobRuntimeSupported()) return false;
-  if (!initialized) await initializeAds();
+  if (!canShowAdsForUser(useUserStore.getState().isPremium, useAdminStore.getState().isAdmin)
+    || AppState.currentState !== 'active' || fullScreenShowing) return false;
+  if (lastFullScreenClosedAt !== null && Date.now() - lastFullScreenClosedAt < INTERSTITIAL_COOLDOWN_MS) return false;
+  // Never wait for a load at a transition: a late ad could cover the next test.
+  if (!initialized) { void initializeAds(); return false; }
   if (!interstitialLoaded || !interstitial) {
     prepareInterstitial();
     return false;
@@ -164,19 +209,40 @@ export async function showInterstitialAfterSession(): Promise<boolean> {
 
   const ad = interstitial;
   interstitialLoaded = false;
-  try {
-    await ad.show();
-    return true;
-  } catch (error: any) {
-    logger.warn('ads', `Interstitial show failed: ${error?.message ?? String(error)}`);
-    prepareInterstitial();
-    return false;
-  }
+  fullScreenShowing = true;
+  return new Promise(resolve => {
+    let settled = false;
+    const listeners: Array<() => void> = [];
+    const finish = (shown: boolean) => {
+      if (settled) return;
+      settled = true;
+      disposeAdListeners(listeners);
+      fullScreenShowing = false;
+      if (shown) lastFullScreenClosedAt = Date.now();
+      resolve(shown);
+      prepareInterstitial();
+    };
+    try {
+      listeners.push(ad.addAdEventListener(AdEventType.CLOSED, () => finish(true)));
+      listeners.push(ad.addAdEventListener(AdEventType.ERROR, error => {
+        logger.warn('ads', `Interstitial show failed: ${error.message}`);
+        finish(false);
+      }));
+      present(ad, error => {
+        logger.warn('ads', `Interstitial show failed: ${error?.message ?? String(error)}`);
+        finish(false);
+      });
+    } catch (error: any) {
+      logger.warn('ads', `Interstitial show failed: ${error?.message ?? String(error)}`);
+      finish(false);
+    }
+  });
 }
 
 export async function showRewardedAdForBonus(): Promise<boolean> {
-  if (!isAdMobRuntimeSupported()) return false;
-  if (!initialized) await initializeAds();
+  if (!canShowAdsForUser(useUserStore.getState().isPremium, useAdminStore.getState().isAdmin)
+    || AppState.currentState !== 'active' || fullScreenShowing) return false;
+  if (!initialized) { void initializeAds(); return false; }
   if (!rewardedLoaded || !rewarded) {
     prepareRewarded();
     return false;
@@ -184,33 +250,34 @@ export async function showRewardedAdForBonus(): Promise<boolean> {
 
   const ad = rewarded;
   rewardedLoaded = false;
+  fullScreenShowing = true;
   return new Promise(resolve => {
     let earned = false;
-    const unsubscribeEarned = ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
-      earned = true;
-    });
-    const unsubscribeError = ad.addAdEventListener(AdEventType.ERROR, error => {
-      unsubscribeEarned();
-      unsubscribeClosed();
-      unsubscribeError();
-      logger.warn('ads', `Rewarded show failed: ${error.message}`);
+    let settled = false;
+    const listeners: Array<() => void> = [];
+    const finish = (completed: boolean) => {
+      if (settled) return;
+      settled = true;
+      disposeAdListeners(listeners);
+      fullScreenShowing = false;
+      lastFullScreenClosedAt = Date.now();
+      resolve(completed);
       prepareRewarded();
-      resolve(false);
-    });
-    const unsubscribeClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
-      unsubscribeEarned();
-      unsubscribeClosed();
-      unsubscribeError();
-      prepareRewarded();
-      resolve(earned);
-    });
-    ad.show().catch(error => {
-      unsubscribeEarned();
-      unsubscribeClosed();
-      unsubscribeError();
+    };
+    try {
+      listeners.push(ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { earned = true; }));
+      listeners.push(ad.addAdEventListener(AdEventType.ERROR, error => {
+        logger.warn('ads', `Rewarded show failed: ${error.message}`);
+        finish(false);
+      }));
+      listeners.push(ad.addAdEventListener(AdEventType.CLOSED, () => { finish(earned); }));
+      present(ad, error => {
+        logger.warn('ads', `Rewarded show failed: ${error?.message ?? String(error)}`);
+        finish(false);
+      });
+    } catch (error: any) {
       logger.warn('ads', `Rewarded show failed: ${error?.message ?? String(error)}`);
-      prepareRewarded();
-      resolve(false);
-    });
+      finish(false);
+    }
   });
 }

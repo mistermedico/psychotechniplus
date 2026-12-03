@@ -18,7 +18,7 @@ import { usePracticeStore, readCompletedPracticeSession, type ActiveSession } fr
 import { useAdminStore } from '../store/adminStore';
 import { useUserStore } from '../store/userStore';
 import { Question } from '../data/types';
-import { detectDir, textAlign as ta } from '../utils/textDirection';
+import { detectDir, textAlign as ta, formatQuestionText, isolateInlineText } from '../utils/textDirection';
 import { canShowAdsForUser, showInterstitialAfterSession } from '../lib/ads';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../components/PremiumUpgradeCard';
@@ -397,21 +397,21 @@ function ReviewQuestionCard({ question, index, selectedAnswerId }: { question: Q
         <Text style={reviewStyles.title}>שאלה {index + 1}</Text>
       </View>
       <Text style={[reviewStyles.questionText, { textAlign: ta(question.questionText), writingDirection: detectDir(question.questionText) }]}>
-        {question.questionText}
+        {formatQuestionText(question.questionText)}
       </Text>
       {question.mediaUrl && question.mediaType === 'image' ? (
         <VisualImage uri={question.mediaUrl} style={reviewStyles.image} resizeMode="contain" />
       ) : null}
       <View style={reviewStyles.answerBox}>
-        <Text style={reviewStyles.answerLine}>התשובה שלך: {selected ? selected.text || selected.id.toUpperCase() : 'לא נבחרה תשובה'}</Text>
-        <Text style={reviewStyles.answerLine}>התשובה הנכונה: {correct ? correct.text || correct.id.toUpperCase() : question.correctAnswer}</Text>
+        <Text style={reviewStyles.answerLine}>התשובה שלך: {isolateInlineText(selected ? selected.text || selected.id.toUpperCase() : 'לא נבחרה תשובה')}</Text>
+        <Text style={reviewStyles.answerLine}>התשובה הנכונה: {isolateInlineText(correct ? correct.text || correct.id.toUpperCase() : question.correctAnswer)}</Text>
       </View>
       <Text style={reviewStyles.explanationLabel}>הסבר:</Text>
       {question.explanationImageUrl ? (
         <VisualImage uri={question.explanationImageUrl} style={reviewStyles.image} resizeMode="contain" />
       ) : null}
       <Text style={[reviewStyles.explanation, { textAlign: ta(question.explanation), writingDirection: detectDir(question.explanation) }]}>
-        {question.explanation}
+        {formatQuestionText(question.explanation)}
       </Text>
     </View>
   );
@@ -559,6 +559,6 @@ const reviewStyles = StyleSheet.create({
   image: { width: '100%', height: 230, borderRadius: Radius.lg, backgroundColor: Colors.surfaceSecondary, marginBottom: 10 },
   answerBox: { backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: Radius.lg, padding: 12, gap: 6, marginBottom: 10 },
   answerLine: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl' },
-  explanationLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.primaryLight, textAlign: 'right', marginBottom: 4 },
+  explanationLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.primaryLight, textAlign: 'right', writingDirection: 'rtl', marginBottom: 4 },
   explanation: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.text, lineHeight: 22 },
 });

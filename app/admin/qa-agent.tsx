@@ -7,7 +7,7 @@ import { useAdminStore } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 import { analyzeQuestionBank, getQuestionVisibilityLabel, QuestionQaFinding } from '../../utils/questionQaAgent';
-import { textAlign as ta, detectDir } from '../../utils/textDirection';
+import { textAlign as ta, detectDir, formatQuestionText } from '../../utils/textDirection';
 import AdminSyncToolbar from '../../components/AdminSyncToolbar';
 
 type FindingFilter = 'all' | 'critical' | 'warning' | 'performance' | 'hidden';
@@ -140,7 +140,7 @@ export default function AdminQaAgent() {
           style={[styles.questionText, { textAlign: ta(item.question.questionText), writingDirection: detectDir(item.question.questionText) }]}
           numberOfLines={3}
         >
-          {item.question.questionText}
+          {formatQuestionText(item.question.questionText)}
         </Text>
 
         <View style={styles.statsRow}>

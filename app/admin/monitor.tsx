@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAdminStore, SessionRecord } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
+import { questionTextStyle, formatQuestionText } from '../../utils/textDirection';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 
 type TabKey = 'questions' | 'topics' | 'exams' | 'sessions';
@@ -196,7 +197,7 @@ export default function PracticeMonitorScreen() {
                             {a.isCorrect ? 'נכון' : a.isSkipped ? 'דולג' : 'שגוי'}
                           </Text>
                           <View style={styles.answerInfo}>
-                            <Text style={styles.answerQuestion} numberOfLines={2}>{q?.questionText ?? a.questionId}</Text>
+                            <Text style={[styles.answerQuestion, questionTextStyle(q?.questionText ?? a.questionId)]} numberOfLines={2}>{formatQuestionText(q?.questionText ?? a.questionId)}</Text>
                             <Text style={styles.answerMeta}>נבחר: {selected} · נכון: {correct} · {a.timeSpent}s</Text>
                           </View>
                         </View>
@@ -320,7 +321,7 @@ function UsageRowView({ row }: { row: UsageRow }) {
         <Text style={[styles.scoreText, { color: tone }]}>{row.score}%</Text>
       </View>
       <View style={styles.usageInfo}>
-        <Text style={styles.usageTitle} numberOfLines={2}>{row.title}</Text>
+        <Text style={[styles.usageTitle, questionTextStyle(row.title)]} numberOfLines={2}>{formatQuestionText(row.title)}</Text>
         <Text style={styles.usageSub} numberOfLines={1}>{row.subtitle}</Text>
         <View style={styles.metricRow}>
           <Metric label="ניסיונות" value={row.attempts} />

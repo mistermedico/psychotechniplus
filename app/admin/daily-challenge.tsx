@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import * as Haptics from '../../utils/haptics';
 import { useAdminStore, DailyChallenge } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
+import { questionTextStyle, formatQuestionText } from '../../utils/textDirection';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 
 function todayStr() {
@@ -155,7 +156,7 @@ export default function DailyChallengeScreen() {
                   const topic = q ? getTopic(q.topicId) : null;
                   return q ? (
                     <>
-                      <Text style={styles.todayQText} numberOfLines={2}>{q.questionText}</Text>
+                      <Text style={[styles.todayQText, questionTextStyle(q.questionText)]} numberOfLines={2}>{formatQuestionText(q.questionText)}</Text>
                       <View style={styles.todayQMeta}>
                         {topic && <Text style={styles.todayChip}>{topic.icon} {topic.name}</Text>}
                         <Text style={styles.todayChip}>קושי {q.difficulty}</Text>
@@ -207,7 +208,7 @@ export default function DailyChallengeScreen() {
                 </Text>
                 <Text style={styles.challengeTitle}>{c.title}</Text>
                 {q ? (
-                  <Text style={styles.challengeQText} numberOfLines={1}>{q.questionText}</Text>
+                  <Text style={[styles.challengeQText, questionTextStyle(q.questionText)]} numberOfLines={1}>{formatQuestionText(q.questionText)}</Text>
                 ) : (
                   <Text style={[styles.challengeQText, { color: Colors.danger }]}>⚠️ שאלה חסרה</Text>
                 )}
@@ -274,7 +275,7 @@ export default function DailyChallengeScreen() {
               <Text style={styles.inputLabel}>שאלה נבחרת</Text>
               <Pressable onPress={() => setShowQPicker(true)} style={styles.qPickerBtn}>
                 {selectedQ ? (
-                  <Text style={styles.qPickerSelected} numberOfLines={2}>{selectedQ.questionText}</Text>
+                  <Text style={[styles.qPickerSelected, questionTextStyle(selectedQ.questionText)]} numberOfLines={2}>{formatQuestionText(selectedQ.questionText)}</Text>
                 ) : (
                   <Text style={styles.qPickerPlaceholder}>לחץ לבחירת שאלה...</Text>
                 )}
@@ -323,7 +324,7 @@ export default function DailyChallengeScreen() {
                       <Text style={styles.qItemTopic}>{topic?.icon} {topic?.name ?? item.topicId}</Text>
                       <Text style={styles.qItemDiff}>קושי {item.difficulty}</Text>
                     </View>
-                    <Text style={styles.qItemText} numberOfLines={2}>{item.questionText}</Text>
+                    <Text style={[styles.qItemText, questionTextStyle(item.questionText)]} numberOfLines={2}>{formatQuestionText(item.questionText)}</Text>
                   </Pressable>
                 );
               }}

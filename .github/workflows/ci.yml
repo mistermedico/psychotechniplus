@@ -48,6 +48,9 @@ jobs:
       - name: Training store integration and failure recovery
         run: node --test scripts/verify-training-integration.mjs
 
+      - name: Hebrew text, lab, reasoning sessions and ad lifecycle
+        run: node --test scripts/verify-text-direction.mjs scripts/verify-cognitive-lab.mjs scripts/verify-reasoning-sessions.mjs scripts/verify-reasoning-components.mjs scripts/verify-performance-release.mjs
+
       - name: Validate newly added question pack
         run: node --test scripts/verify-training-coverage.mjs
 

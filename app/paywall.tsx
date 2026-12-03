@@ -16,6 +16,8 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createFunnelJourney, trackPremiumFunnel } from '../lib/premiumFunnel';
 
 const BENEFITS = [
+  { icon: '🎯', title: 'כל מעבדת הביצועים', desc: 'עשרה אימונים, כל מבחני החשיבה והתרגולים האינטראקטיביים' },
+  { icon: '✨', title: 'ללא פרסומות', desc: 'יותר מקום להתמקד בתרגול ובהתקדמות שלכם' },
   { icon: '♾️', title: 'שאלות ללא הגבלה', desc: 'גישה לכל מאגר השאלות הזמין במסגרת הפרימיום' },
   { icon: '🧠', title: 'מעקב רמה חכם', desc: 'ניתוח ביצועים לפי נושאים ורמות קושי לאורך זמן' },
   { icon: '🏆', title: 'כל הסימולציות', desc: 'סימולציות מלאות המדמות תרגול תחת זמן' },
@@ -31,6 +33,7 @@ const PLAN_META: Record<string, { label: string; badge?: string; period: string;
 };
 
 const PREMIUM_UNLOCKS = [
+  'כל אימוני המעבדה, מבחני החשיבה ובניית התשובות',
   'כל הנושאים וכל מאגר השאלות',
   'סימולציות מלאות עם טיימר וניתוח תוצאות',
   'תרגול אדפטיבי, מצב מהירות ואתגרים מתקדמים',

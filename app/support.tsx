@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
@@ -31,13 +31,14 @@ function statusLabel(status: SupportTicket['status']) {
 }
 
 export default function SupportScreen() {
+  const params = useLocalSearchParams<{ subject?: string }>();
   const insets = useSafeAreaInsets();
   const { userId, name, email, isGuest } = useUserStore();
   const [supportUserId, setSupportUserId] = useState('');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState(typeof params.subject === 'string' ? params.subject.slice(0, 160) : '');
   const [message, setMessage] = useState('');
   const [contactEmail, setContactEmail] = useState(email);
   const [priority, setPriority] = useState<'normal' | 'urgent'>('normal');
