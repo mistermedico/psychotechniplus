@@ -20,7 +20,7 @@ const durations = { memory: 35, reaction: 30, pressure: 45, switching: 40, codin
 // controllable clock. Native rendering, StoreKit and AdMob remain device tests.
 function lab({ premium = true, admin = false, native = false } = {}) {
   let now = 1000, cursor = 0, dirty = true, tree, live = true, timerId = 0, seed = 42;
-  const slots = [], pending = [], timers = new Map(), listeners = new Set(), modules = new Map();
+  const slots = [], pending = [], layoutPending = [], timers = new Map(), listeners = new Set(), modules = new Map();
   const user = { isPremium: premium }, administrator = { isAdmin: admin };
   const calls = { begins: 0, reports: [], ads: 0, routes: [], alerts: [], afterUnmount: 0 };
   let styles;
@@ -49,6 +49,14 @@ function lab({ premium = true, admin = false, native = false } = {}) {
         const previous = slots[i];
         slots[i] = { deps, cleanup: previous?.cleanup };
         pending.push(() => { slots[i].cleanup?.(); slots[i].cleanup = effect(); });
+      }
+    },
+    useLayoutEffect(effect, deps) {
+      const i = cursor++;
+      if (!slots[i] || !depsEqual(slots[i].deps, deps)) {
+        const previous = slots[i];
+        slots[i] = { deps, cleanup: previous?.cleanup };
+        layoutPending.push(() => { slots[i].cleanup?.(); slots[i].cleanup = effect(); });
       }
     },
   };
@@ -112,6 +120,7 @@ function lab({ premium = true, admin = false, native = false } = {}) {
     while (dirty && live) {
       assert.ok(++renders < 30, 'render loop');
       dirty = false; cursor = 0; tree = expand(Screen());
+      while (layoutPending.length) layoutPending.shift()();
       while (pending.length) pending.shift()();
     }
   }
@@ -140,7 +149,17 @@ function lab({ premium = true, admin = false, native = false } = {}) {
   function state(value) { appState.currentState = value; for (const callback of listeners) callback(value); flush(); }
   function unmount() { live = false; for (const slot of slots) slot?.cleanup?.(); }
   flush();
-  return { calls, report, user, administrator, load, styles, styled, text, nodes, press, button, pressText, open, advance, state, unmount, styleHas, refresh() { dirty = true; flush(); }, start(id) { open(id); pressText('התחל אימון'); } };
+  return { calls, report, user, administrator, load, styles, styled, text, nodes, press, button, pressText, open, advance, state, unmount, styleHas, refresh() { dirty = true; flush(); }, commitAfter(ms) { now += ms; flush(); }, start(id) { open(id); pressText('התחל אימון'); } };
+}
+
+function correctReactionCell(f) {
+  const cells = f.styled('reactionCell');
+  return cells.find(node => cells.filter(other => f.text(other) === f.text(node)).length === 1);
+}
+
+function assertReactionAverage(f, expected) {
+  const summary = f.styled('instructions').map(f.text).find(value => value.startsWith('זמן תגובה ממוצע:'));
+  assert.ok(summary?.includes(`${expected} מילישניות`), summary);
 }
 
 function answerRound(f, id, correct = true) {
@@ -253,6 +272,41 @@ test('repeated taps cannot count a single-answer round twice; pause and deadline
   f.pressText('המשך אימון'); f.advance(30000); cell.props.onPress(); f.refresh();
   assert.equal(f.calls.reports[0].total, 1); assert.equal(f.calls.reports.length, 1);
   assert.equal(f.calls.ads, 1);
+});
+
+test('reaction accepts the next visible board within 120ms and rejects duplicate/stale events from each consumed board', () => {
+  const f = lab(); f.start('reaction'); f.advance(80);
+  const first = correctReactionCell(f);
+  first.props.onPress(); first.props.onPress(); f.refresh();
+  first.props.onPress(); // Already committed a different board.
+  f.advance(60);
+  const second = correctReactionCell(f);
+  second.props.onPress(); second.props.onPress(); f.refresh();
+  f.advance(200); first.props.onPress(); second.props.onPress(); f.refresh();
+  f.advance(30000);
+  assert.equal(f.calls.reports[0].total, 2);
+  assert.equal(f.calls.reports[0].correct, 2);
+  assertReactionAverage(f, 70);
+});
+
+test('reaction timing starts at each board commit, excluding queued render delay on initial and following boards', () => {
+  const f = lab(); f.open('reaction');
+  f.button('התחל אימון').props.onPress(); f.commitAfter(40);
+  f.advance(80); correctReactionCell(f).props.onPress(); f.commitAfter(40);
+  f.advance(60); f.press(correctReactionCell(f)); f.advance(30000);
+  assert.equal(f.calls.reports[0].total, 2);
+  assert.equal(f.calls.reports[0].correct, 2);
+  assertReactionAverage(f, 70);
+});
+
+test('reaction pause preserves active elapsed time on the same board without adding background duration', () => {
+  const f = lab(); f.start('reaction'); f.advance(80); f.press(correctReactionCell(f));
+  f.advance(40); f.state('background'); f.advance(10000); f.state('active');
+  f.pressText('המשך אימון'); f.advance(20); f.press(correctReactionCell(f));
+  f.advance(30000);
+  assert.equal(f.calls.reports[0].total, 2);
+  assert.equal(f.calls.reports[0].durationMs, 30000);
+  assertReactionAverage(f, 70);
 });
 
 test('spatial duplicate selection counts once and preserves a four-column LTR board at narrow widths', () => {

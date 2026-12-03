@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -99,6 +99,7 @@ export default function CognitiveLab() {
   const memoryInputRef=useRef<string[]>([]);
   const spatialInputRef=useRef<number[]>([]);
   const stimulusAt = useRef(0);
+  const presentedReactionRound = useRef<typeof reactionRound | null>(null);
   const specialReport = useSpecialTrainingReport('cognitive');
   const { begin: beginReport, save: saveReport } = specialReport;
   const answerLockedRef = useRef(false);
@@ -113,6 +114,16 @@ export default function CognitiveLab() {
     : accuracy < 80
       ? 'בסבב הבא האט מעט ובדוק את הכלל לפני כל תשובה. נסה לשפר קודם את הדיוק.'
       : 'הדיוק שלך בסבב הזה גבוה. נסה לשמור עליו תוך הגדלה הדרגתית של מספר הניסיונות.';
+
+  useLayoutEffect(() => {
+    if (game !== 'reaction' || phase !== 'play' || paused || !foreground.current || finishingRef.current) return;
+    if (presentedReactionRound.current !== reactionRound) {
+      // Start at the committed board, not when its state update was queued.
+      // Resuming the same board preserves its already accumulated active time.
+      presentedReactionRound.current = reactionRound;
+      stimulusAt.current = Date.now();
+    }
+  }, [game, phase, paused, reactionRound]);
 
   const scheduleReveal = useCallback((delay: number) => {
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
@@ -197,7 +208,6 @@ export default function CognitiveLab() {
     answerLockedRef.current = true;
     recordTrial(correct);
     advance();
-    stimulusAt.current = Date.now();
     if (answerUnlockTimerRef.current) clearTimeout(answerUnlockTimerRef.current);
     answerUnlockTimerRef.current = setTimeout(() => { answerLockedRef.current = false; }, 120);
   };
@@ -215,6 +225,7 @@ export default function CognitiveLab() {
     attemptToken.current++;
     pausedAt.current = null;
     pausedDuration.current = 0;
+    presentedReactionRound.current = null;
     setPaused(false);
     beginReport();
     startedAt.current = Date.now();
@@ -254,7 +265,12 @@ export default function CognitiveLab() {
     scheduleReveal(1600);
   };
   const chooseReaction = (index: number) => {
-    acceptSingleAnswer(index === reactionRound.oddIndex, () => setReactionRound(makeReactionRound()));
+    if (!mounted.current || !foreground.current || pausedAt.current !== null || finishingRef.current || phaseRef.current !== 'play' || Date.now() >= clockDeadline.current || presentedReactionRound.current !== reactionRound) return;
+    // Consume this exact board synchronously. Repeated/stale events from it
+    // cannot count again, while the next committed board is immediately ready.
+    presentedReactionRound.current = null;
+    recordTrial(index === reactionRound.oddIndex);
+    setReactionRound(makeReactionRound());
   };
   const choosePressure = (answer: boolean) => {
     const correct=answer===pressureRound.correct;
