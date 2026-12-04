@@ -1,6 +1,6 @@
 workflows:
   ios-app-store-release:
-    name: Psychotechni Plus - Release QA
+    name: Psychotechni Plus - Signing Preflight
     instance_type: mac_mini_m2
     max_build_duration: 120
 
@@ -44,16 +44,24 @@ workflows:
           set -euo pipefail
           probe="$(mktemp -d)"
           trap 'rm -rf "$probe"' EXIT
-          app-store-connect certificates list --type DISTRIBUTION --type IOS_DISTRIBUTION --json > "$probe/apple.json"
+          for kind in DISTRIBUTION IOS_DISTRIBUTION; do
+            app-store-connect certificates list --type "$kind" --json > "$probe/$kind.json"
+          done
           security find-identity -v -p codesigning > "$probe/identities.txt"
           python3 - "$probe" <<'PY'
           import base64, datetime, hashlib, json, pathlib, re, sys
           directory = pathlib.Path(sys.argv[1])
           installed = set(re.findall(r'\b[0-9A-F]{40}\b', (directory / 'identities.txt').read_text()))
-          rows = json.loads((directory / 'apple.json').read_text())
-          if isinstance(rows, dict):
-              rows = rows.get('data', [])
-          assert isinstance(rows, list), 'Unexpected certificate listing format'
+          all_rows = {}
+          for kind in ('DISTRIBUTION', 'IOS_DISTRIBUTION'):
+              rows = json.loads((directory / (kind + '.json')).read_text())
+              if isinstance(rows, dict):
+                  rows = rows.get('data', [])
+              assert isinstance(rows, list), 'Unexpected certificate listing format'
+              print(f'Apple records ({kind}): {len(rows)}')
+              for row in rows:
+                  all_rows[row['id']] = row
+          rows = all_rows.values()
           now = datetime.datetime.now(datetime.timezone.utc)
           active = []
           for row in rows:
@@ -69,110 +77,8 @@ workflows:
           usable = [resource for resource, digest in active if digest in installed]
           print(f'Apple distribution certificates currently unexpired: {len(active)}; locally usable matching identities: {len(usable)}')
           if not usable:
-              print('No usable Apple distribution identity available from these Codemagic assets. No Apple assets changed.')
+              sys.exit('No usable Apple distribution identity available from these Codemagic assets. No Apple assets changed.')
+          for resource in usable:
+              print(f'Apple-active installed signing certificate resource: {resource}')
           PY
-
-      - name: Install dependencies
-        script: npm ci --no-audit --no-fund
-
-      - name: Validate production configuration
-        script: |
-          set -euo pipefail
-          required_vars="EXPO_PUBLIC_REVENUECAT_IOS_API_KEY EXPO_PUBLIC_ADMOB_IOS_APP_ID EXPO_PUBLIC_ADMOB_IOS_BANNER_AD_UNIT_ID EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL_AD_UNIT_ID EXPO_PUBLIC_ADMOB_IOS_REWARDED_AD_UNIT_ID"
-          for variable_name in $required_vars; do
-            eval "variable_value=\${$variable_name:-}"
-            if [ -z "$variable_value" ]; then
-              echo "Missing required Codemagic variable: $variable_name"
-              exit 1
-            fi
-          done
-
-      - name: Set next App Store build number
-        script: |
-          set -euo pipefail
-          latest_build_number=$(app-store-connect get-latest-build-number --platform IOS --all-versions "$APP_STORE_ID")
-          if ! [[ "$latest_build_number" =~ ^[0-9]{1,9}$ ]]; then
-            echo "Could not verify the latest iOS build number in App Store Connect."
-            exit 1
-          fi
-          next_build_number=$((10#$latest_build_number + 1))
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('app.json','utf8')); p.expo.ios={...(p.expo.ios||{}),buildNumber:process.argv[1]}; fs.writeFileSync('app.json',JSON.stringify(p,null,2)+'\n');" "$next_build_number"
-          app_version=$(node -p "require('./app.json').expo.version")
-          echo "Building App Store version ${app_version} (${next_build_number})"
-
-      - name: Generate native iOS project
-        script: |
-          set -euo pipefail
-          npx expo prebuild --platform ios --clean --no-install
-          test -d ios || { echo "Expo prebuild did not create the ios directory"; exit 1; }
-          test -f ios/Podfile || { echo "Expo prebuild did not create ios/Podfile"; exit 1; }
-
-      - name: Install CocoaPods
-        script: |
-          set -euo pipefail
-          cd ios
-          pod install --repo-update
-
-      - name: Align pod resource targets with the supported iOS SDK floor
-        script: |
-          set -euo pipefail
-          ruby -rxcodeproj -rrubygems <<'RUBY'
-          path = 'ios/Pods/Pods.xcodeproj'
-          floor = Gem::Version.new('15.0')
-          key = 'IPHONEOS_DEPLOYMENT_TARGET'
-          project = Xcodeproj::Project.open(path)
-          sets = [project.build_configurations, *project.targets.map(&:build_configurations)]
-          changed = 0
-          sets.flatten.each do |config|
-            value = config.build_settings[key]
-            next unless value.is_a?(String) && /\A\d+(\.\d+)*\z/.match?(value)
-            next unless Gem::Version.new(value) < floor
-            config.build_settings[key] = floor.to_s
-            changed += 1
-          end
-          project.save if changed.positive?
-          persisted = Xcodeproj::Project.open(path)
-          all = persisted.build_configurations + persisted.targets.flat_map(&:build_configurations)
-          remaining = all.count do |config|
-            v = config.build_settings[key]
-            v.is_a?(String) && /\A\d+(\.\d+)*\z/.match?(v) && Gem::Version.new(v) < floor
-          end
-          abort "Still #{remaining} explicit deployment targets below #{floor}" if remaining.positive?
-          puts "Updated #{changed} CocoaPods build configurations; app deployment settings unchanged."
-          RUBY
-
-      - name: Configure App Store signing
-        script: |
-          set -euo pipefail
-          xcode-project use-profiles
-
-      - name: Detect Xcode workspace and scheme
-        script: |
-          set -euo pipefail
-          workspace=$(find "$CM_BUILD_DIR/ios" -maxdepth 1 -name '*.xcworkspace' -print -quit)
-          if [ -z "$workspace" ]; then
-            echo "No Xcode workspace was generated"
-            exit 1
-          fi
-          scheme=$(xcodebuild -list -json -workspace "$workspace" | python3 -c 'import json,sys; data=json.load(sys.stdin); print(data["workspace"]["schemes"][0])')
-          if [ -z "$scheme" ]; then
-            echo "No shared Xcode scheme was found"
-            exit 1
-          fi
-          echo "XCODE_WORKSPACE=$workspace" >> "$CM_ENV"
-          echo "XCODE_SCHEME=$scheme" >> "$CM_ENV"
-          echo "Using workspace $workspace and scheme $scheme"
-
-      - name: Build signed IPA
-        script: |
-          set -euo pipefail
-          if ! xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"; then
-            echo "Xcode archive failed. Printing complete xcodebuild logs:"
-            find /tmp/xcodebuild_logs -type f -maxdepth 2 -print -exec cat {} \; || true
-            exit 1
-          fi
-
-    artifacts:
-      - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
 
