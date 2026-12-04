@@ -5,6 +5,13 @@ workflows:
     max_build_duration: 120
 
 
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: codex/ios-1-0-22-release-qa
+          include: true
+
     integrations:
       app_store_connect: psychotechniplus-codemagic
 
