@@ -1,17 +1,9 @@
 workflows:
   ios-app-store-release:
-    name: Psychotechni Plus - App Store
+    name: Psychotechni Plus - Release QA
     instance_type: mac_mini_m2
     max_build_duration: 120
 
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: claude/exam-prep-ios-app-DkN5g
-          include: true
-          source: true
-      cancel_previous_builds: true
 
     integrations:
       app_store_connect: psychotechniplus-codemagic
@@ -22,13 +14,16 @@ workflows:
       ios_signing:
         provisioning_profiles:
           - Psychotechni Plus Codemagic App Store 2026
+          - Psychotechni Plus App Store Profile 2026
         certificates:
           - Legionnaire Distribution 2026
+          - Psychotechni Plus Distribution 2026
+          - Qudurat Distribution 2026 v2
       vars:
         APP_STORE_ID: "6776568241"
         BUNDLE_ID: "com.psychotechniplus.app"
       node: 22.14.0
-      xcode: latest
+      xcode: "27.2"
       cocoapods: default
 
     cache:
@@ -37,6 +32,39 @@ workflows:
         - $CM_BUILD_DIR/node_modules
 
     scripts:
+      - name: Verify Apple signing identities without changing assets
+        script: |
+          set -euo pipefail
+          probe="$(mktemp -d)"
+          trap 'rm -rf "$probe"' EXIT
+          app-store-connect certificates list --type DISTRIBUTION --type IOS_DISTRIBUTION --json > "$probe/apple.json"
+          security find-identity -v -p codesigning > "$probe/identities.txt"
+          python3 - "$probe" <<'PY'
+          import base64, datetime, hashlib, json, pathlib, re, sys
+          directory = pathlib.Path(sys.argv[1])
+          installed = set(re.findall(r'\b[0-9A-F]{40}\b', (directory / 'identities.txt').read_text()))
+          rows = json.loads((directory / 'apple.json').read_text())
+          if isinstance(rows, dict):
+              rows = rows.get('data', [])
+          assert isinstance(rows, list), 'Unexpected certificate listing format'
+          now = datetime.datetime.now(datetime.timezone.utc)
+          active = []
+          for row in rows:
+              props = row.get('attributes', row)
+              expiry = props.get('expirationDate')
+              content = props.get('certificateContent')
+              if not expiry or not content:
+                  continue
+              if datetime.datetime.fromisoformat(expiry.replace('Z', '+00:00')) <= now:
+                  continue
+              digest = hashlib.sha1(base64.b64decode(content)).hexdigest().upper()
+              active.append((row.get('id'), digest))
+          usable = [resource for resource, digest in active if digest in installed]
+          print(f'Apple distribution certificates currently unexpired: {len(active)}; locally usable matching identities: {len(usable)}')
+          if not usable:
+              print('No usable Apple distribution identity available from these Codemagic assets. No Apple assets changed.')
+          PY
+
       - name: Install dependencies
         script: npm ci --no-audit --no-fund
 
@@ -78,6 +106,34 @@ workflows:
           cd ios
           pod install --repo-update
 
+      - name: Align pod resource targets with the supported iOS SDK floor
+        script: |
+          set -euo pipefail
+          ruby -rxcodeproj -rrubygems <<'RUBY'
+          path = 'ios/Pods/Pods.xcodeproj'
+          floor = Gem::Version.new('15.0')
+          key = 'IPHONEOS_DEPLOYMENT_TARGET'
+          project = Xcodeproj::Project.open(path)
+          sets = [project.build_configurations, *project.targets.map(&:build_configurations)]
+          changed = 0
+          sets.flatten.each do |config|
+            value = config.build_settings[key]
+            next unless value.is_a?(String) && /\A\d+(\.\d+)*\z/.match?(value)
+            next unless Gem::Version.new(value) < floor
+            config.build_settings[key] = floor.to_s
+            changed += 1
+          end
+          project.save if changed.positive?
+          persisted = Xcodeproj::Project.open(path)
+          all = persisted.build_configurations + persisted.targets.flat_map(&:build_configurations)
+          remaining = all.count do |config|
+            v = config.build_settings[key]
+            v.is_a?(String) && /\A\d+(\.\d+)*\z/.match?(v) && Gem::Version.new(v) < floor
+          end
+          abort "Still #{remaining} explicit deployment targets below #{floor}" if remaining.positive?
+          puts "Updated #{changed} CocoaPods build configurations; app deployment settings unchanged."
+          RUBY
+
       - name: Configure App Store signing
         script: |
           set -euo pipefail
@@ -113,8 +169,3 @@ workflows:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
 
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_app_store: true
-        cancel_previous_submissions: false
