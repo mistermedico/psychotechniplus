@@ -5,8 +5,8 @@ dist/
 dist-*/
 build/
 web-build/
-ios/
-android/
+/ios/
+/android/
 outputs/
 screenshots-*.png
 serve-*.log
