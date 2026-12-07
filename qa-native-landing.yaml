@@ -1,0 +1,10 @@
+appId: com.psychotechniplus.app
+---
+- extendedWaitUntil:
+    visible: "המשך חינמי כאורח.*"
+    timeout: 30000
+- assertVisible: "דיוק בתרגול לדוגמה"
+- assertVisible: "פסיכוטכני פלוס"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: landing-first-launch
