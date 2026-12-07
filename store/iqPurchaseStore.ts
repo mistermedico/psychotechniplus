@@ -96,6 +96,7 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
         apply(info, expected);
         return { success: true, ownedTests: info.ownedTests, isPremium: useUserStore.getState().isPremium };
       } catch (error) {
+        if (cancelled(error)) return { success: false, cancelled: true, ownedTests: [], isPremium: useUserStore.getState().isPremium };
         const message = owner() === expected ? errorText(error) : changed;
         if (owner() === expected) set({ error: message });
         return { success: false, ownedTests: [], isPremium: false, error: message };

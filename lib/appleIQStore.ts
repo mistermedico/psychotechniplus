@@ -29,6 +29,7 @@ function required(): AppleIQModule {
 }
 function appleError(error: unknown): never {
   const text = error instanceof Error ? error.message : String(error);
+  if (/IQ_USER_CANCELLED/.test(text)) throw { userCancelled: true };
   if (/IQ_OWNERSHIP_CONFLICT/.test(text)) throw new Error('הרכישה בחשבון Apple זה משויכת לחשבון אחר באפליקציה. יש להתחבר לחשבון שבו נרכשה.');
   if (/IQ_OWNER_(CHANGED|REQUIRED)/.test(text)) throw new Error('חשבון המשתמש השתנה. יש להתחבר שוב ולשחזר רכישות.');
   if (/IQ_BUSY/.test(text)) throw new Error('פעולת רכישה או שחזור כבר בתהליך.');

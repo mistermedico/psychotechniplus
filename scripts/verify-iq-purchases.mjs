@@ -121,6 +121,13 @@ test('native ownership conflict never charges and explains original-account rest
   const result=await f.store.getState().purchase('logic');assert.equal(result.success,false);assert.match(result.error,/חשבון אחר/);assert.equal(charged,0);
 });
 
+test('cancelled Apple restore settles quietly and preserves existing access',async()=>{
+  const f=storeFixture({restoreIQTests:async()=>{throw {userCancelled:true};}});
+  f.user.setPremium(true);f.store.setState({ownerId:'alice',ownedTests:['logic']});
+  assert.deepEqual(await f.store.getState().restore(),{success:false,cancelled:true,ownedTests:[],isPremium:true});
+  assert.equal(f.store.getState().error,null);assert.deepEqual(f.store.getState().ownedTests,['logic']);assert.equal(f.store.getState().isRestoring,false);
+});
+
 test('refund update arriving during a purchase is refreshed after the purchase settles',async()=>{
   const pending=deferred();let current=info();const f=storeFixture({refreshVerifiedIQEntitlements:async()=>current,buyIQTest:()=>pending.promise});
   const purchase=f.store.getState().purchase('logic');await new Promise(resolve=>setImmediate(resolve));

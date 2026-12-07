@@ -7,6 +7,7 @@ enum IQStoreFailure: String, LocalizedError {
   case unavailable = "IQ_UNAVAILABLE"
   case ownershipConflict = "IQ_OWNERSHIP_CONFLICT"
   case verificationFailed = "IQ_VERIFICATION_FAILED"
+  case cancelled = "IQ_USER_CANCELLED"
   var errorDescription: String? { rawValue }
 }
 

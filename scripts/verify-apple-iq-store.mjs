@@ -53,3 +53,10 @@ test('native transaction updates and foreground both request current verificatio
 test('catalog outage preserves verified restore but leaves charging unavailable',async()=>{
   const f=fixture();f.value=snapshot(alice,['logic']);f.native.getProducts=async()=>{throw Error('offline');};const result=await f.service.restoreIQTests(alice);assert.deepEqual(result.ownedTests,['logic']);assert.deepEqual(result.purchasableTests,[]);
 });
+
+test('Apple restore user cancellation is distinct from verification failure',async()=>{
+  const f=fixture();f.native.restore=async()=>{throw Error('IQ_USER_CANCELLED');};
+  await assert.rejects(f.service.restoreIQTests(alice),e=>e.userCancelled===true);
+  f.native.restore=async()=>{throw Error('offline');};
+  await assert.rejects(f.service.restoreIQTests(alice),e=>e instanceof Error && !e.userCancelled);
+});

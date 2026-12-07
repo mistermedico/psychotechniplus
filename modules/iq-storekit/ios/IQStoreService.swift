@@ -17,6 +17,19 @@ actor IQStoreService {
   private var generation = 0
   private var busy = false
 
+  static func isCancellation(_ error: Error, depth: Int = 0) -> Bool {
+    guard depth < 4 else { return false }
+    if (error as? SKError)?.code == .paymentCancelled { return true }
+    if let error = error as? StoreKitError {
+      switch error {
+      case .userCancelled: return true
+      case .systemError(let underlying): return isCancellation(underlying, depth: depth + 1)
+      default: return false
+      }
+    }
+    return false
+  }
+
   func setOwner(_ value: String?) throws {
     let parsed: UUID?
     if let value {
@@ -100,7 +113,7 @@ actor IQStoreService {
     do { result = try await product.purchase(options: [.appAccountToken(id)]) }
     catch {
       try validate(id, revision)
-      if (error as? SKError)?.code == .paymentCancelled { return ["status": "cancelled"] }
+      if Self.isCancellation(error) { return ["status": "cancelled"] }
       throw error
     }
     try validate(id, revision)
@@ -125,7 +138,12 @@ actor IQStoreService {
     guard !busy else { throw IQStoreFailure.busy }
     busy = true
     defer { busy = false }
-    try await AppStore.sync()
+    do { try await AppStore.sync() }
+    catch {
+      try validate(id, revision)
+      if Self.isCancellation(error) { throw IQStoreFailure.cancelled }
+      throw error
+    }
     try validate(id, revision)
     return try await snapshot(value)
   }
