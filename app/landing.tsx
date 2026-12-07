@@ -233,6 +233,7 @@ export default function LandingScreen() {
         {/* ─── Nav Bar ─── */}
         <Animated.View style={[styles.navShell, { opacity: navOpacity }]}>
           <BlurView intensity={26} tint="dark" style={styles.navBar}>
+            <Text style={styles.navAppName}>פסיכוטכני פלוס</Text>
             <Pressable
               onPress={handleLogin}
               accessibilityRole="button"
@@ -241,10 +242,6 @@ export default function LandingScreen() {
             >
               <Text style={styles.navLoginText}>כניסה</Text>
             </Pressable>
-            <View style={styles.navBrand}>
-              <Text style={styles.navBrandMark}>PT+</Text>
-              <Text style={styles.navAppName}>PsychoTechniPlus</Text>
-            </View>
           </BlurView>
         </Animated.View>
 
@@ -282,16 +279,13 @@ export default function LandingScreen() {
               <View style={styles.logoGlow} />
             </View>
 
-            <Text style={styles.appName}>פסיכוטכניPlus</Text>
+            <Text style={styles.appName}>פסיכוטכני פלוס</Text>
             <Text style={styles.tagline}>התכונן לפסיכוטכני עם תרגול מותאם לרמה, סימולציות, מעבדת ביצועים ומשוב אישי.</Text>
             <Text style={styles.subTagline}>מנוע אדפטיבי · תרגול חכם · סימולציות מלאות</Text>
 
             <View style={styles.heroPreview}>
               <BlurView intensity={28} tint="dark" style={styles.heroPreviewBlur}>
-                <View style={styles.previewHeader}>
-                  <Text style={styles.previewPill}>דוגמה לדוח</Text>
-                  <Text style={styles.previewTitle}>דיוק אימון בזמן אמת</Text>
-                </View>
+                <Text style={styles.previewTitle}>דיוק בתרגול לדוגמה</Text>
                 <View style={styles.previewScoreRow}>
                   <Text style={styles.previewScore}>87%</Text>
                   <View style={styles.previewGraph}>
@@ -300,10 +294,7 @@ export default function LandingScreen() {
                     ))}
                   </View>
                 </View>
-                <View style={styles.previewFooter}>
-                  <Text style={styles.previewFooterText}>דוגמה לנושא לשיפור: סדרות כמותיות</Text>
-                  <Text style={styles.previewFooterBadge}>המלצת תרגול</Text>
-                </View>
+                <Text style={styles.previewFooterText}>בדוגמה הזו כדאי לתרגל סדרות כמותיות.</Text>
               </BlurView>
             </View>
 
@@ -532,7 +523,7 @@ export default function LandingScreen() {
               <View style={styles.finalCtaGlow} />
               <Text style={styles.finalCtaTitle}>מוכן לתרגל לפסיכוטכני?</Text>
               <Text style={styles.finalCtaSub}>
-                התחל לתרגל שאלות, סימולציות והסברים ב-PsychoTechniPlus
+                תרגול שאלות וסימולציות עם הסברים בעברית
               </Text>
               <Animated.View style={{ transform: [{ scale: ctaPressScale }] }}>
                 <Pressable
@@ -639,22 +630,6 @@ const styles = StyleSheet.create({
     direction: 'ltr',
     writingDirection: 'rtl',
   },
-  navBrand: {
-    direction: 'ltr',
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: 8,
-  },
-  navBrandMark: {
-    fontFamily: FontFamily.bold,
-    fontSize: 11,
-    color: '#fff',
-    backgroundColor: Colors.primary,
-    borderRadius: Radius.full,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    overflow: 'hidden',
-  },
   navAppName: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.base,
@@ -756,18 +731,7 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: 'rgba(15,23,42,0.42)',
   },
-  previewHeader: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  previewTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#F8FAFC', textAlign: 'right' },
-  previewPill: {
-    fontFamily: FontFamily.bold,
-    fontSize: 10,
-    color: Colors.cyan,
-    backgroundColor: 'rgba(34,211,238,0.12)',
-    borderRadius: Radius.full,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    overflow: 'hidden',
-  },
+  previewTitle: { alignSelf: 'stretch', marginBottom: 12, fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#F8FAFC', textAlign: 'right' },
   previewScoreRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 16 },
   previewScore: { fontFamily: FontFamily.heading, fontSize: 46, color: Colors.success },
   previewGraph: { direction: 'ltr', flex: 1, flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 7, height: 96 },
@@ -778,18 +742,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
   },
-  previewFooter: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14 },
-  previewFooterText: { flex: 1, fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: '#CBD5E1', textAlign: 'right' },
-  previewFooterBadge: {
-    fontFamily: FontFamily.bold,
-    fontSize: 10,
-    color: '#111827',
-    backgroundColor: Colors.warning,
-    borderRadius: Radius.full,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    overflow: 'hidden',
-  },
+  previewFooterText: { alignSelf: 'stretch', marginTop: 14, fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: '#CBD5E1', textAlign: 'right' },
 
   // CTA in hero
   ctaPrimaryWrap: { width: '100%', marginBottom: 12, position: 'relative' },
