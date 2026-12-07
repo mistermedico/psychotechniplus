@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
 
   emptyWrap: { direction: 'ltr', alignItems: 'center', padding: 32 },
   emptyIcon: { fontSize: 40, marginBottom: 8 },
-  emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary },
+  emptyText: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary },
 
   // Form
   formHeader: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },

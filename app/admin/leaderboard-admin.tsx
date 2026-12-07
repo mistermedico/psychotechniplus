@@ -215,5 +215,5 @@ const styles = StyleSheet.create({
   excludeBtn: { direction: 'ltr', paddingHorizontal: 10, paddingVertical: 8, borderRadius: Radius.lg, alignItems: 'center', minWidth: 60 },
   excludeBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.text },
   empty: { direction: 'ltr', alignItems: 'center', paddingVertical: 40 },
-  emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary },
+  emptyText: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary },
 });

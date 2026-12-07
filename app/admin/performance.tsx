@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
   loadingWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary },
+  loadingText: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary },
 
   content: { padding: 16, paddingBottom: 40 },
 

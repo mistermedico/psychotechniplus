@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   heroSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#64748B', textAlign: 'right', marginTop: 2 },
   heroStats: { direction: 'ltr', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: Radius.xl, paddingHorizontal: 16, paddingVertical: 8 },
   heroCount: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.primary },
-  heroCountLabel: { fontFamily: FontFamily.regular, fontSize: 10, color: '#64748B' },
+  heroCountLabel: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: 10, color: '#64748B' },
 
   searchWrap: {},
   searchInput: {
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
 
   emptyWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
   emptyIcon: { fontSize: 48, marginBottom: 12 },
-  emptyText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#475569', marginBottom: 6 },
+  emptyText: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#475569', marginBottom: 6 },
   emptyHint: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#334155', textAlign: 'right' },
 
   clearFab: {

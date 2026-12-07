@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
 
   empty: { direction: 'ltr', alignItems: 'center', paddingVertical: 40, gap: 8 },
   emptyIcon: { fontSize: 40 },
-  emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary },
+  emptyText: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary },
   empty2: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary, textAlign: 'right', padding: 16 },
 
   challengeCard: {

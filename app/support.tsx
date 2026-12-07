@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   refreshBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.lg, backgroundColor: Colors.primaryLighter },
   refreshText: { fontFamily: FontFamily.bold, color: Colors.primaryLight, fontSize: FontSize.xs },
   emptyCard: { direction: 'ltr', borderRadius: Radius.xl, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.border, padding: 18, alignItems: 'center' },
-  emptyTitle: { fontFamily: FontFamily.bold, color: Colors.text, fontSize: FontSize.base },
+  emptyTitle: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.bold, color: Colors.text, fontSize: FontSize.base },
   emptyText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, color: Colors.textSecondary, fontSize: FontSize.sm, textAlign: 'right', marginTop: 4 },
   ticketCard: { backgroundColor: Colors.surface, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border, padding: 14, marginBottom: 12 },
   ticketTop: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },

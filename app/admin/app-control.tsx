@@ -666,7 +666,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text,
     minWidth: 60, textAlign: 'center',
   },
-  limitUnit: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
+  limitUnit: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
   limitInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   limitLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
   limitDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, marginTop: 2, textAlign: 'right' },
