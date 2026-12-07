@@ -346,7 +346,8 @@ const styles = StyleSheet.create({
   },
 
   // Coming-soon overlay covers the entire card
-  comingSoonOverlay: { direction: 'ltr', 
+  comingSoonOverlay: {
+    direction: 'ltr',
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(8,10,18,0.72)',
     borderRadius: Radius.xl,
@@ -397,7 +398,8 @@ const styles = StyleSheet.create({
   },
 
   // Topic row: right side = info, left side = chip
-  topicRow: { direction: 'ltr', 
+  topicRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -412,14 +414,15 @@ const styles = StyleSheet.create({
   topicLocked: { opacity: 0.5 },
 
   // Right side: icon + text block
-  topicInfo: { direction: 'ltr', 
+  topicInfo: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 12,
     flex: 1,
   },
   topicIcon: { fontSize: 24 },
-  topicTextBlock: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  topicTextBlock: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   topicName: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.base,
@@ -433,7 +436,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 2,
   },
-  topicProgressRow: { direction: 'ltr', 
+  topicProgressRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,
@@ -450,7 +454,8 @@ const styles = StyleSheet.create({
   lockIcon: { fontSize: 18 },
 
   // "תרגל ←" chip button
-  practiceChip: { direction: 'ltr', 
+  practiceChip: {
+    direction: 'ltr',
     borderWidth: 1.5,
     borderRadius: Radius.xl,
     paddingHorizontal: 12,

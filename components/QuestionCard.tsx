@@ -283,7 +283,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                   style={({ pressed }) => [
                     styles.optionBase,
                     getOptionStyle(opt.id),
-                    { direction: 'ltr',  flexDirection: optDir === 'rtl' ? 'row-reverse' : 'row' },
+                    { direction: 'ltr', flexDirection: optDir === 'rtl' ? 'row-reverse' : 'row' },
                     pressed && !revealed && { transform: [{ scale: 0.98 }] },
                   ]}
                 >
@@ -324,7 +324,8 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
     borderRightColor: Colors.primary,
   },
-  passageHeaderRow: { direction: 'ltr', 
+  passageHeaderRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -364,7 +365,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     ...Shadow.md,
   },
-  badgeRow: { direction: 'ltr', 
+  badgeRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 6,
     marginBottom: 10,
@@ -411,14 +413,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  optionGridCell: { direction: 'ltr', 
+  optionGridCell: {
+    direction: 'ltr',
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     padding: 8,
     alignItems: 'center',
     minHeight: 44,
   },
-  imageAnswer: { direction: 'ltr',  alignSelf: 'stretch', alignItems: 'center', minHeight: 44, minWidth: 0 },
+  imageAnswer: { direction: 'ltr', alignSelf: 'stretch', alignItems: 'center', minHeight: 44, minWidth: 0 },
   optionGridImage: {
     width: '100%',
     backgroundColor: '#FFFFFF',
@@ -444,7 +447,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 
-  optionBase: { direction: 'ltr', 
+  optionBase: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     borderRadius: Radius.lg,
@@ -470,7 +474,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.danger,
   },
 
-  optionIconBox: { direction: 'ltr', 
+  optionIconBox: {
+    direction: 'ltr',
     minWidth: 28,
     minHeight: 28,
     borderRadius: Radius.full,

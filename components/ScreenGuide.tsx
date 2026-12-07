@@ -288,7 +288,8 @@ export default function ScreenGuide() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { direction: 'ltr', 
+  wrap: {
+    direction: 'ltr',
     position: 'absolute',
     left: 12,
     right: 12,
@@ -306,12 +307,14 @@ const styles = StyleSheet.create({
     padding: 12,
     ...Shadow.md,
   },
-  header: { direction: 'ltr', 
+  header: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 10,
   },
-  titleWrap: { direction: 'ltr', 
+  titleWrap: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -336,7 +339,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  features: { direction: 'ltr', 
+  features: {
+    direction: 'ltr',
     marginTop: 10,
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
@@ -356,7 +360,8 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'right',
   },
-  infoIcon: { direction: 'ltr', 
+  infoIcon: {
+    direction: 'ltr',
     width: 34,
     height: 34,
     borderRadius: Radius.full,
@@ -364,7 +369,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.primaryLighter,
   },
-  iconButton: { direction: 'ltr', 
+  iconButton: {
+    direction: 'ltr',
     width: 34,
     height: 34,
     borderRadius: Radius.full,
@@ -372,7 +378,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.surface,
   },
-  collapsed: { direction: 'ltr', 
+  collapsed: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,

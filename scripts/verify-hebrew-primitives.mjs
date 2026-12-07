@@ -103,4 +103,3 @@ test('native launch no longer relies on a persisted forceRTL(true) and the navig
  const tabs=readFileSync(join(root,'app/(tabs)/_layout.tsx'),'utf8');
  assert.match(tabs,/tabBarStyle:\s*\{\s*direction:\s*'rtl'/);
 });
-

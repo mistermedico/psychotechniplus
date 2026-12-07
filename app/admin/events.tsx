@@ -160,7 +160,7 @@ export default function AdminEventsScreen() {
                 ['upgrade_click','לחיצה על שדרוג'], ['paywall_view','צפייה בפרימיום'], ['plan_select','בחירת תוכנית'], ['auth_required','מעבר להרשמה או כניסה'],
                 ['checkout_start','התחלת תשלום'], ['checkout_success','הצלחה לפי האפליקציה'], ['checkout_cancel','ביטול בחנות'],
                 ['checkout_error','שגיאה ברכישה'], ['checkout_unfinished','התחילו תשלום ללא הצלחה מדווחת (24 ש׳+)'], ['paywall_close','סגירת מסך פרימיום'], ['restore_success','שחזור רכישה']
-              ].map(([stage,label]) => <View key={stage} style={{ direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              ].map(([stage,label]) => <View key={stage} style={{ direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={{ flex: 1, color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'right' }}>{label}</Text>
                 <Text style={{ color: Colors.text, fontFamily: FontFamily.bold }}>{Number(funnel.find(row => row.platform === platform && row.stage === stage)?.journeys ?? 0)}</Text>
               </View>)}
@@ -284,13 +284,15 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  statsRow: { direction: 'ltr', 
+  statsRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 10,
     marginTop: 18,
   },
-  statCard: { direction: 'ltr', 
+  statCard: {
+    direction: 'ltr',
     flexGrow: 1,
     minWidth: Platform.OS === 'web' ? 150 : 140,
     backgroundColor: 'rgba(15,23,42,0.72)',
@@ -315,7 +317,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  toolbar: { direction: 'ltr', 
+  toolbar: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 10,
     alignItems: 'center',
@@ -346,7 +349,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  filters: { direction: 'ltr', 
+  filters: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 8,
     paddingBottom: 12,
@@ -398,7 +402,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148,163,184,0.22)',
     ...Shadow.md,
   },
-  eventTop: { direction: 'ltr', 
+  eventTop: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -441,7 +446,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  metaGrid: { direction: 'ltr', 
+  metaGrid: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,

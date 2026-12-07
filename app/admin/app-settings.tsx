@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   },
   dangerTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.danger, textAlign: 'right', marginBottom: 6 },
   dangerDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', lineHeight: 20, marginBottom: 14 },
-  switchRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  switchRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   switchLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm },
 
   settingsCard: {
@@ -249,22 +249,23 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.border, marginBottom: 16, ...Shadow.sm,
   },
   divider: { height: 1, backgroundColor: Colors.border, marginHorizontal: 16 },
-  switchRowInCard: { direction: 'ltr', 
+  switchRowInCard: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center', gap: 12,
     paddingHorizontal: 16, paddingVertical: 14,
   },
   switchLabelCard: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.text, flex: 1, textAlign: 'right' },
 
   saveBtn: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  saveBtnGrad: { direction: 'ltr',  paddingVertical: 16, alignItems: 'center' },
+  saveBtnGrad: { direction: 'ltr', paddingVertical: 16, alignItems: 'center' },
   saveBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
 
   dbCard: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
     borderWidth: 1, borderColor: Colors.border, marginBottom: 20, ...Shadow.sm,
   },
-  dbRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', padding: 16, gap: 12 },
-  dbInfo: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  dbRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', padding: 16, gap: 12 },
+  dbInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   dbLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.text },
   dbDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'right', marginTop: 2 },
   dbBtn: {
@@ -284,9 +285,9 @@ const styles = StyleSheet.create({
 });
 
 const siStyles = StyleSheet.create({
-  row: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  row: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   label: { flex: 1, fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.text, textAlign: 'right' },
-  inputWrap: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
+  inputWrap: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
   input: {
     backgroundColor: Colors.background, borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.border,
@@ -298,7 +299,7 @@ const siStyles = StyleSheet.create({
 });
 
 const infoRowStyles = StyleSheet.create({
-  row: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', paddingVertical: 6 },
+  row: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', paddingVertical: 6 },
   label: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary },
   value: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text },
 });

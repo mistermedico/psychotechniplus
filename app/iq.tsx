@@ -146,7 +146,7 @@ function useAttempt(key: string, form: IQForm) {
   return { attempt, current, ready, save, saveError };
 }
 
-function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; leave: () => void }) {
+export function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; leave: () => void }) {
   const storageKey = 'iq-practice:v1:' + owner + ':' + form.id;
   const { attempt, current, ready, save, saveError } = useAttempt(storageKey, form);
   const [now, setNow] = useState(Date.now);
@@ -429,10 +429,20 @@ export default function IQScreen() {
   const isAdmin = useAdminStore((state) => state.isAdmin);
   const store = useIQPurchaseStore();
   useEffect(() => {
-    void store.loadProducts();
-    void store.refreshEntitlements();
+    const refresh = () => {
+      const purchases = useIQPurchaseStore.getState();
+      if (!purchases.isPurchasing && !purchases.isRestoring) {
+        void purchases.loadProducts();
+        void purchases.refreshEntitlements();
+      }
+    };
+    refresh();
     setRestoreMessage('');
     setSelected(null);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => subscription.remove();
   }, [userId, isGuest]);
   const owns = (form: IQForm) =>
     isPremium || isAdmin || (!!userId && store.ownerId === userId && store.ownedTests.includes(form.id));

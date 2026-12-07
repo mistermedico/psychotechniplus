@@ -1418,7 +1418,7 @@ export default function PracticeSession() {
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showLive }} onPress={() => setShowLive(v => !v)} style={{ minHeight: 32, justifyContent: 'center' }}>
             <Text style={{ color: Colors.primaryLight, fontFamily: FontFamily.bold, textAlign: 'right', fontSize: 13 }}>{showLive ? 'הסתר מדדים בזמן אמת' : 'הצג מדדים בזמן אמת'} · קושי {question.difficulty}/10</Text>
           </Pressable>
-          {showLive && <View style={{ direction: 'ltr',  flexDirection: 'row', gap: 6 }}>
+          {showLive && <View style={{ direction: 'ltr', flexDirection: 'row', gap: 6 }}>
             {[[ 'דיוק', live.accuracy === null ? '—' : `${live.accuracy}%` ], ['רצף נכון', String(live.streak)], ['זמן חציוני', live.medianMs === null ? '—' : `${Math.round(live.medianMs/1000)} שנ׳`], ...(isAdaptive ? [['מדד אימון', ability.attempts ? `${ability.value}/10` : '—']] : [])].map(([label,value]) => <View key={label} style={{ flex: 1, minWidth: 0, paddingVertical: 7, paddingHorizontal: 3, borderRadius: 10, backgroundColor: '#182238' }}><Text style={{ color: Colors.text, fontFamily: FontFamily.bold, textAlign: 'center', fontSize: 14 }}>{value}</Text><Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'center', fontSize: 10 }}>{label}</Text></View>)}
           </View>}
         </View>
@@ -1594,24 +1594,25 @@ export default function PracticeSession() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
-  loading: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  loading: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   loadingText: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'center' },
   loadErrorBtn: { backgroundColor: Colors.primary, borderRadius: Radius.xl, paddingHorizontal: 28, paddingVertical: 14 },
   loadErrorBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
   // Rest screen between simulation sections
-  restScreen: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  restScreen: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   restIcon: { fontSize: 64, marginBottom: 20 },
   restTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: '#fff', textAlign: 'center', lineHeight: 30, marginBottom: 12 },
   restNext: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: '#94A3B8', textAlign: 'center', marginBottom: 32 },
-  restCountdownWrap: { direction: 'ltr',  width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 24, borderWidth: 2, borderColor: Colors.primary },
+  restCountdownWrap: { direction: 'ltr', width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 24, borderWidth: 2, borderColor: Colors.primary },
   restCountdown: { fontFamily: FontFamily.heading, fontSize: 42, color: Colors.primary },
   restCountdownLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#94A3B8' },
   restSkipBtn: { backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: Radius.lg, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   restSkipText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#fff' },
   restQuitBtn: { marginTop: 12, backgroundColor: 'transparent', borderColor: 'rgba(248,113,113,0.5)' },
 
-  header: { direction: 'ltr', 
+  header: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     width: '100%',
@@ -1623,7 +1624,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  quitBtn: { direction: 'ltr', 
+  quitBtn: {
+    direction: 'ltr',
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -1632,7 +1634,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quitText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.textSecondary },
-  headerCenter: { direction: 'ltr',  flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
+  headerCenter: { direction: 'ltr', flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
   headerTopic: {
     width: '100%',
     fontFamily: FontFamily.bold,
@@ -1641,7 +1643,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   headerProgress: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, marginTop: 2 },
-  timerBadge: { direction: 'ltr', 
+  timerBadge: {
+    direction: 'ltr',
     width: 48,
     height: 36,
     borderRadius: 18,
@@ -1712,7 +1715,8 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
 
-  showExplanationBtn: { direction: 'ltr', 
+  showExplanationBtn: {
+    direction: 'ltr',
     backgroundColor: Colors.primaryLighter,
     borderRadius: Radius.xl,
     padding: 14,
@@ -1726,7 +1730,8 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
 
-  autoAdvanceBanner: { direction: 'ltr', 
+  autoAdvanceBanner: {
+    direction: 'ltr',
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,
     padding: 10,
@@ -1751,7 +1756,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.border,
   },
-  actionsRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10, alignItems: 'stretch' },
+  actionsRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10, alignItems: 'stretch' },
   skipBtn: {
     paddingVertical: 16,
     paddingHorizontal: 16,
@@ -1765,18 +1770,20 @@ const styles = StyleSheet.create({
   skipText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.textSecondary },
   confirmBtn: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
   confirmBtnDisabled: { shadowOpacity: 0 },
-  confirmBtnGrad: { direction: 'ltr',  paddingVertical: 16, alignItems: 'center' },
+  confirmBtnGrad: { direction: 'ltr', paddingVertical: 16, alignItems: 'center' },
   confirmText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
   nextBtn: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  nextBtnGrad: { direction: 'ltr',  paddingVertical: 18, alignItems: 'center' },
+  nextBtnGrad: { direction: 'ltr', paddingVertical: 18, alignItems: 'center' },
   nextText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
 
-  quickActions: { direction: 'ltr', 
+  quickActions: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 10,
   },
-  quickBtn: { direction: 'ltr', 
+  quickBtn: {
+    direction: 'ltr',
     flex: 1,
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -1859,11 +1866,13 @@ const styles = StyleSheet.create({
     minHeight: 100,
     textAlignVertical: 'top',
   },
-  noteModalActions: { direction: 'ltr', 
+  noteModalActions: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 12,
   },
-  noteCancelBtn: { direction: 'ltr', 
+  noteCancelBtn: {
+    direction: 'ltr',
     flex: 1,
     paddingVertical: 14,
     borderRadius: Radius.xl,
@@ -1877,7 +1886,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.base,
     color: Colors.textSecondary,
   },
-  noteSaveBtn: { direction: 'ltr', 
+  noteSaveBtn: {
+    direction: 'ltr',
     flex: 1,
     paddingVertical: 14,
     borderRadius: Radius.xl,

@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 14,
   },
-  center: { direction: 'ltr',  alignItems: 'center', gap: 12 },
+  center: { direction: 'ltr', alignItems: 'center', gap: 12 },
   emoji: { fontSize: 52, textAlign: 'center' },
   title: {
     fontFamily: FontFamily.heading,
@@ -313,7 +313,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: 4,
   },
-  submitGrad: { direction: 'ltr', 
+  submitGrad: {
+    direction: 'ltr',
     paddingVertical: 17,
     alignItems: 'center',
   },
@@ -322,7 +323,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.lg,
     color: '#fff',
   },
-  secondaryBtn: { direction: 'ltr', 
+  secondaryBtn: {
+    direction: 'ltr',
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',

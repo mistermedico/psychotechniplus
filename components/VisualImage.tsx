@@ -93,10 +93,11 @@ export function isVisualSvg(uri?: string | null): boolean { return isSvgDataUri(
 
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', direction: 'ltr' },
-  missingBox: { direction: 'ltr', 
+  missingBox: {
+    direction: 'ltr',
     borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
     backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12,
   },
-  loadingBox: { direction: 'ltr',  backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12 },
+  loadingBox: { direction: 'ltr', backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12 },
   missingText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', writingDirection: 'rtl' },
 });

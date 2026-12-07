@@ -40,7 +40,7 @@ export function PremiumUpgradeCard({
         colors={['#242B55', '#3E3E83', '#5146A1']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.card, compact && styles.compactCard, compactWidth && { direction: 'ltr',  flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}
+        style={[styles.card, compact && styles.compactCard, compactWidth && { direction: 'ltr', flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}
       >
         <View style={styles.copy}>
           <Text style={styles.title}>{title}</Text>
@@ -62,7 +62,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pressed: { opacity: 0.88 },
-  card: { direction: 'ltr', 
+  card: {
+    direction: 'ltr',
     minHeight: 132,
     paddingHorizontal: 20,
     paddingVertical: 18,
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   compactCard: { minHeight: 108, paddingVertical: 14 },
-  copy: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  copy: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   title: {
     color: '#FFFFFF',
     fontFamily: FontFamily.bold,
@@ -88,7 +89,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  action: { direction: 'ltr', 
+  action: {
+    direction: 'ltr',
     minWidth: 116,
     minHeight: 44,
     paddingHorizontal: 12,

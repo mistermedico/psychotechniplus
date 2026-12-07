@@ -147,7 +147,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Shadow.md,
   },
-  header: { direction: 'ltr', 
+  header: {
+    direction: 'ltr',
     minHeight: 28,
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -160,7 +161,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  closeButton: { direction: 'ltr', 
+  closeButton: {
+    direction: 'ltr',
     width: 28,
     height: 28,
     borderRadius: 14,
@@ -173,13 +175,15 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 24,
   },
-  contentRow: { direction: 'ltr', 
+  contentRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 14,
     marginTop: 10,
   },
-  copy: { direction: 'ltr', 
+  copy: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -207,7 +211,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  iconWrap: { direction: 'ltr', 
+  iconWrap: {
+    direction: 'ltr',
     width: 54,
     height: 54,
     borderRadius: 27,
@@ -222,7 +227,8 @@ const styles = StyleSheet.create({
     fontSize: 27,
     color: '#93C5FD',
   },
-  cta: { direction: 'ltr', 
+  cta: {
+    direction: 'ltr',
     height: 46,
     marginTop: 15,
     paddingHorizontal: 16,

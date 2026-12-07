@@ -1,0 +1,17 @@
+// Temporary verification branch only. Never merge into a release branch.
+import React, {useEffect,useState} from 'react';
+import {useLocalSearchParams} from 'expo-router';
+import {View} from 'react-native';
+import {AttemptScreen} from './iq';
+import Home from './(tabs)/index';
+import {iqForms} from '../data/iqTests';
+import {useUserStore} from '../store/userStore';
+export default function NativeQA(){
+ const {screen}=useLocalSearchParams<{screen:string}>();
+ const [ready,setReady]=useState(false);
+ useEffect(()=>{useUserStore.setState({isLoaded:true,isAuthenticated:true,isGuest:true,userId:'native-qa-fixture',name:'משתמש לבדיקה',hasCompletedOnboarding:true,isPremium:false});setReady(true);},[]);
+ if(!ready)return <View/>;
+ if(screen==='home')return <Home/>;
+ const form=iqForms.find(f=>f.id===screen);
+ return form?<AttemptScreen key={form.id} form={form} owner="native-qa-fixture" leave={()=>{}}/>:<View/>;
+}

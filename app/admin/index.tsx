@@ -531,7 +531,7 @@ function LoginScreen({ email, setEmail, password, setPassword, error, loading, o
 }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#0F172A' }}>
-      <KeyboardAvoidingView style={{ direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Text style={styles.loginIconText}>ניהול</Text>
         <Text style={{ fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: '#fff', marginBottom: 4 }}>
           כניסה למנהל
@@ -572,7 +572,8 @@ function LoginScreen({ email, setEmail, password, setPassword, error, loading, o
         <Pressable
           onPress={onSubmit}
           disabled={loading}
-          style={({ pressed }) => [{ direction: 'ltr', 
+          style={({ pressed }) => [{
+            direction: 'ltr',
             backgroundColor: Colors.primary,
             borderRadius: Radius.lg,
             padding: 16,
@@ -628,32 +629,36 @@ const styles = StyleSheet.create({
   },
 
   // Hero
-  hero: { direction: 'ltr', 
+  hero: {
+    direction: 'ltr',
     padding: 24,
     paddingTop: 28,
     paddingBottom: 32,
     alignItems: 'flex-end',
   },
-  heroTop: { direction: 'ltr', 
+  heroTop: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 12,
     marginBottom: 16,
     width: '100%',
   },
-  avatar: { direction: 'ltr', 
+  avatar: {
+    direction: 'ltr',
     width: 52, height: 52, borderRadius: 26,
     backgroundColor: Colors.primary,
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 2, borderColor: Colors.primaryLight,
   },
   avatarText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
-  heroInfo: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  heroInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   heroDate: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#64748B' },
   heroStatus: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#10B981', marginTop: 2 },
   heroTitle: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: '#fff' },
   heroSub: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#64748B', marginTop: 2 },
-  adminBadgesRow: { direction: 'ltr', 
+  adminBadgesRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
@@ -696,7 +701,8 @@ const styles = StyleSheet.create({
   },
   logoutText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#94A3B8' },
 
-  syncPanel: { direction: 'ltr', 
+  syncPanel: {
+    direction: 'ltr',
     marginHorizontal: 16,
     marginTop: 14,
     backgroundColor: '#111827',
@@ -713,7 +719,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.dangerGlow,
     backgroundColor: '#1B1117',
   },
-  syncPanelText: { direction: 'ltr', 
+  syncPanelText: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -731,7 +738,8 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 3,
   },
-  syncAllBtn: { direction: 'ltr', 
+  syncAllBtn: {
+    direction: 'ltr',
     minWidth: 108,
     minHeight: 42,
     borderRadius: Radius.lg,
@@ -748,7 +756,7 @@ const styles = StyleSheet.create({
 
   // Alert Banner
   alertBanner: { marginHorizontal: 16, marginTop: 12, borderRadius: Radius.lg, overflow: 'hidden' },
-  alertGrad: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', padding: 14, gap: 10 },
+  alertGrad: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', padding: 14, gap: 10 },
   alertText: { flex: 1, fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff', textAlign: 'right' },
   alertArrow: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
 
@@ -763,7 +771,8 @@ const styles = StyleSheet.create({
   },
 
   // Quick Stats 2x2
-  statsGrid: { direction: 'ltr', 
+  statsGrid: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     paddingHorizontal: 16,
@@ -782,13 +791,15 @@ const styles = StyleSheet.create({
   glassCardValue: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], textAlign: 'right' },
   glassCardSub: { fontFamily: FontFamily.regular, fontSize: 10, color: '#64748B', textAlign: 'right' },
 
-  healthGrid: { direction: 'ltr', 
+  healthGrid: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     paddingHorizontal: 16,
     gap: 10,
   },
-  healthCard: { direction: 'ltr', 
+  healthCard: {
+    direction: 'ltr',
     flex: 1,
     minWidth: 110,
     backgroundColor: '#1E293B',
@@ -814,8 +825,9 @@ const styles = StyleSheet.create({
   },
 
   // Quick Actions
-  quickActionsRow: { direction: 'ltr',  paddingHorizontal: 16, gap: 10, flexDirection: 'row-reverse' },
-  quickActionChip: { direction: 'ltr', 
+  quickActionsRow: { direction: 'ltr', paddingHorizontal: 16, gap: 10, flexDirection: 'row-reverse' },
+  quickActionChip: {
+    direction: 'ltr',
     backgroundColor: '#1E293B',
     borderRadius: Radius.xl,
     paddingHorizontal: 16, paddingVertical: 12,
@@ -843,14 +855,16 @@ const styles = StyleSheet.create({
     marginTop: 4,
     ...Shadow.md,
   },
-  activityHeader: { direction: 'ltr', 
+  activityHeader: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
   },
   seeAllLink: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.primary },
-  activityRow: { direction: 'ltr', 
+  activityRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 8,
@@ -873,7 +887,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textTransform: 'uppercase',
   },
-  navGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', paddingHorizontal: 16, gap: 8 },
+  navGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', paddingHorizontal: 16, gap: 8 },
   navCard: {
     width: '30.5%',
     borderRadius: Radius.xl,
@@ -884,7 +898,8 @@ const styles = StyleSheet.create({
     position: 'relative',
     ...Shadow.md,
   },
-  navMetricBadge: { direction: 'ltr', 
+  navMetricBadge: {
+    direction: 'ltr',
     position: 'absolute',
     top: 8,
     left: 8,
@@ -905,9 +920,9 @@ const styles = StyleSheet.create({
   navDesc: { fontFamily: FontFamily.regular, fontSize: 9, color: 'rgba(255,255,255,0.7)', textAlign: 'right' },
 
   // Supabase
-  seedRow: { direction: 'ltr',  flexDirection: 'row-reverse', marginHorizontal: 16, marginTop: 20, gap: 10 },
+  seedRow: { direction: 'ltr', flexDirection: 'row-reverse', marginHorizontal: 16, marginTop: 20, gap: 10 },
   seedBtn: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  seedBtnGrad: { direction: 'ltr',  paddingVertical: 16, alignItems: 'center' },
+  seedBtnGrad: { direction: 'ltr', paddingVertical: 16, alignItems: 'center' },
   seedBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
   refreshBtn: {
     backgroundColor: '#1E293B',
@@ -916,6 +931,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: '#334155',
     ...Shadow.sm,
   },
-  refreshBtnWide: { direction: 'ltr',  flex: 1, alignItems: 'center' },
+  refreshBtnWide: { direction: 'ltr', flex: 1, alignItems: 'center' },
   refreshBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#E2E8F0' },
 });

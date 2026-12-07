@@ -439,10 +439,10 @@ function ScoreRow({ icon, label, value, desc, color, isLast }: { icon: string; l
 }
 
 const scoreRowStyles = StyleSheet.create({
-  row: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: Colors.border, gap: 16 },
+  row: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: Colors.border, gap: 16 },
   rowLast: { borderBottomWidth: 0 },
-  right: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
-  left: { direction: 'ltr',  width: 80, alignItems: 'flex-end' },
+  right: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
+  left: { direction: 'ltr', width: 80, alignItems: 'flex-end' },
   value: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, textAlign: 'right' },
   barTrack: { height: 5, width: 70, backgroundColor: Colors.surfaceTertiary, borderRadius: 3, marginTop: 6, overflow: 'hidden' },
   barFill: { height: 5, borderRadius: 3 },
@@ -467,8 +467,8 @@ function RecommendCard({ icon, title, desc, color, onPress }: { icon: string; ti
 }
 
 const recStyles = StyleSheet.create({
-  card: { direction: 'ltr',  borderRadius: Radius.xl, borderWidth: 1.5, padding: 16, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden', ...Shadow.sm, marginBottom: 10 },
-  left: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 14, flex: 1 },
+  card: { direction: 'ltr', borderRadius: Radius.xl, borderWidth: 1.5, padding: 16, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden', ...Shadow.sm, marginBottom: 10 },
+  left: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 14, flex: 1 },
   icon: { fontSize: 30 },
   title: { fontFamily: FontFamily.bold, fontSize: FontSize.base, textAlign: 'right' },
   desc: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 2 },
@@ -484,11 +484,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
 
-  hero: { direction: 'ltr',  padding: 32, paddingTop: 44, paddingBottom: 36, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  hero: { direction: 'ltr', padding: 32, paddingTop: 44, paddingBottom: 36, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   heroLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: 'rgba(255,255,255,0.75)', marginBottom: 24 },
 
   scoreBadge: { marginBottom: 16, ...Shadow.primary },
-  scoreBadgeGrad: { direction: 'ltr',  width: 140, height: 140, borderRadius: 70, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', borderWidth: 4, borderColor: 'rgba(255,255,255,0.25)' },
+  scoreBadgeGrad: { direction: 'ltr', width: 140, height: 140, borderRadius: 70, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', borderWidth: 4, borderColor: 'rgba(255,255,255,0.25)' },
   scoreNumber: { fontFamily: FontFamily.heading, fontSize: 52, color: '#fff', lineHeight: 60 },
   scorePercent: { fontFamily: FontFamily.heading, fontSize: 24, color: 'rgba(255,255,255,0.75)', lineHeight: 40, marginTop: 12 },
 
@@ -501,9 +501,9 @@ const styles = StyleSheet.create({
   shareBtn: { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: Radius.full, paddingHorizontal: 20, paddingVertical: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   shareBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#fff' },
 
-  statsGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', padding: 16, gap: 10 },
+  statsGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', padding: 16, gap: 10 },
 
-  sectionHeaderRow: { direction: 'ltr',  paddingHorizontal: 20, marginBottom: 12, marginTop: 4, alignItems: 'flex-end' },
+  sectionHeaderRow: { direction: 'ltr', paddingHorizontal: 20, marginBottom: 12, marginTop: 4, alignItems: 'flex-end' },
   sectionSub: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.primary, textAlign: 'right', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 3 },
   sectionTitle: { fontFamily: FontFamily.heading, fontSize: FontSize.xl, color: Colors.text, textAlign: 'right' },
 
@@ -516,14 +516,15 @@ const styles = StyleSheet.create({
   // Fill and marker are both anchored to the right edge (RTL: higher percentile grows leftwards),
   // so the "אתה" marker always sits at the end of the fill on web and native alike.
   percentileBarFill: { position: 'absolute', top: 0, right: 0, height: 10, borderRadius: 5 },
-  percentileMarker: { direction: 'ltr',  position: 'absolute', top: -20, width: 32, marginRight: -16, alignItems: 'center' },
+  percentileMarker: { direction: 'ltr', position: 'absolute', top: -20, width: 32, marginRight: -16, alignItems: 'center' },
   percentileMarkerText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.primary },
 
   reviewList: { paddingHorizontal: 20, gap: 12, marginBottom: 16 },
 
   recsContainer: { paddingHorizontal: 20, marginBottom: 8 },
 
-  bottomCtas: { direction: 'ltr', 
+  bottomCtas: {
+    direction: 'ltr',
     width: '100%',
     maxWidth: 980,
     alignSelf: 'center',
@@ -538,7 +539,7 @@ const styles = StyleSheet.create({
   homeBtn: { flexShrink: 1, minWidth: 104, paddingVertical: 17, paddingHorizontal: 14, borderRadius: Radius.xl, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)', justifyContent: 'center' },
   homeBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: 'rgba(255,255,255,0.65)' },
   againBtn: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  againBtnGrad: { direction: 'ltr',  paddingVertical: 17, alignItems: 'center' },
+  againBtnGrad: { direction: 'ltr', paddingVertical: 17, alignItems: 'center' },
   againBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 });
 
@@ -551,7 +552,7 @@ const reviewStyles = StyleSheet.create({
     padding: 16,
     ...Shadow.sm,
   },
-  header: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   title: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text, textAlign: 'right' },
   status: { fontFamily: FontFamily.bold, fontSize: FontSize.sm },
   questionText: { fontFamily: FontFamily.semiBold, fontSize: FontSize.base, color: Colors.text, lineHeight: 24, marginBottom: 10 },

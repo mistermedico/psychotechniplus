@@ -237,12 +237,12 @@ export default function Analytics() {
 
         {/* Eligibility breakdown */}
         <Text style={styles.chartTitle}>✅ כשירות לתרגול</Text>
-        <View style={[styles.card, { direction: 'ltr',  flexDirection: 'row-reverse', gap: 16, justifyContent: 'space-around' }]}>
+        <View style={[styles.card, { direction: 'ltr', flexDirection: 'row-reverse', gap: 16, justifyContent: 'space-around' }]}>
           {[
             { label: 'כשיר לתרגול חכם', count: questions.filter(q => q.smartPracticeEligible).length, color: Colors.primary },
             { label: 'כשיר לתרגול כללי', count: questions.filter(q => q.generalPracticeEligible).length, color: Colors.success },
           ].map(d => (
-            <View key={d.label} style={{ direction: 'ltr',  alignItems: 'center', flex: 1 }}>
+            <View key={d.label} style={{ direction: 'ltr', alignItems: 'center', flex: 1 }}>
               <Text style={[styles.donutPct, { color: d.color, fontSize: 28, fontFamily: 'SuezOne_400Regular' }]}>{d.count}</Text>
               <Text style={[styles.donutLabel, { textAlign: 'center' }]}>{d.label}</Text>
               <Text style={{ fontFamily: 'Heebo_400Regular', fontSize: 11, color: Colors.textTertiary }}>
@@ -268,7 +268,8 @@ function KpiCard({ label, value, icon, color }: { label: string; value: number; 
 }
 
 const kpiStyles = StyleSheet.create({
-  card: { direction: 'ltr', 
+  card: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
@@ -285,7 +286,7 @@ const kpiStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 16, paddingBottom: 40, gap: 0 },
-  kpiRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10, marginBottom: 10 },
+  kpiRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10, marginBottom: 10 },
   chartTitle: {
     fontFamily: FontFamily.heading,
     fontSize: FontSize.xl,
@@ -303,9 +304,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
 
-  donutRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-around', marginBottom: 14 },
-  donutItem: { direction: 'ltr',  alignItems: 'center', gap: 4 },
-  donutCircle: { direction: 'ltr', 
+  donutRow: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-around', marginBottom: 14 },
+  donutItem: { direction: 'ltr', alignItems: 'center', gap: 4 },
+  donutCircle: {
+    direction: 'ltr',
     width: 60, height: 60, borderRadius: 30,
     borderWidth: 5,
     alignItems: 'center', justifyContent: 'center',
@@ -314,29 +316,29 @@ const styles = StyleSheet.create({
   donutPct: { fontFamily: FontFamily.bold, fontSize: FontSize.sm },
   donutCount: { fontFamily: FontFamily.bold, fontSize: FontSize.lg },
   donutLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
-  stackBar: { direction: 'ltr',  flexDirection: 'row-reverse', height: 12, borderRadius: 6, overflow: 'hidden', gap: 1 },
+  stackBar: { direction: 'ltr', flexDirection: 'row-reverse', height: 12, borderRadius: 6, overflow: 'hidden', gap: 1 },
   stackSegment: { borderRadius: 2 },
 
   barRow: { marginBottom: 12 },
-  barLabelWrap: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 4 },
+  barLabelWrap: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 4 },
   barLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text },
   barCount: { fontFamily: FontFamily.bold, fontSize: FontSize.sm },
   barTrack: { height: 10, backgroundColor: Colors.surfaceSecondary, borderRadius: 5, overflow: 'hidden' },
   barFill: { height: 10, borderRadius: 5 },
 
-  diffChart: { direction: 'ltr',  flexDirection: 'row-reverse', height: 120, alignItems: 'flex-end', gap: 4, marginBottom: 12 },
-  diffCol: { direction: 'ltr',  flex: 1, alignItems: 'center' },
+  diffChart: { direction: 'ltr', flexDirection: 'row-reverse', height: 120, alignItems: 'flex-end', gap: 4, marginBottom: 12 },
+  diffCol: { direction: 'ltr', flex: 1, alignItems: 'center' },
   diffCountAbove: { fontFamily: FontFamily.medium, fontSize: 9, color: Colors.textTertiary, height: 14 },
   diffBarTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', overflow: 'hidden' },
   diffBarFill: { width: '100%', borderRadius: 3 },
   diffLabel: { fontFamily: FontFamily.bold, fontSize: 10, marginTop: 4 },
-  diffLegend: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 12, justifyContent: 'center' },
-  legendItem: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
+  diffLegend: { direction: 'ltr', flexDirection: 'row-reverse', gap: 12, justifyContent: 'center' },
+  legendItem: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary },
 
   typeRow: { marginBottom: 10 },
-  typeLabelWrap: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 4 },
+  typeLabelWrap: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 4 },
   typeLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text },
   typeCount: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
   typeTrack: { height: 8, backgroundColor: Colors.surfaceSecondary, borderRadius: 4, overflow: 'hidden' },

@@ -115,7 +115,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.dangerGlow,
     backgroundColor: Colors.dangerLight,
   },
-  titleBlock: { direction: 'ltr', 
+  titleBlock: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'flex-start',
     gap: 10,
@@ -126,7 +127,8 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     marginTop: 7,
   },
-  copy: { direction: 'ltr', 
+  copy: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -156,12 +158,14 @@ const styles = StyleSheet.create({
   statusError: {
     color: Colors.danger,
   },
-  counters: { direction: 'ltr', 
+  counters: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
-  counter: { direction: 'ltr', 
+  counter: {
+    direction: 'ltr',
     minWidth: 92,
     borderRadius: Radius.md,
     borderWidth: 1,
@@ -181,12 +185,14 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     marginTop: 2,
   },
-  actions: { direction: 'ltr', 
+  actions: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
-  actionBtn: { direction: 'ltr', 
+  actionBtn: {
+    direction: 'ltr',
     borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.border,

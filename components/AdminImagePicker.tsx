@@ -147,7 +147,8 @@ export function AdminImagePicker({
 }
 
 const styles = StyleSheet.create({
-  imageBox: { direction: 'ltr', 
+  imageBox: {
+    direction: 'ltr',
     borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -164,7 +165,8 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
   },
-  removeBtn: { direction: 'ltr', 
+  removeBtn: {
+    direction: 'ltr',
     position: 'absolute',
     top: 6,
     right: 6,
@@ -181,7 +183,8 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.xs,
   },
-  emptyContent: { direction: 'ltr', 
+  emptyContent: {
+    direction: 'ltr',
     alignItems: 'center',
     gap: 6,
   },
@@ -194,7 +197,8 @@ const styles = StyleSheet.create({
     color: Colors.textTertiary,
     textAlign: 'center',
   },
-  btnRow: { direction: 'ltr', 
+  btnRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 8,
   },
@@ -236,7 +240,8 @@ const styles = StyleSheet.create({
   },
 
   // Modal
-  modalOverlay: { direction: 'ltr', 
+  modalOverlay: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     alignItems: 'center',
@@ -268,11 +273,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginBottom: 12,
   },
-  modalActions: { direction: 'ltr', 
+  modalActions: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 8,
   },
-  modalConfirmBtn: { direction: 'ltr', 
+  modalConfirmBtn: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: Colors.primary,
     borderRadius: Radius.lg,
@@ -284,7 +291,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: '#fff',
   },
-  modalCancelBtn: { direction: 'ltr', 
+  modalCancelBtn: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,

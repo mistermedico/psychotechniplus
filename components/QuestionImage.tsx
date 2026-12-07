@@ -57,7 +57,7 @@ export function QuestionImage({ uri, label, variant = 'question', decorative, on
 const styles = StyleSheet.create({
   container: { width: '100%', minWidth: 0, marginTop: 10 },
   image: { width: '100%', backgroundColor: '#FFFFFF' },
-  zoomButton: { direction: 'ltr',  minHeight: 44, minWidth: 44, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, marginTop: 6, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.surfaceStrong },
+  zoomButton: { direction: 'ltr', minHeight: 44, minWidth: 44, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, marginTop: 6, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.surfaceStrong },
   zoomText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'center', writingDirection: 'rtl' },
   pressed: { opacity: 0.75 },
 });

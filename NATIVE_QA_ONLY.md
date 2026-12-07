@@ -1,0 +1,1 @@
+Temporary visual verification snapshot. Source commit: 4c0f8056f13bfe611891c4584b789b66f8dd3edb. Includes current tracked working files and native HebrewText correction. Backend URL is localhost:1, bootstrap is a local fixture, ads disabled/test ID, no RevenueCat keys. Never merge this branch. No release job is triggered by this branch.

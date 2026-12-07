@@ -330,7 +330,7 @@ export default function TopicsAdmin() {
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}
-          contentContainerStyle={{ direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, padding: 4 }}>
+          contentContainerStyle={{ direction: 'ltr', flexDirection: 'row-reverse', gap: 8, padding: 4 }}>
           <Pressable
             onPress={() => setFilterTarget(null)}
             style={[styles.filterChip, !filterTarget && { backgroundColor: Colors.primary }]}
@@ -475,7 +475,7 @@ function StatChip({ icon, label, value, color }: { icon: string; label: string; 
 }
 
 const scStyles = StyleSheet.create({
-  chip: { direction: 'ltr',  flex: 1, alignItems: 'center', borderRadius: Radius.lg, padding: 10, borderWidth: 1 },
+  chip: { direction: 'ltr', flex: 1, alignItems: 'center', borderRadius: Radius.lg, padding: 10, borderWidth: 1 },
   icon: { fontSize: 16, marginBottom: 2 },
   value: { fontFamily: FontFamily.bold, fontSize: FontSize.lg },
   label: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
@@ -485,14 +485,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background, writingDirection: 'rtl' },
   content: { padding: 16, paddingBottom: 40, writingDirection: 'rtl' },
 
-  statsRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, marginBottom: 16 },
+  statsRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginBottom: 16 },
 
-  listHeader: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  listHeader: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   listTitle: { fontFamily: FontFamily.heading, fontSize: FontSize.xl, color: Colors.text, textAlign: 'right', writingDirection: 'rtl' },
   newBtn: { backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 14, paddingVertical: 8, ...Shadow.primary },
   newBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff' },
 
-  searchWrap: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, marginBottom: 8, ...Shadow.sm },
+  searchWrap: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, marginBottom: 8, ...Shadow.sm },
   searchInput: { flex: 1, padding: 10, fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right', writingDirection: 'rtl' },
   searchClear: { padding: 10 },
 
@@ -500,8 +500,8 @@ const styles = StyleSheet.create({
   filterChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: Colors.surface, borderWidth: 1.5, borderColor: Colors.border },
   filterChipText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary },
 
-  bulkTopicBar: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  bulkTopicBtn: { direction: 'ltr',  flexGrow: 1, borderRadius: Radius.lg, paddingHorizontal: 10, paddingVertical: 9, alignItems: 'center' },
+  bulkTopicBar: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  bulkTopicBtn: { direction: 'ltr', flexGrow: 1, borderRadius: Radius.lg, paddingHorizontal: 10, paddingVertical: 9, alignItems: 'center' },
   bulkTopicText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, textAlign: 'center', writingDirection: 'rtl' },
 
   targetLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'right', marginBottom: 8 },
@@ -511,30 +511,30 @@ const styles = StyleSheet.create({
     padding: 12, marginBottom: 8, ...Shadow.sm, borderWidth: 1, borderColor: Colors.border,
     writingDirection: 'rtl',
   },
-  topicMain: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10, marginBottom: 10, alignItems: 'flex-start' },
-  topicIconWrap: { direction: 'ltr',  width: 44, height: 44, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center' },
+  topicMain: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10, marginBottom: 10, alignItems: 'flex-start' },
+  topicIconWrap: { direction: 'ltr', width: 44, height: 44, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center' },
   topicIconText: { fontSize: 22 },
-  topicNameRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  topicNameRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   topicName: { fontFamily: FontFamily.bold, fontSize: FontSize.base },
   premiumBadge: { fontSize: 14 },
   topicDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right', marginTop: 2 },
-  topicMeta: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },
+  topicMeta: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },
   topicMetaText: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textSecondary },
   topicMetaSlug: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
 
-  topicActions: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 6, alignItems: 'center', flexWrap: 'wrap' },
-  orderBtns: { direction: 'ltr',  flexDirection: 'column', gap: 2 },
-  orderBtn: { direction: 'ltr',  width: 26, height: 20, borderRadius: 6, backgroundColor: Colors.surfaceSecondary, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border },
+  topicActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 6, alignItems: 'center', flexWrap: 'wrap' },
+  orderBtns: { direction: 'ltr', flexDirection: 'column', gap: 2 },
+  orderBtn: { direction: 'ltr', width: 26, height: 20, borderRadius: 6, backgroundColor: Colors.surfaceSecondary, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border },
   orderBtnText: { fontSize: 9, color: Colors.textSecondary },
   tAction: { borderRadius: Radius.lg, paddingHorizontal: 10, paddingVertical: 6 },
   tActionText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs },
 
-  emptyWrap: { direction: 'ltr',  alignItems: 'center', padding: 32 },
+  emptyWrap: { direction: 'ltr', alignItems: 'center', padding: 32 },
   emptyIcon: { fontSize: 40, marginBottom: 8 },
   emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary },
 
   // Form
-  formHeader: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  formHeader: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   formTitle: { fontFamily: FontFamily.heading, fontSize: FontSize.xl, color: Colors.text },
   cancelBtn: { backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.lg, paddingHorizontal: 14, paddingVertical: 8 },
   cancelText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
@@ -546,31 +546,31 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.text,
     borderWidth: 1, borderColor: Colors.border,
   },
-  chipRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  chipRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: Colors.surfaceSecondary, borderWidth: 1.5, borderColor: Colors.border },
   chipText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary },
-  iconRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  iconBtn: { direction: 'ltr',  width: 44, height: 44, borderRadius: Radius.lg, backgroundColor: Colors.surfaceSecondary, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: Colors.border },
+  iconRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  iconBtn: { direction: 'ltr', width: 44, height: 44, borderRadius: Radius.lg, backgroundColor: Colors.surfaceSecondary, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: Colors.border },
   iconBtnText: { fontSize: 20 },
-  colorRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  colorRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   colorBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'transparent' },
   colorBtnActive: { borderWidth: 3, borderColor: Colors.text },
-  switchRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  switchRow: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   switchLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.text },
 
   editStats: { marginTop: 12, backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.lg, padding: 10 },
   editStatsText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right' },
 
   previewLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right', marginBottom: 10 },
-  previewRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 12 },
-  previewIconWrap: { direction: 'ltr',  width: 52, height: 52, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center' },
+  previewRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 12 },
+  previewIconWrap: { direction: 'ltr', width: 52, height: 52, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center' },
   previewIcon: { fontSize: 28 },
   previewName: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'right' },
   previewDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 2 },
-  previewTags: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, marginTop: 4, alignItems: 'center' },
+  previewTags: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginTop: 4, alignItems: 'center' },
   premiumTag: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.warning },
   slugTag: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
 
-  saveBtn: { direction: 'ltr',  backgroundColor: Colors.primary, borderRadius: Radius.xl, padding: 18, alignItems: 'center', ...Shadow.primary, marginTop: 4 },
+  saveBtn: { direction: 'ltr', backgroundColor: Colors.primary, borderRadius: Radius.xl, padding: 18, alignItems: 'center', ...Shadow.primary, marginTop: 4 },
   saveBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
 });

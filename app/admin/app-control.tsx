@@ -505,14 +505,15 @@ const styles = StyleSheet.create({
   statusBanner: {
     borderRadius: Radius.xl, borderWidth: 1.5, padding: 16, marginBottom: 8,
   },
-  statusBannerInner: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  statusBannerInner: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   statusIcon: { fontSize: 28 },
-  statusInfo: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  statusInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   statusTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.base },
   statusDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, marginTop: 2 },
 
-  presetsGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  presetCard: { direction: 'ltr', 
+  presetsGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  presetCard: {
+    direction: 'ltr',
     width: '47%',
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
@@ -522,7 +523,8 @@ const styles = StyleSheet.create({
     gap: 6,
     ...Shadow.sm,
   },
-  presetIconWrap: { direction: 'ltr', 
+  presetIconWrap: {
+    direction: 'ltr',
     minWidth: 34,
     height: 28,
     borderRadius: Radius.full,
@@ -534,8 +536,9 @@ const styles = StyleSheet.create({
   presetTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
   presetDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right', lineHeight: 17 },
 
-  healthGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  healthCard: { direction: 'ltr', 
+  healthGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  healthCard: {
+    direction: 'ltr',
     width: '47%',
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -556,7 +559,7 @@ const styles = StyleSheet.create({
     gap: 10,
     ...Shadow.sm,
   },
-  billingHeader: { direction: 'ltr',  alignItems: 'flex-end', gap: 4 },
+  billingHeader: { direction: 'ltr', alignItems: 'flex-end', gap: 4 },
   billingTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
   billingMode: {
     fontFamily: FontFamily.bold,
@@ -568,7 +571,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     overflow: 'hidden',
   },
-  billingPlanRow: { direction: 'ltr', 
+  billingPlanRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -579,7 +583,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: 12,
   },
-  billingPlanInfo: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  billingPlanInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   billingPlanName: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
   billingProductId: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'right', marginTop: 3 },
   billingPricePill: {
@@ -595,20 +599,22 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface, borderRadius: Radius.xl,
     borderWidth: 1, borderColor: Colors.border, ...Shadow.sm, overflow: 'hidden',
   },
-  cardHeaderRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', padding: 16, paddingBottom: 8 },
+  cardHeaderRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', padding: 16, paddingBottom: 8 },
   cardTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text },
 
-  switchRowCard: { direction: 'ltr', 
+  switchRowCard: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center', gap: 12,
     paddingHorizontal: 16, paddingVertical: 14,
   },
-  switchLabelGroup: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  switchLabelGroup: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   switchLabelMain: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.text },
   switchLabelSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, marginTop: 2 },
 
   divider: { height: 1, backgroundColor: Colors.border, marginHorizontal: 16 },
 
-  levelRow: { direction: 'ltr', 
+  levelRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', gap: 8,
     paddingHorizontal: 16, paddingVertical: 12,
   },
@@ -624,34 +630,36 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.text,
     minHeight: 80,
   },
-  previewBtn: { direction: 'ltr', 
+  previewBtn: {
+    direction: 'ltr',
     marginHorizontal: 16, marginBottom: 8, backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg, padding: 10, alignItems: 'center',
     borderWidth: 1, borderColor: Colors.border,
   },
   previewBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
   saveSmallBtn: { margin: 16, marginTop: 8, borderRadius: Radius.lg, overflow: 'hidden' },
-  saveSmallBtnGrad: { direction: 'ltr',  paddingVertical: 12, alignItems: 'center' },
+  saveSmallBtnGrad: { direction: 'ltr', paddingVertical: 12, alignItems: 'center' },
   saveSmallBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
-  featuresGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  featuresGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   featureCard: {
     width: '47%', backgroundColor: Colors.surface, borderRadius: Radius.xl,
     padding: 16, borderWidth: 1, borderColor: Colors.border, gap: 4, ...Shadow.sm,
   },
   featureCardOn: { borderColor: Colors.primary, backgroundColor: Colors.primaryLighter },
-  featureCardTop: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  featureCardTop: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   featureIcon: { fontSize: 24 },
   featureDot: { width: 8, height: 8, borderRadius: 4 },
   featureLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right' },
   featureDesc: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'right' },
   featureState: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, marginTop: 4 },
 
-  limitRow: { direction: 'ltr', 
+  limitRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center', gap: 12,
     paddingHorizontal: 16, paddingVertical: 14,
   },
-  limitInput: { direction: 'ltr',  alignItems: 'center', gap: 4 },
+  limitInput: { direction: 'ltr', alignItems: 'center', gap: 4 },
   numInput: {
     backgroundColor: Colors.background, borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 10, paddingVertical: 8,
@@ -659,7 +667,7 @@ const styles = StyleSheet.create({
     minWidth: 60, textAlign: 'center',
   },
   limitUnit: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
-  limitInfo: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  limitInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   limitLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
   limitDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, marginTop: 2, textAlign: 'right' },
 
@@ -673,7 +681,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     ...Shadow.sm,
   },
-  systemActionBtn: { direction: 'ltr', 
+  systemActionBtn: {
+    direction: 'ltr',
     borderRadius: Radius.lg,
     borderWidth: 1,
     backgroundColor: Colors.background,
@@ -682,7 +691,8 @@ const styles = StyleSheet.create({
   },
   systemActionTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, textAlign: 'right' },
   systemActionDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right', marginTop: 3 },
-  resetConfigBtn: { direction: 'ltr', 
+  resetConfigBtn: {
+    direction: 'ltr',
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,
     borderWidth: 1,
@@ -696,12 +706,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface, borderRadius: Radius.xl,
     borderWidth: 1, borderColor: Colors.border, ...Shadow.sm,
   },
-  summaryRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', padding: 14, paddingHorizontal: 16 },
+  summaryRow: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', padding: 14, paddingHorizontal: 16 },
   summaryRowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   summaryLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary },
   summaryValue: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text },
 
-  previewOverlay: { direction: 'ltr',  flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  previewOverlay: { direction: 'ltr', flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   previewBanner: {
     width: '100%', borderRadius: Radius.xl, borderWidth: 2,
     padding: 20, gap: 8,
