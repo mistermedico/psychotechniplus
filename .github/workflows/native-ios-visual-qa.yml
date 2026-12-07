@@ -1,103 +1,82 @@
-name: Native iOS Visual Verification (temporary)
+name: Native iOS Capture Only (temporary)
 on:
   push:
     branches: ['codex/ios-native-verification-20261207-final']
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: native-ios-visual-verification
-  cancel-in-progress: false
+  actions: read
 jobs:
-  simulator:
+  capture:
     if: github.ref == 'refs/heads/codex/ios-native-verification-20261207-final'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
-      CI: '1'
-      EXPO_NO_TELEMETRY: '1'
-      EXPO_NO_DOTENV: '1'
-      EXPO_PUBLIC_ADMOB_ENABLED: 'false'
-      EXPO_PUBLIC_ADMOB_ALLOW_TEST_ADS: 'true'
-      EXPO_PUBLIC_ADMOB_IOS_APP_ID: 'ca-app-pub-3940256099942544~1458002511'
-      EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: ''
-      EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: ''
+      MAESTRO_CLI_NO_ANALYTICS: 'true'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-java@v4
         with:
-          node-version: '22'
-          cache: npm
-      - name: Select Xcode and record exact source
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-ios-visual-verification
+          path: retained
+          run-id: 47861693380
+          github-token: ${{ github.token }}
+      - name: Prepare retained simulator binary and UI driver
+        shell: bash
         run: |
+          set -euo pipefail
           sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
-          mkdir -p qa-artifacts
-          xcodebuild -version | tee qa-artifacts/xcode.txt
-          git rev-parse HEAD | tee qa-artifacts/commit.txt
-          xcrun simctl list runtimes | tee qa-artifacts/runtimes.txt
+          mkdir -p qa-artifacts retained-app maestro-tool
+          ditto -x -k retained/simulator-app.zip retained-app
+          shasum -a 256 retained/simulator-app.zip > qa-artifacts/app-sha256.txt
+          cp retained/commit.txt qa-artifacts/binary-commit.txt
+          git rev-parse HEAD > qa-artifacts/capture-commit.txt
+          curl --fail --location --retry 3 https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.13.0/maestro.zip -o maestro-tool/maestro.zip
+          curl --fail --location --retry 3 https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.13.0/checksums_sha256.txt -o maestro-tool/checksums_sha256.txt
+          cd maestro-tool
+          shasum -a 256 -c checksums_sha256.txt
+          unzip -q maestro.zip
+          echo "$PWD/maestro/bin" >> "$GITHUB_PATH"
+      - name: Boot English locale simulator and install retained app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version > qa-artifacts/xcode.txt
           xcrun simctl list devices available -j > qa-artifacts/devices.json
           udid=$(node -e 'const x=require("./qa-artifacts/devices.json");const a=Object.entries(x.devices).filter(([k])=>k.includes("iOS-18-5")).flatMap(([,v])=>v).filter(d=>d.name.includes("iPhone"));process.stdout.write((a.find(d=>d.name.includes("Pro Max"))||a[0]).udid)')
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-          echo "SIMULATOR_ARCH=$(uname -m)" >> "$GITHUB_ENV"
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-      - name: Generate simulator native project
-        run: npx expo prebuild --platform ios --clean --no-install
-      - name: Restore native build cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ios/Pods
-            ios/Podfile.lock
-            qa-build
-          key: native-ios-16.4-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'plugins/**') }}
-          restore-keys: native-ios-16.4-${{ runner.arch }}-
-      - name: Install iOS Pods
-        working-directory: ios
-        run: pod install
-      - name: Build unsigned simulator app
-        shell: bash
-        run: |
-          set -euo pipefail
-          workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
-          project=$(find ios -maxdepth 1 -name '*.xcodeproj' -print -quit)
-          xcodebuild -list -json -project "$project" > qa-artifacts/xcode-project.json
-          scheme=$(node -e 'const x=require("./qa-artifacts/xcode-project.json");process.stdout.write(x.project.schemes.find(s=>s===x.project.name)||x.project.schemes[0])')
-          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" ONLY_ACTIVE_ARCH=YES ARCHS="$SIMULATOR_ARCH" -derivedDataPath qa-build -jobs 3 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee qa-artifacts/build.log
-      - name: Retain compiled simulator app
-        shell: bash
-        run: |
-          app=$(find qa-build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
-          test -n "$app"
-          ditto -c -k --sequesterRsrc --keepParent "$app" qa-artifacts/simulator-app.zip
-      - name: Run actual app and capture English-locale iOS screens
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcrun simctl list devices available -j > qa-artifacts/devices.json
-          udid=$(node -e 'const x=require("./qa-artifacts/devices.json");const entries=Object.entries(x.devices).filter(([k])=>k.includes("iOS-18-5"));const a=entries.flatMap(([,v])=>v).filter(d=>d.name.includes("iPhone"));process.stdout.write((a.find(d=>d.name.includes("Pro Max"))||a[0]).udid)')
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl spawn "$udid" defaults write NSGlobalDomain AppleLanguages -array en
           xcrun simctl spawn "$udid" defaults write NSGlobalDomain AppleLocale en_US
+          xcrun simctl spawn "$udid" defaults read NSGlobalDomain > qa-artifacts/locale.txt
           xcrun simctl status_bar "$udid" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
-          app=$(find qa-build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
-          xcrun simctl install "$udid" "$app"
+          app=$(find retained-app -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
           bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-          for page in landing iq home logic sequences spatial logic-run sequences-run spatial-run; do
-            xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(en)' -AppleLocale en_US
-            if [[ "$page" == landing || "$page" == iq ]]; then url="psychotechniplus://$page"; elif [[ "$page" == *-run ]]; then url="psychotechniplus://native-qa?screen=${page%-run}&phase=run"; else url="psychotechniplus://native-qa?screen=$page"; fi
-            xcrun simctl openurl "$udid" "$url"
-            sleep 12
-            xcrun simctl io "$udid" screenshot "qa-artifacts/$page.png"
-          done
-          xcrun simctl spawn "$udid" log show --last 8m --style compact --predicate 'process CONTAINS "psychotechn"' > qa-artifacts/app.log || true
-          xcrun simctl shutdown "$udid"
-      - name: Upload screenshots and diagnostics
+          test "$bundle" = com.psychotechniplus.app
+          xcrun simctl install "$udid" "$app"
+          xcrun simctl launch "$udid" "$bundle" -AppleLanguages '(en)' -AppleLocale en_US
+      - name: Capture actual screens and accept only system Open dialog
+        shell: bash
+        run: |
+          set -euo pipefail
+          maestro --version | tee qa-artifacts/maestro-version.txt
+          maestro --device "$SIMULATOR_UDID" test --debug-output qa-artifacts/maestro qa-native-flow.yaml 2>&1 | tee qa-artifacts/capture.log
+      - name: Final diagnostic screenshot
+        if: always()
+        run: |
+          xcrun simctl io "$SIMULATOR_UDID" screenshot qa-artifacts/final-screen.png || true
+          xcrun simctl shutdown "$SIMULATOR_UDID" || true
+      - name: Upload actual screenshots and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: native-ios-visual-verification
+          name: native-ios-capture-verified
           path: qa-artifacts/
           retention-days: 5
           if-no-files-found: warn

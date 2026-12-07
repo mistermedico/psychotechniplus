@@ -1,0 +1,103 @@
+appId: com.psychotechniplus.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "המשך חינמי כאורח.*"
+    timeout: 30000
+- takeScreenshot: qa-artifacts/landing
+- openLink: "psychotechniplus://iq"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "מבחני אייקיו לתרגול"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/iq
+- openLink: "psychotechniplus://native-qa?screen=home"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "כל אימון הוא התקדמות."
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/home
+- openLink: "psychotechniplus://native-qa?screen=logic"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "היגיון והיסק"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/logic
+- openLink: "psychotechniplus://native-qa?screen=sequences"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "דפוסים וסדרות"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/sequences
+- openLink: "psychotechniplus://native-qa?screen=spatial"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "סיבובים ושיקופים"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/spatial
+- openLink: "psychotechniplus://native-qa?screen=logic&phase=run"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "היגיון והיסק"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/logic-run
+- openLink: "psychotechniplus://native-qa?screen=sequences&phase=run"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "דפוסים וסדרות"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/sequences-run
+- openLink: "psychotechniplus://native-qa?screen=spatial&phase=run"
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: "סיבובים ושיקופים"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: qa-artifacts/spatial-run
