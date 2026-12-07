@@ -160,7 +160,7 @@ function useAttempt(key: string, form: IQForm) {
   return { attempt, current, ready, save, saveError };
 }
 
-function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; leave: () => void }) {
+export function AttemptScreen({ form, owner, leave, qaRun = false }: { form: IQForm; owner: string; leave: () => void; qaRun?: boolean }) {
   const storageKey = 'iq-practice:v' + (form.edition ?? 1) + ':' + owner + ':' + form.id;
   const { attempt, current, ready, save, saveError } = useAttempt(storageKey, form);
   const [now, setNow] = useState(Date.now);
@@ -212,6 +212,7 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
     save(startAttempt(form, time));
     setView('run');
   };
+  useEffect(() => { if (qaRun && ready && !current.current) { const time = Date.now(); const a = startAttempt(form, time); a.index = form.id === 'logic' ? 0 : form.id === 'sequences' ? 5 : 2; save(a); setNow(time); setView('run'); } }, [qaRun, ready]);
   const idx = attempt?.index ?? 0;
   const item = form.items[idx];
   const reviewed = form.items[review];
