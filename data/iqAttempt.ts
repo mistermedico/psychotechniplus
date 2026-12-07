@@ -1,7 +1,7 @@
 import type { IQForm } from './iqTests';
 
 export interface IQAttempt {
-  version: 1;
+  version: 1 | 2;
   formId: string;
   started: number;
   deadline: number;
@@ -12,7 +12,7 @@ export interface IQAttempt {
 
 export function startAttempt(form: IQForm, now: number): IQAttempt {
   return {
-    version: 1,
+    version: form.edition ?? 1,
     formId: form.id,
     started: now,
     deadline: now + form.minutes * 60_000,
@@ -27,7 +27,7 @@ export function readAttempt(raw: string | null, form: IQForm, now: number): IQAt
   try {
     const a: IQAttempt = JSON.parse(raw);
     if (
-      a.version !== 1 ||
+      a.version !== (form.edition ?? 1) ||
       a.formId !== form.id ||
       !Number.isSafeInteger(a.started) ||
       a.started <= 0 ||

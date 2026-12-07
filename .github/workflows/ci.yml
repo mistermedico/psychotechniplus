@@ -49,7 +49,7 @@ jobs:
         run: node --test scripts/verify-training-integration.mjs
 
       - name: IQ forms, scoring and timed attempts
-        run: node --test scripts/verify-iq.mjs scripts/verify-iq-purchases.mjs
+        run: node --test scripts/verify-iq*.mjs
 
       - name: Hebrew question content and offline corrections
         run: node --test scripts/verify-question-editorial-content.cjs
