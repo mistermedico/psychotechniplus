@@ -63,6 +63,7 @@ function nativeFixture() {
     './purchases':{initializePurchases:async()=>{},canSyncPremiumWithPurchases:()=>true},
     './supabase':{supabase:{auth:{getSession:async()=>({data:{session:{user:{id:currentUser}}}})},functions:{invoke:async()=>({data:{...verified,verified:true}})}}},
     './iqPurchaseCatalog':catalog,
+    './appleIQStore':{hasAppleIQStore:()=>false},
   });
   return {api,sdk,get calls(){return calls;},get restores(){return restores;},set verified(v){verified=v;},set products(v){products=v;},set user(v){currentUser=v;}};
 }
@@ -92,7 +93,7 @@ function storeFixture(overrides={}) {
   let user={userId:'alice',isGuest:false,isPremium:false,setPremium(value){user={...user,isPremium:value};}}, listeners=[];
   const userStore={getState:()=>user,subscribe:fn=>{listeners.push(fn);return()=>{};}};
   const service={fetchIQProducts:async()=>({}),refreshVerifiedIQEntitlements:async()=>info(),buyIQTest:async()=>info('alice',['logic']),restoreIQTests:async()=>info('alice',['logic']),...overrides};
-  const store=load('store/iqPurchaseStore.ts',{'zustand':require('zustand'),'../lib/iqPurchases':service,'../lib/purchaseOperation':load('lib/purchaseOperation.ts'),'../lib/iqPurchaseCatalog':catalog,'./userStore':{useUserStore:userStore}}).useIQPurchaseStore;
+  const store=load('store/iqPurchaseStore.ts',{'zustand':require('zustand'),'../lib/iqPurchases':service,'../lib/purchaseOperation':load('lib/purchaseOperation.ts'),'../lib/appleIQStore':{setAppleIQOwner:async()=>{},observeAppleIQChanges:()=>()=>{}},'../lib/iqPurchaseCatalog':catalog,'./userStore':{useUserStore:userStore}}).useIQPurchaseStore;
   return{store,service,get user(){return user;},switchUser(id){const old=user;user={...user,userId:id,isGuest:!id,isPremium:false};listeners.forEach(fn=>fn(user,old));}};
 }
 test('store account switch immediately clears ownership and rejects old async response',async()=>{
@@ -106,6 +107,25 @@ test('successful restoration grants one test without global premium; refunded re
   const f=storeFixture();assert.equal((await f.store.getState().restore()).success,true);
   assert.deepEqual(f.store.getState().ownedTests,['logic']);assert.equal(f.user.isPremium,false);
   await f.store.getState().refreshEntitlements();assert.deepEqual(f.store.getState().ownedTests,[]);
+});
+
+test('native IQ refresh and restore preserve existing premium; premium users cannot be charged for IQ',async()=>{
+  let charged=0;const f=storeFixture({refreshVerifiedIQEntitlements:async()=>info('alice',[],{premiumVerified:false}),restoreIQTests:async()=>info('alice',['logic'],{premiumVerified:false}),buyIQTest:async()=>{charged++;return info();}});
+  f.user.setPremium(true);await f.store.getState().refreshEntitlements();assert.equal(f.user.isPremium,true);
+  const restored=await f.store.getState().restore();assert.equal(restored.isPremium,true);assert.equal(f.user.isPremium,true);
+  assert.equal((await f.store.getState().purchase('spatial')).success,true);assert.equal(charged,0);
+});
+
+test('native ownership conflict never charges and explains original-account restoration',async()=>{
+  let charged=0;const f=storeFixture({refreshVerifiedIQEntitlements:async()=>info('alice',[],{premiumVerified:false,blockedTests:['logic'],purchasableTests:[]}),buyIQTest:async()=>{charged++;return info();}});
+  const result=await f.store.getState().purchase('logic');assert.equal(result.success,false);assert.match(result.error,/חשבון אחר/);assert.equal(charged,0);
+});
+
+test('refund update arriving during a purchase is refreshed after the purchase settles',async()=>{
+  const pending=deferred();let current=info();const f=storeFixture({refreshVerifiedIQEntitlements:async()=>current,buyIQTest:()=>pending.promise});
+  const purchase=f.store.getState().purchase('logic');await new Promise(resolve=>setImmediate(resolve));
+  await f.store.getState().refreshEntitlements();current=info();pending.resolve(info('alice',['logic']));await purchase;
+  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(f.store.getState().ownedTests,[]);
 });
 test('purchase invalidates older in-flight refresh so stale empty result cannot erase new ownership',async()=>{
   const old=deferred();let count=0;const f=storeFixture({refreshVerifiedIQEntitlements:()=>++count===1?old.promise:Promise.resolve(info())});

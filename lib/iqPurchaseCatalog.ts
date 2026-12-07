@@ -19,8 +19,11 @@ export interface IQStoreProduct {
 export interface VerifiedPurchaseEntitlements {
   userId: string;
   isPremium: boolean;
+  // Native IQ verification has no authority to overwrite legacy/manual premium.
+  premiumVerified?: boolean;
   ownedTests: IQTestId[];
   purchasableTests: IQTestId[];
+  blockedTests?: IQTestId[];
 }
 export function isIQTestId(value: unknown): value is IQTestId {
   return typeof value === 'string' && (IQ_TEST_IDS as readonly string[]).includes(value);
