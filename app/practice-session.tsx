@@ -1540,6 +1540,8 @@ export default function PracticeSession() {
         ) : (
           <Pressable
             onPress={() => handleNext(currentQuestionId)}
+            accessibilityRole="button"
+            accessibilityLabel={isLastQuestion ? 'סיום התרגול וצפייה בתוצאות' : 'מעבר לשאלה הבאה'}
             style={({ pressed }) => [styles.nextBtn, pressed && { opacity: 0.9 }]}
           >
             <LinearGradient
