@@ -1216,7 +1216,7 @@ const styles = StyleSheet.create({
 
   empty: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   emptyIcon: { fontSize: 64, marginBottom: 16 },
-  emptyTitle: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.text, marginBottom: 8 },
+  emptyTitle: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.text, marginBottom: 8 },
   emptyDesc: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'right' },
   emptyBtn: { marginTop: 20, backgroundColor: Colors.primary, borderRadius: Radius.lg, padding: 14, ...Shadow.primary },
   emptyBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },

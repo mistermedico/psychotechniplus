@@ -702,11 +702,11 @@ function ExamAssignmentTab({ onError }: { onError: (error: AdminToastError | nul
             </ScrollView>
             <View style={styles.modalInputRow}>
               <View style={styles.modalInputGroup}>
-                <Text style={styles.modalLabel}>מקס</Text>
+                <Text style={styles.modalLabel}>קושי מרבי</Text>
                 <TextInput style={styles.modalInput} value={ruleMaxDiff} onChangeText={setRuleMaxDiff} keyboardType="numeric" textAlign="center" />
               </View>
               <View style={styles.modalInputGroup}>
-                <Text style={styles.modalLabel}>מין</Text>
+                <Text style={styles.modalLabel}>קושי מזערי</Text>
                 <TextInput style={styles.modalInput} value={ruleMinDiff} onChangeText={setRuleMinDiff} keyboardType="numeric" textAlign="center" />
               </View>
               <View style={styles.modalInputGroup}>
@@ -1114,7 +1114,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text, textAlign: 'right' },
   modalSubtitle: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right' },
-  modalLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right' },
+  modalLabel: { alignSelf: 'stretch', fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right' },
   modalOption: {
     direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center', padding: 12,

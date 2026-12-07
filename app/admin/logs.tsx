@@ -120,7 +120,7 @@ export default function LogsScreen() {
           {visible.length === 0 && (
             <View style={styles.empty}>
               <Text style={styles.emptyIcon}>📭</Text>
-              <Text style={styles.emptyText}>{entries.length === 0 ? 'אין לוגים עדיין' : 'אין תוצאות לפילטר הנוכחי'}</Text>
+              <Text style={styles.emptyText}>{entries.length === 0 ? 'עדיין אין רשומות ביומן' : 'אין תוצאות שתואמות לסינון הנוכחי'}</Text>
             </View>
           )}
 
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
 
   empty: { direction: 'ltr', alignItems: 'center', paddingVertical: 80 },
   emptyIcon: { fontSize: 48, marginBottom: 16 },
-  emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: 'rgba(255,255,255,0.35)' },
+  emptyText: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.base, color: 'rgba(255,255,255,0.35)' },
 
   entry: {
     borderRadius: Radius.lg,

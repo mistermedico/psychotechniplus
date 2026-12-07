@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primary + '50',
   },
-  sendNowText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.primary },
+  sendNowText: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.primary },
 
   fab: {
     position: 'absolute',

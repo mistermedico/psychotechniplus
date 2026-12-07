@@ -134,7 +134,7 @@ export default function TopicExamMapScreen() {
             {templates.map(tmpl => (
               <View key={tmpl.id} style={styles.examHeaderCell}>
                 <Text style={styles.examHeaderText} numberOfLines={2}>{tmpl.name}</Text>
-                <Text style={styles.examHeaderSub}>{tmpl.rules.length} נושאות</Text>
+                <Text style={styles.examHeaderSub}>{tmpl.rules.length} נושאים</Text>
               </View>
             ))}
           </View>
@@ -206,7 +206,7 @@ export default function TopicExamMapScreen() {
                 />
               </View>
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>קושי מינ׳</Text>
+                <Text style={styles.inputLabel}>קושי מזערי</Text>
                 <TextInput
                   style={styles.input}
                   value={ruleMinDiff}
@@ -216,7 +216,7 @@ export default function TopicExamMapScreen() {
                 />
               </View>
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>קושי מקס׳</Text>
+                <Text style={styles.inputLabel}>קושי מרבי</Text>
                 <TextInput
                   style={styles.input}
                   value={ruleMaxDiff}
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     minHeight: 56, justifyContent: 'center',
   },
   examHeaderText: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.text, textAlign: 'right' },
-  examHeaderSub: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, marginTop: 2 },
+  examHeaderSub: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, marginTop: 2 },
 
   matrixCell: {
     direction: 'ltr',
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   modalSubtitle: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.primary, textAlign: 'right' },
   inputRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10 },
   inputGroup: { direction: 'ltr', flex: 1, alignItems: 'center', gap: 6 },
-  inputLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary },
+  inputLabel: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary },
   input: {
     backgroundColor: Colors.background, borderRadius: Radius.md, borderWidth: 1,
     borderColor: Colors.border, padding: 10, fontFamily: FontFamily.bold,

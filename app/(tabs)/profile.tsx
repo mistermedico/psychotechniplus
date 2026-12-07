@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   levelBadgeText: { fontFamily: FontFamily.bold, color: '#fff', fontSize: FontSize.xs },
   profileName: { alignSelf: 'stretch',  fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.text, textAlign: 'right' },
   profileEloTitle: { alignSelf: 'stretch',  fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.primary, textAlign: 'right', marginTop: 4 },
-  profileEmail: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'center', marginTop: 3 },
+  profileEmail: { alignSelf: 'stretch', fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right', marginTop: 3 },
   premiumPill: { borderRadius: Radius.full, paddingHorizontal: 14, paddingVertical: 7, marginTop: 12 },
   premiumPillText: { fontFamily: FontFamily.bold, color: '#111827', fontSize: FontSize.sm },
   freePill: {

@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   filterText: { fontFamily: FontFamily.medium, color: Colors.textSecondary, fontSize: FontSize.xs },
   filterTextActive: { color: Colors.primaryLight },
   emptyCard: { direction: 'ltr', borderRadius: Radius.xl, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.border, padding: 24, alignItems: 'center' },
-  emptyTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text },
+  emptyTitle: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text },
   emptyText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 6 },
   layout: { gap: 12 },
   list: { gap: 8 },
