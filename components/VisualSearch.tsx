@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/colors';
 import { FontFamily, Radius } from '../constants/theme';
@@ -245,7 +246,7 @@ export function VisualSearch({onExit}:{onExit:()=>void}){
 
 const styles=StyleSheet.create({
   safe:{flex:1,backgroundColor:Colors.background},
-  header:{width:'100%',maxWidth:640,alignSelf:'center',paddingHorizontal:12,paddingVertical:8,alignItems:'center',flexDirection:'row',gap:10},
+  header:{ direction: 'ltr', width:'100%',maxWidth:640,alignSelf:'center',paddingHorizontal:12,paddingVertical:8,alignItems:'center',flexDirection:'row',gap:10},
   heading:{flex:1,textAlign:'right',writingDirection:'rtl',color:Colors.text,fontFamily:FontFamily.bold,fontSize:20},
   content:{width:'100%',maxWidth:640,alignSelf:'center',padding:12,paddingBottom:32,gap:12},
   group:{gap:12},
@@ -254,7 +255,7 @@ const styles=StyleSheet.create({
   board:{padding:4,gap:4},
   rowBlock:{gap:3},
   row:{direction:'ltr',flexDirection:'row',gap:4},
-  cell:{flex:1,minWidth:0,minHeight:46,alignItems:'center',justifyContent:'center',backgroundColor:'#263653',borderWidth:2,borderColor:'#263653',borderRadius:8,paddingHorizontal:1},
+  cell:{ direction: 'ltr', flex:1,minWidth:0,minHeight:46,alignItems:'center',justifyContent:'center',backgroundColor:'#263653',borderWidth:2,borderColor:'#263653',borderRadius:8,paddingHorizontal:1},
   marked:{backgroundColor:'#173C54',borderColor:Colors.cyan},
   target:{backgroundColor:'#164837',borderColor:'#5FDEAD'},
   error:{backgroundColor:'#662838',borderColor:'#FF9FA9'},
@@ -270,6 +271,6 @@ const styles=StyleSheet.create({
   secondaryText:{color:Colors.text},
   pressed:{opacity:.8},
   disabled:{opacity:.48},
-  picker:{flexDirection:'row-reverse',flexWrap:'wrap',gap:5},
-  pick:{width:44,height:44,justifyContent:'center',alignItems:'center',backgroundColor:'#263653',borderColor:'#52617A',borderWidth:1,borderRadius:8},
+  picker:{ direction: 'ltr', flexDirection:'row-reverse',flexWrap:'wrap',gap:5},
+  pick:{ direction: 'ltr', width:44,height:44,justifyContent:'center',alignItems:'center',backgroundColor:'#263653',borderColor:'#52617A',borderWidth:1,borderRadius:8},
 });

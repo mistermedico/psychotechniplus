@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, Pressable,
-  ScrollView, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Platform, KeyboardAvoidingView, ActivityIndicator } from 'react-native';
+import { Text, TextInput } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -249,7 +247,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  heroEmoji: { alignItems: 'center', marginBottom: 18 },
+  heroEmoji: { direction: 'ltr',  alignItems: 'center', marginBottom: 18 },
   heroEmojiText: { fontSize: 60 },
 
   h1: {
@@ -288,7 +286,7 @@ const styles = StyleSheet.create({
   },
 
   primaryBtn: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  primaryBtnGrad: {
+  primaryBtnGrad: { direction: 'ltr', 
     paddingVertical: 18,
     alignItems: 'center',
     justifyContent: 'center',
@@ -300,7 +298,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 
-  legalRow: {
+  legalRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     justifyContent: 'center',

@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View, Text, StyleSheet, SectionList, Pressable, Alert, TextInput, ScrollView,
-} from 'react-native';
+import { View, StyleSheet, SectionList, Pressable, Alert, ScrollView } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
@@ -328,10 +327,10 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 16,
   },
-  heroRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
+  heroRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
   heroTitle: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: '#fff', textAlign: 'right' },
   heroSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#64748B', textAlign: 'right', marginTop: 2 },
-  heroStats: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: Radius.xl, paddingHorizontal: 16, paddingVertical: 8 },
+  heroStats: { direction: 'ltr',  alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: Radius.xl, paddingHorizontal: 16, paddingVertical: 8 },
   heroCount: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.primary },
   heroCountLabel: { fontFamily: FontFamily.regular, fontSize: 10, color: '#64748B' },
 
@@ -348,8 +347,8 @@ const styles = StyleSheet.create({
   },
 
   filtersScroll: { maxHeight: 48, backgroundColor: '#0F172A' },
-  filtersRow: { paddingHorizontal: 14, paddingVertical: 8, gap: 8, flexDirection: 'row-reverse' },
-  filterChip: {
+  filtersRow: { direction: 'ltr',  paddingHorizontal: 14, paddingVertical: 8, gap: 8, flexDirection: 'row-reverse' },
+  filterChip: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 4,
@@ -392,16 +391,16 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
 
-  logRow: {
+  logRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 12,
     minHeight: 56,
   },
-  timelineCol: {
+  timelineCol: { direction: 'ltr', 
     alignItems: 'center',
     width: 36,
   },
-  iconCircle: {
+  iconCircle: { direction: 'ltr', 
     width: 34,
     height: 34,
     borderRadius: 17,
@@ -425,7 +424,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#1E293B',
   },
-  logHeader: {
+  logHeader: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -458,12 +457,12 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
 
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
+  emptyWrap: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
   emptyIcon: { fontSize: 48, marginBottom: 12 },
   emptyText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#475569', marginBottom: 6 },
   emptyHint: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#334155', textAlign: 'center' },
 
-  clearFab: {
+  clearFab: { direction: 'ltr', 
     position: 'absolute',
     left: 20,
     width: 48,

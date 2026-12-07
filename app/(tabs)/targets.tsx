@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  Animated, RefreshControl, Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Animated, RefreshControl, Platform } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -348,7 +346,7 @@ const styles = StyleSheet.create({
   },
 
   // Coming-soon overlay covers the entire card
-  comingSoonOverlay: {
+  comingSoonOverlay: { direction: 'ltr', 
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(8,10,18,0.72)',
     borderRadius: Radius.xl,
@@ -399,7 +397,7 @@ const styles = StyleSheet.create({
   },
 
   // Topic row: right side = info, left side = chip
-  topicRow: {
+  topicRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -414,14 +412,14 @@ const styles = StyleSheet.create({
   topicLocked: { opacity: 0.5 },
 
   // Right side: icon + text block
-  topicInfo: {
+  topicInfo: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 12,
     flex: 1,
   },
   topicIcon: { fontSize: 24 },
-  topicTextBlock: { flex: 1, alignItems: 'flex-end' },
+  topicTextBlock: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
   topicName: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.base,
@@ -435,7 +433,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 2,
   },
-  topicProgressRow: {
+  topicProgressRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,
@@ -452,7 +450,7 @@ const styles = StyleSheet.create({
   lockIcon: { fontSize: 18 },
 
   // "תרגל ←" chip button
-  practiceChip: {
+  practiceChip: { direction: 'ltr', 
     borderWidth: 1.5,
     borderRadius: Radius.xl,
     paddingHorizontal: 12,

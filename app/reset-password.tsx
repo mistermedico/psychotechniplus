@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView, AccessibilityInfo,
-} from 'react-native';
+import { View, StyleSheet, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, AccessibilityInfo } from 'react-native';
+import { Text, TextInput } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -268,7 +266,7 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 14,
   },
-  center: { alignItems: 'center', gap: 12 },
+  center: { direction: 'ltr',  alignItems: 'center', gap: 12 },
   emoji: { fontSize: 52, textAlign: 'center' },
   title: {
     fontFamily: FontFamily.heading,
@@ -315,7 +313,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: 4,
   },
-  submitGrad: {
+  submitGrad: { direction: 'ltr', 
     paddingVertical: 17,
     alignItems: 'center',
   },
@@ -324,7 +322,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.lg,
     color: '#fff',
   },
-  secondaryBtn: {
+  secondaryBtn: { direction: 'ltr', 
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',

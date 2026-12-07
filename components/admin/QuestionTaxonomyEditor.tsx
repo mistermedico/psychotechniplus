@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text, TextInput } from "../HebrewText";
 import {
   getSkillsForDomain, getSubskillsForSkill, getTaxonomyLabels, validateQuestionTaxonomy,
 } from '../../data/questionTaxonomy';
@@ -96,10 +97,10 @@ const styles = StyleSheet.create({
   body: { color: Colors.text, fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
   note: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 21, textAlign: 'right', writingDirection: 'rtl' },
   warning: { color: Colors.warning, fontFamily: FontFamily.medium, fontSize: 14, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
-  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  wrap: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   choice: { minHeight: 44, maxWidth: '100%', padding: 10, justifyContent: 'center', borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md },
   selected: { backgroundColor: Colors.primaryLighter, borderColor: Colors.primary },
   choiceText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
   input: { color: Colors.text, fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 23, padding: 12, minHeight: 48, textAlignVertical: 'top', borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, backgroundColor: Colors.surfaceSecondary },
-  confirmRow: { flexDirection: 'row-reverse', gap: 12, alignItems: 'center' },
+  confirmRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 12, alignItems: 'center' },
 });

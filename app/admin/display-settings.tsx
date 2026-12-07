@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable, Switch,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Switch } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -335,7 +334,7 @@ function PreviewCard({ settings }: { settings: DisplaySettings }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
-  header: {
+  header: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     padding: 16,
@@ -354,7 +353,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: '#fff',
   },
-  headerTextWrap: { flex: 1, alignItems: 'flex-end' },
+  headerTextWrap: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
   headerTitle: {
     fontFamily: FontFamily.heading,
     fontSize: FontSize['2xl'],
@@ -385,7 +384,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
 
-  settingRow: {
+  settingRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     backgroundColor: Colors.surface,
@@ -410,9 +409,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 2,
   },
-  settingControl: { alignItems: 'flex-end' },
+  settingControl: { direction: 'ltr',  alignItems: 'flex-end' },
 
-  chipRow: {
+  chipRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 6,
@@ -457,7 +456,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
     borderRightColor: Colors.primary,
   },
-  previewPassageHeader: {
+  previewPassageHeader: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -492,7 +491,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  previewBadgeRow: {
+  previewBadgeRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 6,
     marginBottom: 8,
@@ -557,7 +556,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
 
-  resetBtn: {
+  resetBtn: { direction: 'ltr', 
     margin: 16,
     marginTop: 8,
     backgroundColor: Colors.dangerLight,

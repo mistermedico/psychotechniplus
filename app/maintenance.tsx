@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontFamily, FontSize } from '../constants/theme';
@@ -7,7 +8,7 @@ import { FontFamily, FontSize } from '../constants/theme';
 export default function MaintenanceScreen() {
   return (
     <LinearGradient colors={['#080A12', '#0D1020', '#14102A']} style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+      <SafeAreaView style={{ direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
         <Text style={{ fontSize: 64, marginBottom: 24 }}>🔧</Text>
         <Text style={{ fontFamily: FontFamily.heading, fontSize: 28, color: '#fff', textAlign: 'center', marginBottom: 12 }}>
           האפליקציה בתחזוקה

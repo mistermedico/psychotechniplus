@@ -1,13 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Animated,
-  Pressable,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Animated, Pressable, Platform } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -389,7 +382,7 @@ const styles = StyleSheet.create({
   },
 
   // ── Empty state (no sessions) ─────────────────────────────────────────────
-  emptyStateContainer: {
+  emptyStateContainer: { direction: 'ltr', 
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -438,7 +431,7 @@ const styles = StyleSheet.create({
     padding: 24,
     ...Shadow.primary,
   },
-  heroTop: {
+  heroTop: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
@@ -457,7 +450,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: '#fff',
   },
-  heroGreeting: { alignItems: 'flex-end' },
+  heroGreeting: { direction: 'ltr',  alignItems: 'flex-end' },
   heroSubLabel: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
@@ -475,7 +468,7 @@ const styles = StyleSheet.create({
   },
 
   // Accuracy big stat
-  accuracyRow: {
+  accuracyRow: { direction: 'ltr', 
     alignItems: 'flex-end',
     marginBottom: 20,
   },
@@ -495,13 +488,13 @@ const styles = StyleSheet.create({
   },
 
   // Level row inside hero
-  levelRow: {
+  levelRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 16,
     marginBottom: 14,
   },
-  levelBadgeCircle: {
+  levelBadgeCircle: { direction: 'ltr', 
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -514,7 +507,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xl,
     color: '#fff',
   },
-  levelInfo: { flex: 1, alignItems: 'flex-end' },
+  levelInfo: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
   levelTitle: {
     fontFamily: FontFamily.heading,
     fontSize: FontSize.base,
@@ -536,7 +529,7 @@ const styles = StyleSheet.create({
   xpFill: { height: 8, backgroundColor: '#fff', borderRadius: 4 },
 
   // ── Section headers (two-line style) ─────────────────────────────────────
-  sectionHeader: {
+  sectionHeader: { direction: 'ltr', 
     paddingHorizontal: 20,
     marginTop: 28,
     marginBottom: 14,
@@ -559,7 +552,7 @@ const styles = StyleSheet.create({
   },
 
   // ── Stats ─────────────────────────────────────────────────────────────────
-  statsGrid: { flexDirection: 'row-reverse', gap: 10, paddingHorizontal: 20 },
+  statsGrid: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10, paddingHorizontal: 20 },
 
   // ── 14-day streak calendar ────────────────────────────────────────────────
   streakCard: {
@@ -583,12 +576,12 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
   },
-  streakRow: {
+  streakRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     marginTop: 4,
   },
-  streakDay: {
+  streakDay: { direction: 'ltr', 
     flex: 1,
     maxWidth: 40,
     aspectRatio: 1,
@@ -643,7 +636,7 @@ const styles = StyleSheet.create({
     ...Shadow.md,
     overflow: 'hidden',
   },
-  eloRow: {
+  eloRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -652,7 +645,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     // borderRightWidth and borderRightColor applied inline per topic
   },
-  eloLeft: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, flex: 1 },
+  eloLeft: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 10, flex: 1 },
   eloIcon: { fontSize: 22 },
   eloTopicName: {
     fontFamily: FontFamily.medium,
@@ -665,7 +658,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     textAlign: 'right',
   },
-  eloRight: { alignItems: 'flex-end', width: 100 },
+  eloRight: { direction: 'ltr',  alignItems: 'flex-end', width: 100 },
   eloValue: { fontFamily: FontFamily.bold, fontSize: FontSize.xl },
   eloBar: { width: 90, marginTop: 4 },
   emptyText: {
@@ -677,12 +670,12 @@ const styles = StyleSheet.create({
   },
 
   // ── Badges ────────────────────────────────────────────────────────────────
-  badgesSectionHeader: {
+  badgesSectionHeader: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
-  badgesHeaderLeft: { alignItems: 'flex-end' },
+  badgesHeaderLeft: { direction: 'ltr',  alignItems: 'flex-end' },
   badgesCount: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
@@ -690,14 +683,14 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginBottom: 4,
   },
-  badgesGrid: {
+  badgesGrid: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 10,
     marginBottom: 8,
     paddingHorizontal: 20,
   },
-  badgeCard: {
+  badgeCard: { direction: 'ltr', 
     width: '47%',
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
@@ -731,7 +724,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     lineHeight: 16,
   },
-  earnedBadge: {
+  earnedBadge: { direction: 'ltr', 
     position: 'absolute',
     top: 8,
     right: 8,

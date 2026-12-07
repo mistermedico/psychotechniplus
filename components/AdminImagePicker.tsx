@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, Pressable, Modal,
-  TextInput, Platform, Alert,
-} from 'react-native';
+import { View, StyleSheet, Pressable, Modal, Platform, Alert } from 'react-native';
+import { Text, TextInput } from "./HebrewText";
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
@@ -149,7 +147,7 @@ export function AdminImagePicker({
 }
 
 const styles = StyleSheet.create({
-  imageBox: {
+  imageBox: { direction: 'ltr', 
     borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -166,7 +164,7 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
   },
-  removeBtn: {
+  removeBtn: { direction: 'ltr', 
     position: 'absolute',
     top: 6,
     right: 6,
@@ -183,7 +181,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.xs,
   },
-  emptyContent: {
+  emptyContent: { direction: 'ltr', 
     alignItems: 'center',
     gap: 6,
   },
@@ -196,7 +194,7 @@ const styles = StyleSheet.create({
     color: Colors.textTertiary,
     textAlign: 'center',
   },
-  btnRow: {
+  btnRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 8,
   },
@@ -238,7 +236,7 @@ const styles = StyleSheet.create({
   },
 
   // Modal
-  modalOverlay: {
+  modalOverlay: { direction: 'ltr', 
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     alignItems: 'center',
@@ -270,11 +268,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginBottom: 12,
   },
-  modalActions: {
+  modalActions: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 8,
   },
-  modalConfirmBtn: {
+  modalConfirmBtn: { direction: 'ltr', 
     flex: 1,
     backgroundColor: Colors.primary,
     borderRadius: Radius.lg,
@@ -286,7 +284,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: '#fff',
   },
-  modalCancelBtn: {
+  modalCancelBtn: { direction: 'ltr', 
     flex: 1,
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,

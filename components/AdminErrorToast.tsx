@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import * as Clipboard from 'expo-clipboard';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
@@ -76,7 +77,7 @@ export default function AdminErrorToast({
 }
 
 const styles = StyleSheet.create({
-  wrap: {
+  wrap: { direction: 'ltr', 
     position: 'absolute',
     left: 12,
     right: 12,
@@ -94,11 +95,11 @@ const styles = StyleSheet.create({
     padding: 12,
     ...Shadow.lg,
   },
-  header: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10 },
-  titleWrap: { flex: 1, alignItems: 'flex-end' },
+  header: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10 },
+  titleWrap: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
   title: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff', textAlign: 'right' },
   message: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#FCA5A5', textAlign: 'right', marginTop: 3, lineHeight: 18 },
-  closeBtn: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  closeBtn: { direction: 'ltr',  width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   closeText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff' },
   hint: { fontFamily: FontFamily.medium, fontSize: 11, color: '#FECACA', textAlign: 'right', marginTop: 8 },
   detailsBox: { marginTop: 10, padding: 10, borderRadius: Radius.lg, backgroundColor: 'rgba(0,0,0,0.22)' },

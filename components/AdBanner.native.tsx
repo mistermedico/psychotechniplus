@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { router, useFocusEffect } from 'expo-router';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { canShowAdsForUser, getBannerAdUnitId, initializeAds, isAdsReady } from '../lib/ads';
@@ -64,7 +65,7 @@ const styles = StyleSheet.create({
   label: { color: '#9BA8C0', fontSize: 10, textAlign: 'right', writingDirection: 'rtl', paddingBottom: 4, alignSelf: 'flex-end' },
   report: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignSelf: 'flex-end' },
   reportText: { color: '#B6C6DF', fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
-  container: {
+  container: { direction: 'ltr', 
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 16,

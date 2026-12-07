@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  View, Text, StyleSheet, Pressable, ScrollView,
-  Animated, Alert, TextInput, Modal, KeyboardAvoidingView, Platform, AppState, Image,
-} from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Animated, Alert, Modal, KeyboardAvoidingView, Platform, AppState, Image } from 'react-native';
+import { Text, TextInput } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, useRootNavigationState } from 'expo-router';
@@ -266,8 +264,7 @@ export default function PracticeSession() {
     const orderById=new Map<string,Question>();
     const stabilize=(q:Question)=>{
       const old=orderById.get(q.id);if(old)return old;
-      const positional=/(?:תשובה|אפשרות|צורה|מסיח)\s*(?:מספר\s*)?[אבגד](?:['׳״"]|\s|$)|(?:תשובה|אפשרות|צורה)\s*[1-4](?:\D|$)|(?:התשובה|האפשרות)\s+(?:הראשונה|השנייה|השלישית|הרביעית)/u.test(q.explanation);
-      const prepared=(practiceSettings.shuffleAnswerOptions||userShuffleOptions)&&!positional?{...q,options:shuffleOptionsSafely(q.options,shuffleArray)}:q;
+      const prepared=(practiceSettings.shuffleAnswerOptions||userShuffleOptions)?{...q,options:shuffleOptionsSafely(q.options,shuffleArray,q.explanation)}:q;
       orderById.set(q.id,prepared);return prepared;
     };
     startSession({ ...config, questions:config.questions.map(stabilize),adaptiveCandidates:config.adaptiveCandidates?.map(stabilize),sourceKey: sessionSourceKey, speedSecondsPerQuestion: effectiveMode==='speed'?Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion)||60):undefined });
@@ -1421,7 +1418,7 @@ export default function PracticeSession() {
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showLive }} onPress={() => setShowLive(v => !v)} style={{ minHeight: 32, justifyContent: 'center' }}>
             <Text style={{ color: Colors.primaryLight, fontFamily: FontFamily.bold, textAlign: 'right', fontSize: 13 }}>{showLive ? 'הסתר מדדים בזמן אמת' : 'הצג מדדים בזמן אמת'} · קושי {question.difficulty}/10</Text>
           </Pressable>
-          {showLive && <View style={{ flexDirection: 'row', gap: 6 }}>
+          {showLive && <View style={{ direction: 'ltr',  flexDirection: 'row', gap: 6 }}>
             {[[ 'דיוק', live.accuracy === null ? '—' : `${live.accuracy}%` ], ['רצף נכון', String(live.streak)], ['זמן חציוני', live.medianMs === null ? '—' : `${Math.round(live.medianMs/1000)} שנ׳`], ...(isAdaptive ? [['מדד אימון', ability.attempts ? `${ability.value}/10` : '—']] : [])].map(([label,value]) => <View key={label} style={{ flex: 1, minWidth: 0, paddingVertical: 7, paddingHorizontal: 3, borderRadius: 10, backgroundColor: '#182238' }}><Text style={{ color: Colors.text, fontFamily: FontFamily.bold, textAlign: 'center', fontSize: 14 }}>{value}</Text><Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'center', fontSize: 10 }}>{label}</Text></View>)}
           </View>}
         </View>
@@ -1597,24 +1594,24 @@ export default function PracticeSession() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  loading: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   loadingText: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'center' },
   loadErrorBtn: { backgroundColor: Colors.primary, borderRadius: Radius.xl, paddingHorizontal: 28, paddingVertical: 14 },
   loadErrorBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
   // Rest screen between simulation sections
-  restScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  restScreen: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   restIcon: { fontSize: 64, marginBottom: 20 },
   restTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: '#fff', textAlign: 'center', lineHeight: 30, marginBottom: 12 },
   restNext: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: '#94A3B8', textAlign: 'center', marginBottom: 32 },
-  restCountdownWrap: { width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 24, borderWidth: 2, borderColor: Colors.primary },
+  restCountdownWrap: { direction: 'ltr',  width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 24, borderWidth: 2, borderColor: Colors.primary },
   restCountdown: { fontFamily: FontFamily.heading, fontSize: 42, color: Colors.primary },
   restCountdownLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#94A3B8' },
   restSkipBtn: { backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: Radius.lg, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   restSkipText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#fff' },
   restQuitBtn: { marginTop: 12, backgroundColor: 'transparent', borderColor: 'rgba(248,113,113,0.5)' },
 
-  header: {
+  header: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     width: '100%',
@@ -1626,7 +1623,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  quitBtn: {
+  quitBtn: { direction: 'ltr', 
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -1635,7 +1632,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quitText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.textSecondary },
-  headerCenter: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
+  headerCenter: { direction: 'ltr',  flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
   headerTopic: {
     width: '100%',
     fontFamily: FontFamily.bold,
@@ -1644,7 +1641,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   headerProgress: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, marginTop: 2 },
-  timerBadge: {
+  timerBadge: { direction: 'ltr', 
     width: 48,
     height: 36,
     borderRadius: 18,
@@ -1715,7 +1712,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
 
-  showExplanationBtn: {
+  showExplanationBtn: { direction: 'ltr', 
     backgroundColor: Colors.primaryLighter,
     borderRadius: Radius.xl,
     padding: 14,
@@ -1729,7 +1726,7 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
 
-  autoAdvanceBanner: {
+  autoAdvanceBanner: { direction: 'ltr', 
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,
     padding: 10,
@@ -1754,7 +1751,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.border,
   },
-  actionsRow: { flexDirection: 'row-reverse', gap: 10, alignItems: 'stretch' },
+  actionsRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10, alignItems: 'stretch' },
   skipBtn: {
     paddingVertical: 16,
     paddingHorizontal: 16,
@@ -1768,18 +1765,18 @@ const styles = StyleSheet.create({
   skipText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.textSecondary },
   confirmBtn: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
   confirmBtnDisabled: { shadowOpacity: 0 },
-  confirmBtnGrad: { paddingVertical: 16, alignItems: 'center' },
+  confirmBtnGrad: { direction: 'ltr',  paddingVertical: 16, alignItems: 'center' },
   confirmText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
   nextBtn: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  nextBtnGrad: { paddingVertical: 18, alignItems: 'center' },
+  nextBtnGrad: { direction: 'ltr',  paddingVertical: 18, alignItems: 'center' },
   nextText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
 
-  quickActions: {
+  quickActions: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 10,
   },
-  quickBtn: {
+  quickBtn: { direction: 'ltr', 
     flex: 1,
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -1862,11 +1859,11 @@ const styles = StyleSheet.create({
     minHeight: 100,
     textAlignVertical: 'top',
   },
-  noteModalActions: {
+  noteModalActions: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 12,
   },
-  noteCancelBtn: {
+  noteCancelBtn: { direction: 'ltr', 
     flex: 1,
     paddingVertical: 14,
     borderRadius: Radius.xl,
@@ -1880,7 +1877,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.base,
     color: Colors.textSecondary,
   },
-  noteSaveBtn: {
+  noteSaveBtn: { direction: 'ltr', 
     flex: 1,
     paddingVertical: 14,
     borderRadius: Radius.xl,

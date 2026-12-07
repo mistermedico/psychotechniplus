@@ -6353,7 +6353,7 @@ const BASE_QUESTION_OVERRIDES: Record<string, Partial<Pick<Question, 'questionTe
     explanation: 'C תמיד מגישה. לכן B אינה מגישה. מאחר ש-A זוכה כאשר B אינה מגישה, A זוכה.',
   },
   q_logic_030: {
-    questionText: 'שלושה אנשים א׳, ב׳ וג׳ חובשים בדיוק שני כובעים אדומים וכובע כחול אחד. א׳ רואה את כובעי ב׳ וג׳ ואומר שאינו יודע את צבע כובעו. ב׳ רואה שכובעו של ג׳ אדום. מה צבע כובעו של ב׳?',
+    questionText: 'שלושה אנשים א׳, ב׳ וג׳ חובשים כל אחד כובע אדום או כחול. ידוע לכולם שלפחות אחד מהכובעים כחול, והם מסיקים בהיגיון ודוברים אמת. א׳ רואה את כובעי ב׳ וג׳ ואומר שאינו יודע את צבע כובעו. ב׳ רואה שכובעו של ג׳ אדום. מה צבע כובעו של ב׳?',
     options: [
       { id: 'a', text: 'כחול', isCorrect: true },
       { id: 'b', text: 'אדום', isCorrect: false },
@@ -6361,7 +6361,7 @@ const BASE_QUESTION_OVERRIDES: Record<string, Partial<Pick<Question, 'questionTe
       { id: 'd', text: 'הצבעים יכולים להיות זהים', isCorrect: false },
     ],
     correctAnswer: 'a',
-    explanation: 'אם ב׳ וג׳ היו שניהם אדומים, א׳ היה יודע שכובעו כחול. מאחר שא׳ אינו יודע, ב׳ וג׳ אינם שניהם אדומים. ב׳ רואה שג׳ אדום, ולכן כובעו של ב׳ חייב להיות כחול.',
+    explanation: 'אילו ב׳ וג׳ חבשו שניהם אדום, א׳ היה יודע שכובעו כחול, משום שלפחות כובע אחד כחול. א׳ אינו יודע, ולכן לפחות אחד מב׳ וג׳ חובש כחול. ג׳ חובש אדום, ולכן ב׳ חובש כחול.',
   },
   q_verbal_005: {
     questionText: 'השלם את המשפט: "הצלחתה של הפגישה הייתה תלויה ___ ברצון הטוב של שני הצדדים."',
@@ -6480,6 +6480,12 @@ const BASE_QUESTION_OVERRIDES: Record<string, Partial<Pick<Question, 'questionTe
 
 function reviewBaseQuestion(question: Question): Question {
   const reviewed = { ...question, ...BASE_QUESTION_OVERRIDES[question.id] };
+  // The old distractor 6/20 equals the keyed 3/10 and must not be marked wrong.
+  if (reviewed.id === 'q_quant_059' || reviewed.id === 'q_quant_087') {
+    reviewed.options = reviewed.options.map(option => option.id === 'c'
+      ? { ...option, text: reviewed.id === 'q_quant_059' ? '3/5' : '2/9' }
+      : option);
+  }
   const cleanExplanation = reviewed.explanation.trim();
   if (cleanExplanation.length > 0) {
     return { ...reviewed, explanation: cleanExplanation };

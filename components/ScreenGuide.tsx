@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -287,12 +288,12 @@ export default function ScreenGuide() {
 }
 
 const styles = StyleSheet.create({
-  wrap: {
+  wrap: { direction: 'ltr', 
     position: 'absolute',
     left: 12,
     right: 12,
     zIndex: 1000,
-    alignItems: 'flex-start',
+    alignItems: 'flex-end',
   },
   card: {
     width: '100%',
@@ -305,12 +306,12 @@ const styles = StyleSheet.create({
     padding: 12,
     ...Shadow.md,
   },
-  header: {
+  header: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 10,
   },
-  titleWrap: {
+  titleWrap: { direction: 'ltr', 
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  features: {
+  features: { direction: 'ltr', 
     marginTop: 10,
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'right',
   },
-  infoIcon: {
+  infoIcon: { direction: 'ltr', 
     width: 34,
     height: 34,
     borderRadius: Radius.full,
@@ -363,7 +364,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.primaryLighter,
   },
-  iconButton: {
+  iconButton: { direction: 'ltr', 
     width: 34,
     height: 34,
     borderRadius: Radius.full,
@@ -371,7 +372,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.surface,
   },
-  collapsed: {
+  collapsed: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,

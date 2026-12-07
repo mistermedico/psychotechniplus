@@ -1,9 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, TextInput, Pressable,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
-  ScrollView, Animated, AccessibilityInfo,
-} from 'react-native';
+import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, ScrollView, Animated, AccessibilityInfo } from 'react-native';
+import { Text, TextInput } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -83,6 +80,10 @@ export default function AuthScreen() {
 
   const completeAuthNavigation = async (userId: string, fallback: '/(tabs)' | '/onboarding') => {
     await initializePurchases(userId).catch(() => null);
+    if (params.redirect === 'iq') {
+      router.replace('/iq');
+      return;
+    }
     if (params.redirect === 'paywall') {
       // Put the app underneath the modal paywall so closing it doesn't land
       // back on the auth screen (or nowhere).
@@ -380,7 +381,7 @@ export default function AuthScreen() {
                   <Text style={{ fontFamily: 'Heebo_400Regular', fontSize: 14, color: '#94A3B8', textAlign: 'right', lineHeight: 20 }}>
                     הרשמת משתמשים חדשים אינה זמינה כרגע. פנה למנהל האפליקציה.
                   </Text>
-                  <Pressable onPress={() => switchMode('login')} style={{ marginTop: 16, backgroundColor: '#1E293B', borderRadius: 12, padding: 12, alignItems: 'center' }}>
+                  <Pressable onPress={() => switchMode('login')} style={{ direction: 'ltr',  marginTop: 16, backgroundColor: '#1E293B', borderRadius: 12, padding: 12, alignItems: 'center' }}>
                     <Text style={{ fontFamily: 'Heebo_500Medium', fontSize: 14, color: '#94A3B8' }}>עבור להתחברות</Text>
                   </Pressable>
                 </View>
@@ -561,7 +562,7 @@ const styles = StyleSheet.create({
   },
 
   // Logo
-  logoSection: { alignItems: 'center', paddingTop: 20, paddingBottom: 32 },
+  logoSection: { direction: 'ltr',  alignItems: 'center', paddingTop: 20, paddingBottom: 32 },
   logoOrb: {
     marginBottom: 18,
     shadowColor: Colors.primary,
@@ -570,7 +571,7 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 16,
   },
-  logoGrad: {
+  logoGrad: { direction: 'ltr', 
     width: 80, height: 80,
     borderRadius: 24,
     alignItems: 'center',
@@ -612,7 +613,7 @@ const styles = StyleSheet.create({
   },
 
   // Tabs
-  tabs: {
+  tabs: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: Radius.xl,
@@ -622,7 +623,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
     gap: 4,
   },
-  tab: {
+  tab: { direction: 'ltr', 
     flex: 1,
     paddingVertical: 12,
     alignItems: 'center',
@@ -684,7 +685,7 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 14,
   },
-  submitGrad: {
+  submitGrad: { direction: 'ltr', 
     paddingVertical: 17,
     alignItems: 'center',
     position: 'relative',
@@ -701,7 +702,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
 
-  guestBtn: {
+  guestBtn: { direction: 'ltr', 
     marginTop: 8,
     borderRadius: Radius.xl,
     paddingVertical: 14,
@@ -736,7 +737,7 @@ const styles = StyleSheet.create({
   },
 
   // Legal
-  legalRow: {
+  legalRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     justifyContent: 'center',
     alignItems: 'center',
@@ -762,8 +763,8 @@ const styles = StyleSheet.create({
   },
 
   // Email pending
-  pendingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
-  pendingCard: {
+  pendingContainer: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
+  pendingCard: { direction: 'ltr', 
     width: '100%',
     backgroundColor: 'rgba(255,255,255,0.055)',
     borderWidth: 1,
@@ -810,7 +811,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 10,
   },
-  pendingBtnGrad: { paddingVertical: 17, alignItems: 'center' },
+  pendingBtnGrad: { direction: 'ltr',  paddingVertical: 17, alignItems: 'center' },
   pendingBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
   pendingBack: { padding: 12 },
   pendingBackText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textTertiary },

@@ -1,5 +1,6 @@
 import React,{useCallback,useState} from 'react';
-import {View,Text,Pressable,ActivityIndicator,StyleSheet} from 'react-native';
+import { View, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { Text } from "./HebrewText";
 import {useFocusEffect} from 'expo-router';
 import {useUserStore} from '../store/userStore';
 import {loadUserSessionHistory} from '../lib/db';
@@ -82,8 +83,8 @@ const styles=StyleSheet.create({
  heading:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:19,textAlign:'right'},
  note:{color:Colors.textSecondary,fontFamily:FontFamily.regular,fontSize:12,lineHeight:19,textAlign:'right'},
  card:{backgroundColor:'#1A2539',borderRadius:12,padding:12,gap:8},
- header:{flexDirection:'row-reverse',alignItems:'center',gap:10,minHeight:44},
+ header:{ direction: 'ltr', flexDirection:'row-reverse',alignItems:'center',gap:10,minHeight:44},
  title:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:15,textAlign:'right'},
  score:{color:Colors.primaryLight,fontFamily:FontFamily.bold,fontSize:19},
- answer:{flexDirection:'row-reverse',gap:8,alignItems:'center',paddingVertical:5,borderTopWidth:1,borderTopColor:'#34415B'},
+ answer:{ direction: 'ltr', flexDirection:'row-reverse',gap:8,alignItems:'center',paddingVertical:5,borderTopWidth:1,borderTopColor:'#34415B'},
 });

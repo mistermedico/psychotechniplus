@@ -1,15 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { fetchAllAdminRows, loadAdminState } from '../../lib/db';
@@ -273,7 +264,7 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#080A12', direction: 'rtl' },
-  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  loadingWrap: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   loadingText: { color: '#CBD5E1', fontFamily: FontFamily.medium, textAlign: 'center', writingDirection: 'rtl' },
   content: { padding: 16, gap: 14 },
   hero: {
@@ -297,7 +288,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     lineHeight: 23,
   },
-  linkRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10, marginTop: 16 },
+  linkRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10, marginTop: 16 },
   linkButton: {
     backgroundColor: Colors.primary,
     borderRadius: Radius.md,
@@ -329,8 +320,8 @@ const styles = StyleSheet.create({
   },
   noticeTitle: { color: '#FDE68A', fontFamily: FontFamily.bold, textAlign: 'right', writingDirection: 'rtl' },
   noticeText: { color: '#E2E8F0', fontFamily: FontFamily.regular, marginTop: 6, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
-  grid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  metricCard: {
+  grid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  metricCard: { direction: 'ltr', 
     flexGrow: 1,
     width: Platform.OS === 'web' ? '31%' : '47%',
     minWidth: 145,
@@ -352,13 +343,13 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   sectionTitle: { color: '#FFFFFF', fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'right', writingDirection: 'rtl' },
-  legendRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10, marginTop: 10 },
-  legendItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  legendRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  legendItem: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   legendDot: { width: 9, height: 9, borderRadius: 5 },
   legendText: { color: '#CBD5E1', fontFamily: FontFamily.medium, fontSize: FontSize.xs, textAlign: 'right', writingDirection: 'rtl' },
-  chartScroll: { flexDirection: 'row', gap: 12, paddingTop: 18, paddingBottom: 6 },
-  dayColumn: { alignItems: 'center', width: 50 },
-  bars: { height: 102, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
+  chartScroll: { direction: 'ltr',  flexDirection: 'row', gap: 12, paddingTop: 18, paddingBottom: 6 },
+  dayColumn: { direction: 'ltr',  alignItems: 'center', width: 50 },
+  bars: { direction: 'ltr',  height: 102, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   bar: { width: 8, borderRadius: 4 },
   dayLabel: { color: '#94A3B8', fontFamily: FontFamily.medium, fontSize: FontSize.xs, marginTop: 6 },
   sourceCard: {

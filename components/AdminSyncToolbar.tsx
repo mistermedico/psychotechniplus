@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { router } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { Colors } from '../constants/colors';
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.dangerGlow,
     backgroundColor: Colors.dangerLight,
   },
-  titleBlock: {
+  titleBlock: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'flex-start',
     gap: 10,
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     marginTop: 7,
   },
-  copy: {
+  copy: { direction: 'ltr', 
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -155,12 +156,12 @@ const styles = StyleSheet.create({
   statusError: {
     color: Colors.danger,
   },
-  counters: {
+  counters: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
-  counter: {
+  counter: { direction: 'ltr', 
     minWidth: 92,
     borderRadius: Radius.md,
     borderWidth: 1,
@@ -180,12 +181,12 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     marginTop: 2,
   },
-  actions: {
+  actions: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
-  actionBtn: {
+  actionBtn: { direction: 'ltr', 
     borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.border,

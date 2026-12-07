@@ -1,8 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  Animated,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Animated } from 'react-native';
+import { Text } from "../../components/HebrewText";
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -10,7 +9,7 @@ import * as Haptics from '../../utils/haptics';
 import { useUserStore } from '../../store/userStore';
 import { useAdminStore } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
-import { FontFamily, FontSize, Radius } from '../../constants/theme';
+import { FontFamily } from '../../constants/theme';
 import { LEVEL_LABELS } from '../../utils/adaptive';
 import { recommendTopic, estimateAbility, exposureMap } from '../../utils/trainingEngine';
 import { resumeParams } from '../../utils/trainingSafety';
@@ -49,7 +48,7 @@ export default function Dashboard() {
   const {
     name, streak, level, xp, badges,
     totalSessions, totalCorrect, totalAnswered,
-    selectedTargetId, getTopicLevel, getTopicAccuracy, topicPerformance, isPremium, userId,
+    getTopicLevel, getTopicAccuracy, topicPerformance, isPremium, userId,
   } = useUserStore();
 
   const { dailyChallenges, targets, topics, appConfig, premiumConfig, practiceSettings, isAdmin, freePracticeLimit } = useAdminStore();
@@ -113,32 +112,15 @@ export default function Dashboard() {
   // Animations
   const fadeIn = useRef(new Animated.Value(0)).current;
   const slideUp = useRef(new Animated.Value(24)).current;
-  const streakScale = useRef(new Animated.Value(1)).current;
-
   useEffect(() => {
-    if (reducedMotion) {
-      fadeIn.setValue(1);
-      slideUp.setValue(0);
-      streakScale.setValue(1);
-      return;
-    }
-
-    Animated.parallel([
-      Animated.timing(fadeIn, { toValue: 1, duration: 500, useNativeDriver: true }),
-      Animated.spring(slideUp, { toValue: 0, friction: 9, tension: 80, useNativeDriver: true }),
-    ]).start();
-
-    if (streak > 0) {
-      const pulse = Animated.loop(
-        Animated.sequence([
-          Animated.timing(streakScale, { toValue: 1.08, duration: 900, useNativeDriver: true }),
-          Animated.timing(streakScale, { toValue: 1, duration: 900, useNativeDriver: true }),
-        ]),
-      );
-      pulse.start();
-      return () => pulse.stop();
-    }
-  }, [streak, reducedMotion]); // eslint-disable-line
+    if (reducedMotion) { fadeIn.setValue(1); slideUp.setValue(0); return; }
+    const entrance = Animated.parallel([
+      Animated.timing(fadeIn, { toValue: 1, duration: 320, useNativeDriver: true }),
+      Animated.timing(slideUp, { toValue: 0, duration: 320, useNativeDriver: true }),
+    ]);
+    entrance.start();
+    return () => entrance.stop();
+  }, [reducedMotion, fadeIn, slideUp]);
 
   const go = (topicId: string, opts?: { questionLimit?: string; mode?: string }) => {
     if (!topicId || !selectedTarget) return;
@@ -149,905 +131,131 @@ export default function Dashboard() {
     });
   };
 
-  return (
-    <View style={styles.root}>
-      <LinearGradient
-        colors={['#080A12', '#0D1020', '#14102A']}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* Ambient glow orbs */}
-      <View style={[styles.orb, styles.orbTop]} />
-      <View style={[styles.orb, styles.orbBottom]} />
+  const [showPlan, setShowPlan] = useState(false);
+  const [showAllSessions, setShowAllSessions] = useState(false);
+  const ownedSessions = recentSessions.filter(item => item.userId === userId);
+  const latest = exposureMap(ownedSessions.slice().sort((a,b) => (Date.parse(a.completedAt)||0)-(Date.parse(b.completedAt)||0)).flatMap(s => s.answers.map(a => ({ questionId:a.questionId,isCorrect:a.isCorrect,isSkipped:a.isSkipped,date:s.completedAt }))));
+  const mistakes = [...latest.values()].filter(a => !a.correct).length;
+  const reviewTopic = [...availableTopics].sort((a,b) => (topicPerformance[b.id]?.history??[]).slice(-20).filter(x=>!x.isCorrect).length-(topicPerformance[a.id]?.history??[]).slice(-20).filter(x=>!x.isCorrect).length)[0];
+  const startChallenge = () => {
+    if (dailyChallengeLocked) { router.push('/paywall'); return; }
+    if (todayChallenge) router.push({pathname:'/practice-session',params:{targetId:selectedTarget?.id??'target_psychometric',mode:challengeMode,questionLimit:'1',challengeQuestionId:todayChallenge.questionId,challengeId:todayChallenge.id}});
+    else if(mainTopic) go(mainTopic.id,{mode:challengeMode,questionLimit:'10'});
+  };
 
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 170 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* ── Header ── */}
-          <Animated.View style={[styles.header, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
-            <Animated.View style={[styles.streakPill, { transform: [{ scale: streakScale }] }]}>
-              <Text style={styles.streakPillText}>🔥 {streak}</Text>
-            </Animated.View>
-            <View style={styles.headerText}>
-              <Text style={styles.greetingText}>{greeting}</Text>
-              <Text style={styles.nameText}>{name || 'מתאמן'}</Text>
-            </View>
-          </Animated.View>
-
-          {canResume && <Pressable accessibilityRole="button" onPress={resumeTraining} style={{marginHorizontal:16,marginBottom:12,borderRadius:14,padding:14,borderWidth:1,borderColor:'#818cf8',backgroundColor:'#182238'}}><Text style={{fontFamily:FontFamily.bold,fontSize:17,color:Colors.text,textAlign:'right'}}>המשך אימון שמור ←</Text><Text style={{fontFamily:FontFamily.medium,color:Colors.textSecondary,textAlign:'right'}}>{activeTraining.answers.length} מתוך {activeTraining.questions.length} שאלות{activeTraining.mode==='simulation'||activeTraining.mode==='speed'?' · הזמן ממשיך במבחן מתוזמן':''}</Text></Pressable>}
-          {/* ── Practice CTA ── */}
-          <Animated.View style={[styles.ctaWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
-            <Pressable
-              onPress={() => mainTopic && go(mainTopic.id, { mode: recommendedMode, questionLimit: String(recommendedCount) })}
-              disabled={!mainTopic}
-              accessibilityRole="button"
-              accessibilityLabel={mainTopic ? `האימון המומלץ · ${mainTopic.name}` : 'אין כרגע נושאים זמינים לתרגול'}
-              accessibilityState={{ disabled: !mainTopic }}
-              style={({ pressed }) => [
-                styles.ctaBtn,
-                !mainTopic && { opacity: 0.5 },
-                { transform: [{ scale: pressed && mainTopic ? 0.97 : 1 }] },
-              ]}
-            >
-              <LinearGradient
-                colors={['#7C6FF7', '#5A52D5']}
-                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                style={styles.ctaGrad}
-              >
-                <View style={styles.ctaShimmer} />
-                <View style={styles.ctaRight}>
-                  <Text style={styles.ctaTitle}>{mainTopic ? (totalAnswered > 0 ? 'האימון המומלץ עבורך' : 'האימון הראשון שלך') : 'אין נושאים זמינים כרגע'}</Text>
-                  <Text style={styles.ctaSub}>
-                    {mainTopic ? `${mainTopic.name} · ${recommendedMode === 'adaptive' ? 'תרגול מותאם לרמה' : 'תרגול ממוקד'} · ${recommendedCount} שאלות` : 'נסה לרענן או לחזור מאוחר יותר'}
-                  </Text>
-                </View>
-                <View style={styles.ctaArrow}>
-                  <Text style={styles.ctaArrowText}>←</Text>
-                </View>
-              </LinearGradient>
-            </Pressable>
-          </Animated.View>
-
-          {/* Owner-scoped review shortcut; uses the existing authorized review engine. */}
-          {mainTopic && canAccessMode('review', isPremium, premiumConfig, practiceSettings.premiumOnlyModes) && (() => {
-            const latest = exposureMap(recentSessions.filter(s => s.userId === userId)
-              .slice().sort((a,b) => (Date.parse(a.completedAt) || 0) - (Date.parse(b.completedAt) || 0))
-              .flatMap(s => s.answers.map(a => ({ questionId: a.questionId, isCorrect: a.isCorrect, isSkipped: a.isSkipped, date: s.completedAt }))));
-            const mistakes = [...latest.values()].filter(a => !a.correct).length;
-            const reviewTopic = [...availableTopics].sort((a,b) =>
-              (topicPerformance[b.id]?.history ?? []).slice(-20).filter(x => !x.isCorrect).length -
-              (topicPerformance[a.id]?.history ?? []).slice(-20).filter(x => !x.isCorrect).length)[0];
-            if (!reviewTopic) return null;
-            return <Pressable accessibilityRole="button" onPress={() => go(reviewTopic.id, { mode: 'review', questionLimit: String(recommendedCount) })}
-              style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, minHeight: 48, borderRadius: 14, backgroundColor: '#151C2D', borderWidth: 1, borderColor: '#5C5C99', gap: 6 }}>
-              <Text style={{ color: Colors.text, fontFamily: FontFamily.bold, fontSize: 17, textAlign: 'right' }}>מאמן טעויות וחזרה חכמה ←</Text>
-              <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, textAlign: 'right' }}>{mistakes > 0 ? `${mistakes} שאלות שנענו לא נכון בסשנים האחרונים · ` : ''}{reviewTopic.name} · תרגול חוזר מותאם</Text>
-            </Pressable>;
-          })()}
-
-          <PersonalTrainingCard
-            userId={userId}
-            today={today}
-            topics={availableTopics.map(t => ({id:t.id,name:t.name,attempts:estimateAbility(topicPerformance[t.id]?.history ?? []).attempts}))}
-            recommendedTopicId={mainTopic?.id}
-            sessions={recentSessions}
-            loading={sessionsLoading}
-            historyError={sessionsError}
-            recommendedCount={recommendedCount}
-            recommendedMode={recommendedMode}
-            allowReview={canAccessMode('review', isPremium, premiumConfig, practiceSettings.premiumOnlyModes)}
-            allowSpeed={appConfig.featureFlags.speedMode !== false && canAccessMode('speed', isPremium, premiumConfig, practiceSettings.premiumOnlyModes)}
-            onTrain={(id,mode,count)=>go(id,{mode,questionLimit:String(count)})}
-          />
-
-          {/* ── Hero Card ── */}
-          <Animated.View style={[styles.heroWrap, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
-            <LinearGradient
-              colors={['#1E1A4A', '#150F38', '#0E0B2A']}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-              style={styles.heroCard}
-            >
-              {/* Glow overlay */}
-              <View style={styles.heroGlowOverlay} />
-              {/* Grid texture */}
-              <View style={styles.heroGrid} />
-
-              <View style={styles.heroTop}>
-                <View style={styles.heroBadge}>
-                  <Text style={styles.heroBadgeText}>{title}</Text>
-                </View>
-                <Text style={styles.heroElo}>{totalAnswered > 0 ? `${accuracy}%` : '—'}</Text>
-              </View>
-
-              <Text style={styles.heroLabel}>דיוק כולל</Text>
-
-              {/* XP progress */}
-              <View style={styles.xpSection}>
-                <View style={styles.xpHeader}>
-                  <Text style={styles.xpPct}>{xpPercent}%</Text>
-                  <Text style={styles.xpHint}>התקדמות לרמה {level + 1}</Text>
-                </View>
-                <View style={styles.xpTrack}>
-                  <LinearGradient
-                    colors={['#7C6FF7', '#C084FC']}
-                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                    style={[styles.xpFill, { width: `${xpPercent}%` }]}
-                  />
-                </View>
-              </View>
-
-              {/* Stats row */}
-              <View style={styles.heroStats}>
-                {[
-                  { val: String(xp), label: 'XP', color: Colors.primaryLight },
-                  { val: String(streak), label: 'רצף', color: '#FBBF24' },
-                  { val: `${accuracy}%`, label: 'דיוק', color: Colors.success },
-                  { val: String(level), label: 'רמה', color: Colors.accent },
-                ].map((s, i) => (
-                  <View key={i} style={styles.heroStat}>
-                    <Text style={[styles.heroStatVal, { color: s.color }]}>{s.val}</Text>
-                    <Text style={styles.heroStatLbl}>{s.label}</Text>
-                  </View>
-                ))}
-              </View>
-            </LinearGradient>
-          </Animated.View>
-
-          <View style={{ marginHorizontal: 16, marginBottom: 12, gap: 10 }}>
-            <Text style={[styles.sectionTitle, { textAlign: 'right' }]}>היכולות שלי</Text>
-            {availableTopics.map(t => {
-              const count = topicPerformance[t.id]?.history.length ?? 0;
-              const pct = Math.max(0, Math.min(100, Math.round(getTopicAccuracy(t.id) * 100) || 0));
-              const evidence = estimateAbility(topicPerformance[t.id]?.history ?? []);
-              return (
-                <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`תרגול ${t.name}`} onPress={() => go(t.id)}
-                  style={{ borderRadius: 14, padding: 12, backgroundColor: '#151C2D', borderWidth: 1, borderColor: '#2A344B', gap: 7 }}>
-                  <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <Text style={{ flex: 1, color: Colors.text, fontFamily: FontFamily.bold, fontSize: 15, textAlign: 'right' }}>{t.name}</Text>
-                    <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 13 }}>{count ? `${pct}% · ${count} תשובות` : 'טרם תורגל'}</Text>
-                  </View>
-                  <Text style={{ color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 12, textAlign: 'right' }}>{evidence.attempts < 5 ? 'אין עדיין מספיק נתונים להערכת יכולת' : `מדד אימון פנימי: ${evidence.value}/10 · ${evidence.evidence === 'higher' ? 'יותר נתונים' : 'הערכה ראשונית'}`}</Text>
-                  <View style={{ height: 6, backgroundColor: '#293348', borderRadius: 5, overflow: 'hidden' }}>
-                    <View style={{ height: 6, width: `${count ? pct : 0}%`, backgroundColor: '#A5A0FF', borderRadius: 5 }} />
-                  </View>
-                </Pressable>
-              );
-            })}
-            <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/practice')} style={{ minHeight: 48, justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: '#5C5C99' }}>
-              <Text style={{ fontFamily: FontFamily.bold, color: '#C1BDFF', textAlign: 'center', fontSize: 15 }}>כל התרגולים והמבחנים ←</Text>
-            </Pressable>
-          </View>
-          {/* ── Bento Grid: Topics ── */}
-          <Animated.View style={[styles.section, { opacity: fadeIn }]}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTag}>בחר נושא</Text>
-              <Text style={styles.sectionTitle}>תרגול מהיר</Text>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.topicsRow}
-              decelerationRate="fast"
-            >
-              {targetTopics.length === 0 ? (
-                <View style={styles.emptyTopicsCard}>
-                  <Text style={styles.emptyTopicsIcon}>🛠️</Text>
-                  <Text style={styles.emptyTopicsTitle}>אין כרגע נושאים זמינים</Text>
-                  <Text style={styles.emptyTopicsText}>התוכן מתעדכן. נסה לרענן את האפליקציה או לחזור בעוד מעט.</Text>
-                </View>
-              ) : targetTopics.map(t => {
-                const meta = TOPIC_META[t.id] ?? TOPIC_META.topic_quantitative;
-                return (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => go(t.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`תרגול ${t.name}`}
-                    style={({ pressed }) => [styles.topicCard, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}
-                  >
-                    <LinearGradient
-                      colors={meta.gradient}
-                      start={{ x: 0.1, y: 0 }} end={{ x: 1, y: 1 }}
-                      style={styles.topicGrad}
-                    >
-                      <View style={[styles.topicGlow, { shadowColor: meta.glow }]} />
-                      <Text style={styles.topicIcon}>{meta.icon}</Text>
-                      <Text style={styles.topicName}>{t.name}</Text>
-                      <View style={styles.topicChip}>
-                        <Text style={styles.topicChipText}>←</Text>
-                      </View>
-                    </LinearGradient>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </Animated.View>
-
-          {!isPremium && (
-            <Animated.View style={[styles.section, { opacity: fadeIn }]}>
-              <PremiumUpgradeCard
-                title="יותר תרגול, בלי לעצור"
-                body="קבל תרגול ללא הגבלה וללא מודעות, סימולציות מלאות, כל רמות הקושי וניתוח התקדמות מפורט."
-              />
-            </Animated.View>
-          )}
-
-          <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="tabs" />
-
-          {/* ── Stats Bento ── */}
-          <Animated.View style={[styles.section, { opacity: fadeIn }]}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTag}>ביצועים</Text>
-              <Text style={styles.sectionTitle}>הסטטיסטיקות שלי</Text>
-            </View>
-            <View style={styles.bentoGrid}>
-              <View style={[styles.bentoCard, styles.bentoWide]}>
-                <LinearGradient colors={['rgba(52,211,153,0.14)', 'rgba(52,211,153,0.04)']} style={styles.bentoGrad}>
-                  <Text style={styles.bentoBig}>{totalCorrect}</Text>
-                  <Text style={styles.bentoLabel}>תשובות נכונות</Text>
-                  <View style={[styles.bentoAccent, { backgroundColor: Colors.success }]} />
-                </LinearGradient>
-              </View>
-              <View style={styles.bentoCard}>
-                <LinearGradient colors={['rgba(124,111,247,0.14)', 'rgba(124,111,247,0.04)']} style={styles.bentoGrad}>
-                  <Text style={[styles.bentoBig, { color: Colors.primaryLight }]}>{accuracy}%</Text>
-                  <Text style={styles.bentoLabel}>דיוק</Text>
-                  <View style={[styles.bentoAccent, { backgroundColor: Colors.primary }]} />
-                </LinearGradient>
-              </View>
-              <View style={styles.bentoCard}>
-                <LinearGradient colors={['rgba(192,132,252,0.14)', 'rgba(192,132,252,0.04)']} style={styles.bentoGrad}>
-                  <Text style={[styles.bentoBig, { color: Colors.accent }]}>{totalSessions}</Text>
-                  <Text style={styles.bentoLabel}>סשנים</Text>
-                  <View style={[styles.bentoAccent, { backgroundColor: Colors.accent }]} />
-                </LinearGradient>
-              </View>
-            </View>
-          </Animated.View>
-
-          <Animated.View style={[styles.section, { opacity: fadeIn }]}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTag}>{Math.min(8,recentSessions.filter(item=>item.userId===userId).length)} אחרונים</Text>
-              <Text style={styles.sectionTitle}>הסשנים שלי</Text>
-            </View>
-            <View style={styles.sessionHistoryList}>
-              {sessionsLoading ? (
-                <Text style={styles.sessionEmptyText}>טוען את היסטוריית הסשנים...</Text>
-              ) : recentSessions.length === 0 ? (
-                <Text style={styles.sessionEmptyText}>לא השלמת עדיין סשן. התוצאות יופיעו כאן לאחר התרגול הראשון.</Text>
-              ) : recentSessions.filter(item=>item.userId===userId).slice(0,8).map(item => {
-                const sessionTopic = topics.find(topic => topic.id === item.topicId);
-                const durationMinutes = Math.floor(item.timeSpentSeconds / 60);
-                const durationSeconds = item.timeSpentSeconds % 60;
-                const completedDate = item.completedAt ? new Date(item.completedAt) : null;
-                const validDate = completedDate && !Number.isNaN(completedDate.getTime());
-                return (
-                  <View key={item.id} style={styles.sessionHistoryCard}>
-                    <View style={styles.sessionScoreBadge}>
-                      <Text style={styles.sessionScoreValue}>{Math.round(item.score)}%</Text>
-                    </View>
-                    <View style={styles.sessionHistoryCopy}>
-                      <Text style={styles.sessionHistoryTitle} numberOfLines={1}>
-                        {sessionTopic?.icon ?? '🎯'} {sessionTopic?.name ?? item.templateName ?? 'תרגול פסיכוטכני'}
-                      </Text>
-                      <Text style={styles.sessionHistoryMeta}>
-                        {item.correctAnswers}/{item.totalQuestions} נכונות · {durationMinutes}:{String(durationSeconds).padStart(2, '0')} דקות
-                      </Text>
-                      <Text style={styles.sessionHistoryDate}>
-                        {validDate ? completedDate.toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : 'הושלם לאחרונה'}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </Animated.View>
-
-          {showDailyChallenge && (
-            <>
-                        {/* ── Daily Challenge ── */}
-                        <Animated.View style={[styles.section, { opacity: fadeIn }]}>
-                          <Pressable
-                            onPress={() => {
-                              if (dailyChallengeLocked) {
-                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                router.push('/paywall');
-                                return;
-                              }
-                              if (todayChallenge) {
-                                // Navigate to the specific challenge question in speed mode
-                                router.push({
-                                  pathname: '/practice-session',
-                                  params: {
-                                    targetId: selectedTarget?.id ?? 'target_psychometric',
-                                    mode: challengeMode,
-                                    questionLimit: '1',
-                                    challengeQuestionId: todayChallenge.questionId,
-                      challengeId: todayChallenge.id,
-                                  },
-                                });
-                              } else if (mainTopic) {
-                                go(mainTopic.id, { mode: challengeMode, questionLimit: '10' });
-                              }
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel={dailyChallengeLocked
-                              ? 'אתגר יומי — זמין למנויי פרימיום'
-                              : todayChallenge
-                                ? `אתגר יומי — ${todayChallenge.title} — שאלה אחת`
-                                : 'אתגר יומי — 10 שאלות'}
-                            style={({ pressed }) => [styles.challengeBtn, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
-                          >
-                            <LinearGradient
-                              colors={['#92400E', '#D97706', '#FBBF24']}
-                              start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0 }}
-                              style={styles.challengeGrad}
-                            >
-                              <View style={styles.challengeShimmer} />
-                              <View style={styles.challengeRight}>
-                                <Text style={styles.challengeTitle}>אתגר יומי</Text>
-                                <Text style={styles.challengeSub}>
-                                  {dailyChallengeLocked
-                                    ? 'זמין למנויי פרימיום · לחץ לשדרוג ←'
-                                    : todayChallenge
-                                      ? `${todayChallenge.title} · ${todayChallenge.bonusXp} XP בונוס`
-                                      : '10 שאלות · מיוחד להיום ← '}
-                                </Text>
-                              </View>
-                              <Text style={styles.challengeEmoji}>{dailyChallengeLocked ? '🔒' : '⚡'}</Text>
-                            </LinearGradient>
-                          </Pressable>
-                        </Animated.View>
-              
-              
-            </>
-          )}
-
-          {/* ── Badges ── */}
-          {recentBadges.length > 0 && (
-            <Animated.View style={[styles.section, { opacity: fadeIn }]}>
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTag}>הישגים</Text>
-                <Text style={styles.sectionTitle}>הישגים אחרונים</Text>
-              </View>
-              <View style={styles.badgesRow}>
-                {recentBadges.map(badge => {
-                  const info = BADGE_INFO[badge.badgeType] ?? { icon: '🏅', label: badge.badgeType };
-                  return (
-                    <View key={badge.id} style={styles.badgeCard}>
-                      <LinearGradient
-                        colors={['rgba(124,111,247,0.25)', 'rgba(192,132,252,0.12)']}
-                        style={styles.badgeIconWrap}
-                      >
-                        <Text style={styles.badgeIcon}>{info.icon}</Text>
-                      </LinearGradient>
-                      <Text style={styles.badgeLabel}>{info.label}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </Animated.View>
-          )}
-
-          {/* ── First time CTA ── */}
-          {totalSessions === 0 && (
-            <Animated.View style={[styles.section, { opacity: fadeIn }]}>
-              <View style={styles.firstCard}>
-                <View style={styles.firstGlow} />
-                <Text style={styles.firstEmoji}>🚀</Text>
-                <Text style={styles.firstTitle}>מוכן להתחיל?</Text>
-                <Text style={styles.firstSub}>סיים את הסשן הראשון שלך ורוויח את התג הראשון!</Text>
-                <Pressable
-                  onPress={() => go(mainTopic?.id ?? 'topic_quantitative')}
-                  style={({ pressed }) => [styles.firstBtn, { opacity: pressed ? 0.85 : 1 }]}
-                >
-                  <LinearGradient colors={['#7C6FF7', '#C084FC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.firstBtnGrad}>
-                    <Text style={styles.firstBtnText}>התחל עכשיו ←</Text>
-                  </LinearGradient>
-                </Pressable>
-              </View>
-            </Animated.View>
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    </View>
-  );
+  return <View style={styles.root}><SafeAreaView style={styles.safe} edges={['top']}>
+    <ScrollView contentContainerStyle={[styles.content,{paddingBottom:insets.bottom+116}]} showsVerticalScrollIndicator={false}>
+      <Animated.View style={[styles.header,{opacity:fadeIn}]}>
+        <View style={styles.copy}><Text style={styles.eyebrow}>{greeting}, {name||'מתאמן'}</Text><Text style={styles.pageTitle}>כל אימון הוא התקדמות.</Text><Text style={styles.subtitle}>צעד קטן היום. יותר ביטחון למבחן.</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="הפרופיל שלי" onPress={()=>router.push('/(tabs)/profile')} style={({pressed})=>[styles.avatar,pressed&&styles.pressed]}><Ionicons name="person-outline" size={23} color="#C8C2FF"/></Pressable>
+      </Animated.View>
+      <Animated.View style={[styles.section,{opacity:fadeIn,transform:[{translateY:slideUp}]}]}>
+        <LinearGradient colors={['#292448','#191B31']} start={{x:1,y:0}} end={{x:0,y:1}} style={styles.hero}>
+          <View style={styles.row}><View style={styles.heroTag}><View style={styles.dot}/><Text style={styles.tagText}>{canResume?'האימון שלך מחכה':'הצעד הבא שלך'}</Text></View><Ionicons name={canResume?'play-circle-outline':'sparkles-outline'} size={24} color="#C8C2FF"/></View>
+          <Text style={styles.heroTitle}>{canResume?'ממשיכים מאיפה שעצרת':mainTopic?totalAnswered?'האימון המומלץ עבורך':'מתחילים בקצב שלך':'התוכן מתעדכן'}</Text>
+          <Text style={styles.heroCopy}>{canResume&&activeTraining
+            ? `${savedTopic?.name??'אימון שמור'} · ${activeTraining.answers.length} מתוך ${activeTraining.questions.length} שאלות הושלמו${activeTraining.mode==='simulation'||activeTraining.mode==='speed'?'\nהזמן ממשיך במבחן מתוזמן':''}`
+            : mainTopic?`${mainTopic.name} · ${recommendedCount} שאלות\n${recommendedMode==='adaptive'?'תרגול שמתאים את עצמו לרמה שלך':'תרגול ממוקד, שאלה אחת בכל פעם'}`:'נושאי התרגול יופיעו כאן כשיהיו זמינים.'}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={canResume?'המשך אימון שמור':mainTopic?`התחלת אימון · ${mainTopic.name}`:'אין כרגע נושאים זמינים לתרגול'} disabled={!canResume&&!mainTopic} accessibilityState={{disabled:!canResume&&!mainTopic}}
+            onPress={canResume?resumeTraining:()=>mainTopic&&go(mainTopic.id,{mode:recommendedMode,questionLimit:String(recommendedCount)})} style={({pressed})=>[styles.primaryButton,pressed&&styles.pressed,!canResume&&!mainTopic&&{opacity:0.45}]}>
+            <Text style={styles.primaryLabel}>{canResume?'המשך אימון':'בואו נתחיל'}</Text><Ionicons name="arrow-back" size={21} color="#151329"/>
+          </Pressable>
+        </LinearGradient>
+      </Animated.View>
+      <View style={styles.section}><View style={styles.progressCard}>
+        <View style={styles.metrics}>{[{value:String(totalSessions),label:'אימונים הושלמו'},{value:totalAnswered?`${accuracy}%`:'—',label:'דיוק כולל'},{value:String(streak),label:'ימים ברצף'}].map(metric=><View key={metric.label} style={styles.metric}><Text style={styles.metricValue}>{metric.value}</Text><Text style={styles.metricLabel}>{metric.label}</Text></View>)}</View>
+        <View style={styles.levelRow}><Text style={styles.levelLabel}>רמה {level} · {title}</Text><Text style={styles.levelValue}>{xp} XP</Text></View>
+        <View accessibilityRole="progressbar" accessibilityLabel={`התקדמות לרמה ${level+1}`} accessibilityValue={{min:0,max:100,now:xpPercent}} style={styles.track}><View style={[styles.fill,{width:`${xpPercent}%`}]}/></View>
+      </View></View>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>מגלים עוד דרכים להתאמן</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="אימון IQ · חשיבה, דפוסים ופתרון בעיות" onPress={()=>router.push('/iq')} style={({pressed})=>[styles.iqCard,pressed&&styles.pressed]}>
+          <View style={styles.iqIcon}><Ionicons name="extension-puzzle-outline" size={26} color="#C8C2FF"/></View><View style={styles.copy}><Text style={styles.cardTitle}>אימון IQ</Text><Text style={styles.cardCopy}>חשיבה, דפוסים ופתרון בעיות</Text></View><Ionicons name="arrow-back" size={20} color="#C8C2FF"/>
+        </Pressable>
+        <View style={styles.discoveryRow}>
+          <Pressable accessibilityRole="button" onPress={()=>router.push('/cognitive-lab')} style={({pressed})=>[styles.discoveryCard,pressed&&styles.pressed]}><Ionicons name="flash-outline" size={23} color="#89DBCD"/><Text style={styles.discoveryTitle}>מעבדה קוגניטיבית</Text><Text style={styles.cardCopy}>זיכרון, ריכוז ומהירות</Text><Ionicons name="arrow-back" size={18} color="#89DBCD"/></Pressable>
+          <Pressable accessibilityRole="button" onPress={()=>router.push('/reasoning-tests')} style={({pressed})=>[styles.discoveryCard,pressed&&styles.pressed]}><Ionicons name="shapes-outline" size={23} color="#B2BDFB"/><Text style={styles.discoveryTitle}>מבחני חשיבה</Text><Text style={styles.cardCopy}>כללים, צורות והיגיון</Text><Ionicons name="arrow-back" size={18} color="#B2BDFB"/></Pressable>
+        </View>
+      </View>
+      <View style={styles.section}>
+        <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>תרגול לפי נושא</Text><Pressable accessibilityRole="button" onPress={()=>router.push('/(tabs)/practice')} style={styles.textButton}><Text style={styles.linkText}>לכל התרגולים</Text><Ionicons name="chevron-back" size={15} color="#C0B9FF"/></Pressable></View>
+        <View style={styles.list}>{targetTopics.length===0?<Text style={styles.emptyCopy}>אין כרגע נושאים זמינים. אפשר לחזור בעוד מעט.</Text>:targetTopics.map((topic,index)=>{
+          const meta=TOPIC_META[topic.id]??TOPIC_META.topic_quantitative;
+          const history=topicPerformance[topic.id]?.history??[];
+          const evidence=estimateAbility(history);
+          const pct=Math.max(0,Math.min(100,Math.round(getTopicAccuracy(topic.id)*100)||0));
+          const locked=!canAccessTopic(topic,isPremium,premiumConfig);
+          return <Pressable key={topic.id} accessibilityRole="button" accessibilityLabel={`תרגול ${topic.name}${locked?' · פרימיום':''}`} onPress={()=>go(topic.id)} style={({pressed})=>[styles.listRow,index>0&&styles.topBorder,pressed&&styles.pressed]}>
+            <View style={[styles.topicIcon,{backgroundColor:`${meta.glow}18`}]}><Text style={styles.symbol}>{meta.icon}</Text></View>
+            <View style={styles.copy}><Text style={styles.topicTitle}>{topic.name}</Text><Text style={styles.cardCopy}>{locked?'זמין בפרימיום':history.length?`${pct}% דיוק · ${history.length} תשובות`:'מקום טוב להתחיל'}</Text>{evidence.attempts>=5&&!locked&&<Text style={styles.smallCopy}>מדד אימון פנימי: {evidence.value}/10 · {evidence.evidence==='higher'?'יותר נתונים':'הערכה ראשונית'}</Text>}</View><Ionicons name={locked?'lock-closed-outline':'chevron-back'} size={18} color="#8F99B3"/>
+          </Pressable>;
+        })}</View>
+      </View>
+      {totalAnswered>0&&reviewTopic&&canAccessMode('review',isPremium,premiumConfig,practiceSettings.premiumOnlyModes)&&<View style={styles.section}><Pressable accessibilityRole="button" onPress={()=>go(reviewTopic.id,{mode:'review',questionLimit:String(recommendedCount)})} style={({pressed})=>[styles.supportCard,pressed&&styles.pressed]}><Ionicons name="refresh-outline" size={23} color="#89DBCD"/><View style={styles.copy}><Text style={styles.cardTitle}>חוזרים, מבינים, משתפרים</Text><Text style={styles.cardCopy}>{mistakes?`${mistakes} שאלות לחזרה · `:''}{reviewTopic.name} · מאמן טעויות</Text></View><Ionicons name="chevron-back" size={18} color="#89DBCD"/></Pressable></View>}
+      <View style={styles.section}><Pressable accessibilityRole="button" accessibilityState={{expanded:showPlan}} onPress={()=>setShowPlan(value=>!value)} style={styles.planToggle}><View style={styles.copy}><Text style={styles.cardTitle}>בונים הרגל, יום אחרי יום</Text><Text style={styles.cardCopy}>אבחון ראשוני ומסלול אימונים ל־30 יום</Text></View><Ionicons name={showPlan?'chevron-up':'chevron-down'} size={19} color="#C0B9FF"/></Pressable></View>
+      {showPlan&&<PersonalTrainingCard userId={userId} today={today} topics={availableTopics.map(t=>({id:t.id,name:t.name,attempts:estimateAbility(topicPerformance[t.id]?.history??[]).attempts}))}
+        recommendedTopicId={mainTopic?.id} sessions={recentSessions} loading={sessionsLoading} historyError={sessionsError} recommendedCount={recommendedCount} recommendedMode={recommendedMode}
+        allowReview={canAccessMode('review',isPremium,premiumConfig,practiceSettings.premiumOnlyModes)} allowSpeed={appConfig.featureFlags.speedMode!==false&&canAccessMode('speed',isPremium,premiumConfig,practiceSettings.premiumOnlyModes)}
+        onTrain={(id,mode,count)=>go(id,{mode,questionLimit:String(count)})}/>}
+      <View style={styles.section}><View style={styles.sectionHeading}><Text style={styles.sectionTitle}>האימונים האחרונים</Text>{ownedSessions.length>3&&<Pressable accessibilityRole="button" accessibilityState={{expanded:showAllSessions}} onPress={()=>setShowAllSessions(value=>!value)} style={styles.textButton}><Text style={styles.linkText}>{showAllSessions?'הצג פחות':'הצג עוד'}</Text></Pressable>}</View>
+        <View style={styles.list}>{sessionsLoading?<Text style={styles.emptyCopy}>טוען את האימונים האחרונים…</Text>:sessionsError?<Text accessibilityRole="alert" style={styles.emptyCopy}>לא ניתן לטעון את ההיסטוריה כרגע. נסו שוב בהמשך.</Text>:ownedSessions.length===0?<View style={styles.emptyHistory}><Ionicons name="trail-sign-outline" size={25} color="#8993AF"/><Text style={styles.topicTitle}>הדרך שלך מתחילה כאן</Text><Text style={styles.cardCopy}>אחרי האימון הראשון, התוצאות יחכו לך כאן.</Text></View>:ownedSessions.slice(0,showAllSessions?8:3).map((item,index)=>{
+          const topic=topics.find(t=>t.id===item.topicId);
+          const date=item.completedAt?new Date(item.completedAt):null;
+          const dateLabel=date&&!Number.isNaN(date.getTime())?date.toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'הושלם לאחרונה';
+          const minutes=Math.floor(item.timeSpentSeconds/60),seconds=Math.floor(item.timeSpentSeconds%60);
+          return <View key={item.id} style={[styles.listRow,index>0&&styles.topBorder]}><View style={styles.copy}><Text style={styles.topicTitle}>{topic?.name??item.templateName??'תרגול פסיכוטכני'}</Text><Text style={styles.cardCopy}>{item.correctAnswers}/{item.totalQuestions} נכונות · {minutes}:{String(seconds).padStart(2,'0')} דקות</Text><Text style={styles.smallCopy}>{dateLabel}</Text></View><View style={styles.scoreBadge}><Text style={styles.scoreText}>{Math.round(item.score)}%</Text></View></View>;
+        })}</View>
+      </View>
+      {showDailyChallenge&&<View style={styles.section}><Pressable accessibilityRole="button" accessibilityLabel={dailyChallengeLocked?'אתגר יומי · זמין למנויי פרימיום':todayChallenge?`אתגר יומי · ${todayChallenge.title} · שאלה אחת`:'אתגר יומי · 10 שאלות'} onPress={startChallenge} style={({pressed})=>[styles.supportCard,styles.challengeCard,pressed&&styles.pressed]}><Ionicons name="sunny-outline" size={24} color="#E3C38D"/><View style={styles.copy}><Text style={styles.cardTitle}>אתגר יומי</Text><Text style={styles.cardCopy}>{dailyChallengeLocked?'זמין למנויי פרימיום':todayChallenge?`${todayChallenge.title} · ${todayChallenge.bonusXp} XP בונוס`:'10 שאלות · אתגר קטן להיום'}</Text></View><Ionicons name={dailyChallengeLocked?'lock-closed-outline':'chevron-back'} size={18} color="#E3C38D"/></Pressable></View>}
+      {!isPremium&&<View style={styles.section}><PremiumUpgradeCard title="יותר תרגול, בלי לעצור" body="תרגול ללא הגבלה וללא מודעות, סימולציות מלאות, כל רמות הקושי וניתוח התקדמות מפורט."/></View>}
+      <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="tabs"/>
+      {recentBadges.length>0&&<View style={styles.section}><Text style={styles.sectionTitle}>הישגים קטנים, התקדמות גדולה</Text><View style={styles.badgesRow}>{recentBadges.map(badge=>{const info=BADGE_INFO[badge.badgeType]??{icon:'🏅',label:badge.badgeType};return <View key={badge.id} style={styles.badge}><Text style={styles.symbol}>{info.icon}</Text><Text style={styles.badgeLabel}>{info.label}</Text></View>;})}</View></View>}
+    </ScrollView>
+  </SafeAreaView></View>;
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  safe: { flex: 1 },
-  content: {
-    width: '100%',
-    maxWidth: 980,
-    alignSelf: 'center',
-    paddingTop: 4,
-  },
-
-  emptyTopicsCard: {
-    width: 260,
-    minHeight: 150,
-    borderRadius: Radius.xl,
-    padding: 18,
-    justifyContent: 'center',
-    alignItems: 'flex-end',
-    backgroundColor: 'rgba(255,255,255,0.055)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-  },
-  emptyTopicsIcon: { fontSize: 26, marginBottom: 8 },
-  emptyTopicsTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.base,
-    color: Colors.text,
-    textAlign: 'right',
-    marginBottom: 4,
-  },
-  emptyTopicsText: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: Colors.textSecondary,
-    textAlign: 'right',
-    lineHeight: 20,
-  },
-
-  // Ambient
-  orb: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    opacity: 0.12,
-    pointerEvents: 'none',
-  },
-  orbTop: {
-    top: -80, right: -60,
-    backgroundColor: '#7C6FF7',
-    shadowColor: '#7C6FF7',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 80,
-  },
-  orbBottom: {
-    bottom: 120, left: -80,
-    backgroundColor: '#C084FC',
-    shadowColor: '#C084FC',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 80,
-  },
-
-  // Header
-  header: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 16,
-  },
-  headerText: { alignItems: 'flex-end' },
-  greetingText: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: Colors.textSecondary,
-    textAlign: 'right',
-  },
-  nameText: {
-    fontFamily: FontFamily.heading,
-    fontSize: FontSize['2xl'],
-    color: Colors.text,
-    textAlign: 'right',
-  },
-  streakPill: {
-    backgroundColor: 'rgba(251,191,36,0.15)',
-    borderRadius: Radius.full,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: 'rgba(251,191,36,0.35)',
-    shadowColor: '#FBBF24',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  streakPillText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.sm,
-    color: '#FBBF24',
-  },
-
-  // Hero Card
-  heroWrap: { paddingHorizontal: 16, marginBottom: 14 },
-  heroCard: {
-    borderRadius: Radius['3xl'],
-    padding: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(124,111,247,0.22)',
-    overflow: 'hidden',
-    shadowColor: '#7C6FF7',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-    elevation: 16,
-  },
-  heroGlowOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(124,111,247,0.05)',
-  },
-  heroGrid: {
-    ...StyleSheet.absoluteFillObject,
-    opacity: 0.03,
-    backgroundColor: 'transparent',
-  },
-  heroTop: {
-    flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  heroBadge: {
-    backgroundColor: 'rgba(124,111,247,0.25)',
-    borderRadius: Radius.full,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(124,111,247,0.45)',
-  },
-  heroBadgeText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xs,
-    color: '#C4B5FD',
-    letterSpacing: 0.5,
-  },
-  heroElo: {
-    fontFamily: FontFamily.heading,
-    fontSize: FontSize['4xl'],
-    color: '#F0F4FF',
-    letterSpacing: -1,
-  },
-  heroLabel: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    color: Colors.textTertiary,
-    textAlign: 'right',
-    marginBottom: 18,
-    letterSpacing: 0.3,
-  },
-
-  // XP Bar
-  xpSection: { marginBottom: 20 },
-  xpHeader: {
-    flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  xpPct: { fontFamily: FontFamily.semiBold, fontSize: FontSize.xs, color: '#C4B5FD' },
-  xpHint: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
-  xpTrack: {
-    height: 5,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  xpFill: { height: 5, borderRadius: 3 },
-
-  // Hero Stats
-  heroStats: {
-    flexDirection: 'row-reverse',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
-    paddingTop: 16,
-    gap: 4,
-  },
-  heroStat: { flex: 1, alignItems: 'center', gap: 3 },
-  heroStatVal: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    letterSpacing: -0.5,
-  },
-  heroStatLbl: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    color: Colors.textTertiary,
-  },
-
-  // Practice CTA
-  ctaWrap: { paddingHorizontal: 16, marginBottom: 6 },
-  ctaBtn: {
-    borderRadius: Radius['2xl'],
-    overflow: 'hidden',
-    shadowColor: '#7C6FF7',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.50,
-    shadowRadius: 20,
-    elevation: 14,
-  },
-  ctaGrad: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    gap: 14,
-  },
-  ctaShimmer: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-  },
-  ctaRight: { flex: 1, alignItems: 'flex-end' },
-  ctaTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    color: '#fff',
-    textAlign: 'right',
-  },
-  ctaSub: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.75)',
-    textAlign: 'right',
-    marginTop: 2,
-  },
-  ctaArrow: {
-    width: 36, height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.20)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaArrowText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
-
-  // Section
-  section: { paddingHorizontal: 16, marginTop: 22 },
-  sectionHead: { alignItems: 'flex-end', marginBottom: 12 },
-  sectionTag: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.xs,
-    color: Colors.primaryLight,
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    marginBottom: 2,
-  },
-  sectionTitle: {
-    fontFamily: FontFamily.heading,
-    fontSize: FontSize.xl,
-    color: Colors.text,
-    textAlign: 'right',
-  },
-
-  // Topics
-  topicsRow: { gap: 10, flexDirection: 'row-reverse', paddingBottom: 4 },
-  topicCard: {
-    width: 130,
-    borderRadius: Radius['2xl'],
-    overflow: 'hidden',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  topicGrad: {
-    padding: 16,
-    minHeight: 148,
-    justifyContent: 'space-between',
-  },
-  topicGlow: {
-    ...StyleSheet.absoluteFillObject,
-    opacity: 0.12,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 30,
-  },
-  topicIcon: { fontSize: 28, textAlign: 'right', marginBottom: 6 },
-  topicName: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.sm,
-    color: '#fff',
-    textAlign: 'right',
-    lineHeight: 18,
-    flex: 1,
-  },
-  topicChip: {
-    alignSelf: 'flex-end',
-    width: 28, height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topicChipText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff' },
-
-  // Bento Grid
-  bentoGrid: { flexDirection: 'row-reverse', gap: 10, flexWrap: 'wrap' },
-  bentoCard: {
-    flex: 1,
-    minWidth: 150,
-    borderRadius: Radius['2xl'],
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  bentoWide: { flexBasis: '100%' },
-  bentoGrad: {
-    padding: 18,
-    minHeight: 90,
-    justifyContent: 'center',
-    alignItems: 'flex-end',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  bentoAccent: {
-    position: 'absolute',
-    right: 0, top: 0, bottom: 0,
-    width: 3,
-    borderRadius: 2,
-  },
-  bentoBig: {
-    fontFamily: FontFamily.heading,
-    fontSize: FontSize['3xl'],
-    color: Colors.success,
-    textAlign: 'right',
-    lineHeight: 36,
-  },
-  bentoLabel: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    color: Colors.textTertiary,
-    textAlign: 'right',
-    marginTop: 2,
-  },
-
-  sessionHistoryList: { gap: 10 },
-  sessionHistoryCard: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: Radius.xl,
-    backgroundColor: Colors.surfaceCard,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  sessionScoreBadge: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(124,111,247,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(124,111,247,0.38)',
-  },
-  sessionScoreValue: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.primaryLight, textAlign: 'center' },
-  sessionHistoryCopy: { flex: 1, alignItems: 'flex-end' },
-  sessionHistoryTitle: { width: '100%', fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
-  sessionHistoryMeta: { width: '100%', fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'right', marginTop: 4 },
-  sessionHistoryDate: { width: '100%', fontFamily: FontFamily.regular, fontSize: 11, color: Colors.textTertiary, textAlign: 'right', marginTop: 3 },
-  sessionEmptyText: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: Colors.textSecondary,
-    textAlign: 'right',
-    writingDirection: 'rtl',
-    padding: 16,
-    borderRadius: Radius.xl,
-    backgroundColor: Colors.surfaceCard,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-
-  // Challenge
-  challengeBtn: {
-    borderRadius: Radius['2xl'],
-    overflow: 'hidden',
-    shadowColor: '#FBBF24',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.40,
-    shadowRadius: 20,
-    elevation: 12,
-  },
-  challengeGrad: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    padding: 18,
-    gap: 14,
-  },
-  challengeShimmer: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  challengeRight: { flex: 1, alignItems: 'flex-end' },
-  challengeTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    color: '#fff',
-    textAlign: 'right',
-  },
-  challengeSub: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.80)',
-    marginTop: 2,
-    textAlign: 'right',
-  },
-  challengeEmoji: { fontSize: 36 },
-
-  // Badges
-  badgesRow: { flexDirection: 'row-reverse', gap: 10 },
-  badgeCard: {
-    flex: 1,
-    backgroundColor: Colors.surfaceCard,
-    borderRadius: Radius['2xl'],
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(124,111,247,0.20)',
-    gap: 8,
-    shadowColor: '#7C6FF7',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.20,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  badgeIconWrap: {
-    width: 50, height: 50,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(124,111,247,0.30)',
-  },
-  badgeIcon: { fontSize: 24 },
-  badgeLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-  },
-
-  // First-time CTA
-  firstCard: {
-    backgroundColor: Colors.surfaceCard,
-    borderRadius: Radius['3xl'],
-    padding: 28,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(124,111,247,0.22)',
-    overflow: 'hidden',
-    shadowColor: '#7C6FF7',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  firstGlow: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(124,111,247,0.04)',
-  },
-  firstEmoji: { fontSize: 56, marginBottom: 12 },
-  firstTitle: {
-    fontFamily: FontFamily.heading,
-    fontSize: FontSize['2xl'],
-    color: Colors.text,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  firstSub: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 20,
-  },
-  firstBtn: { borderRadius: Radius.full, overflow: 'hidden' },
-  firstBtnGrad: { paddingHorizontal: 28, paddingVertical: 14, alignItems: 'center' },
-  firstBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
+const hebrew = {textAlign:'right',writingDirection:'rtl'} as const;
+const physicalRow = {direction:'ltr',flexDirection:'row-reverse'} as const;
+const styles=StyleSheet.create({
+ root:{flex:1,backgroundColor:'#0B0F1A',direction:'ltr'},safe:{flex:1},content:{width:'100%',maxWidth:760,alignSelf:'center',paddingTop:10},
+ section:{marginHorizontal:18,marginBottom:22,minWidth:0},
+ header:{...physicalRow,alignItems:'flex-start',gap:14,marginHorizontal:20,paddingTop:8,marginBottom:26},
+ copy:{flex:1,minWidth:0,gap:5},eyebrow:{...hebrew,fontFamily:FontFamily.medium,fontSize:14,color:'#A9B1C6'},
+ pageTitle:{...hebrew,fontFamily:FontFamily.bold,fontSize:27,lineHeight:37,color:Colors.text},
+ subtitle:{...hebrew,fontFamily:FontFamily.regular,fontSize:13,lineHeight:21,color:'#A9B1C6'},
+ avatar:{ direction: 'ltr', width:46,height:46,borderRadius:18,backgroundColor:'#1C2034',borderWidth:1,borderColor:'#34334D',alignItems:'center',justifyContent:'center',marginTop:3},
+ hero:{borderRadius:24,padding:22,borderWidth:1,borderColor:'#484060',gap:14,overflow:'hidden'},
+ row:{...physicalRow,alignItems:'center',justifyContent:'space-between',gap:10},
+ heroTag:{...physicalRow,alignItems:'center',gap:7,flexShrink:1},dot:{width:6,height:6,borderRadius:3,backgroundColor:'#A9E5CF'},
+ tagText:{...hebrew,fontFamily:FontFamily.medium,fontSize:12,color:'#D2CDEE'},
+ heroTitle:{...hebrew,fontFamily:FontFamily.bold,fontSize:25,lineHeight:34,color:'#FCFAFF'},
+ heroCopy:{...hebrew,fontFamily:FontFamily.regular,fontSize:14,lineHeight:24,color:'#CAC5DD'},
+ primaryButton:{...physicalRow,justifyContent:'space-between',alignItems:'center',gap:10,paddingHorizontal:18,paddingVertical:13,minHeight:52,borderRadius:14,backgroundColor:'#D8D1FF',marginTop:3},
+ primaryLabel:{...hebrew,flexShrink:1,fontFamily:FontFamily.bold,fontSize:16,color:'#151329'},pressed:{opacity:0.76},
+ progressCard:{borderRadius:20,padding:16,backgroundColor:'#141A28',borderWidth:1,borderColor:'#242D40'},
+ metrics:{...physicalRow,paddingBottom:17,gap:10},metric:{flex:1,minWidth:0,gap:4},
+ metricValue:{fontFamily:FontFamily.bold,fontSize:24,color:'#EEEFFC',textAlign:'center',writingDirection:'ltr'},
+ metricLabel:{fontFamily:FontFamily.regular,fontSize:11,lineHeight:17,color:'#A9B1C6',textAlign:'center',writingDirection:'rtl'},
+ levelRow:{...physicalRow,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,borderTopWidth:1,borderTopColor:'#283044',paddingTop:13,paddingBottom:9},
+ levelLabel:{...hebrew,fontFamily:FontFamily.medium,fontSize:12,color:'#B9B1EA'},levelValue:{fontFamily:FontFamily.medium,fontSize:12,color:'#A9B1C6',writingDirection:'ltr'},
+ track:{ direction: 'ltr', height:5,borderRadius:3,backgroundColor:'#2D3449',overflow:'hidden',alignItems:'flex-end'},fill:{height:5,borderRadius:3,backgroundColor:'#A99CFA'},
+ sectionTitle:{...hebrew,fontFamily:FontFamily.bold,fontSize:18,lineHeight:27,color:'#EAEDF8',flexShrink:1,marginBottom:10},
+ sectionHeading:{...physicalRow,justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',columnGap:10},
+ textButton:{...physicalRow,gap:3,alignItems:'center',minHeight:44,paddingHorizontal:2,marginBottom:3},linkText:{...hebrew,fontFamily:FontFamily.medium,fontSize:12,color:'#C0B9FF'},
+ iqCard:{...physicalRow,alignItems:'center',gap:13,borderRadius:19,padding:17,backgroundColor:'#211D35',borderWidth:1,borderColor:'#423858',marginBottom:10},
+ iqIcon:{ direction: 'ltr', width:44,height:48,borderRadius:13,backgroundColor:'#352C50',alignItems:'center',justifyContent:'center'},
+ cardTitle:{...hebrew,fontFamily:FontFamily.bold,fontSize:16,lineHeight:24,color:'#ECEFFA'},cardCopy:{...hebrew,fontFamily:FontFamily.regular,fontSize:12,lineHeight:20,color:'#A9B1C6'},
+ discoveryRow:{...physicalRow,flexWrap:'wrap',gap:10},discoveryCard:{ direction: 'ltr', flexGrow:1,flexBasis:120,minWidth:0,backgroundColor:'#141A28',borderWidth:1,borderColor:'#283044',borderRadius:18,padding:15,gap:7,alignItems:'flex-end'},
+ discoveryTitle:{...hebrew,fontFamily:FontFamily.bold,fontSize:15,lineHeight:23,color:'#EAEDF8',alignSelf:'stretch'},
+ list:{borderRadius:19,backgroundColor:'#141A28',borderWidth:1,borderColor:'#283044',overflow:'hidden'},
+ listRow:{...physicalRow,alignItems:'center',gap:12,padding:15,minHeight:83},topicIcon:{ direction: 'ltr', width:39,height:43,borderRadius:13,alignItems:'center',justifyContent:'center'},
+ symbol:{fontSize:22,textAlign:'center',writingDirection:'ltr'},topicTitle:{...hebrew,fontFamily:FontFamily.semiBold,fontSize:15,lineHeight:23,color:'#EAEDF8'},
+ smallCopy:{...hebrew,fontFamily:FontFamily.regular,fontSize:11,lineHeight:18,color:'#939DB7'},topBorder:{borderTopWidth:1,borderTopColor:'#283044'},
+ supportCard:{...physicalRow,alignItems:'center',gap:12,borderRadius:18,padding:16,backgroundColor:'#152325',borderWidth:1,borderColor:'#2A4241'},challengeCard:{backgroundColor:'#252219',borderColor:'#433D2F'},
+ planToggle:{...physicalRow,alignItems:'center',gap:12,paddingVertical:12,minHeight:64,borderBottomWidth:1,borderBottomColor:'#283044'},
+ scoreBadge:{minWidth:53,paddingVertical:9,paddingHorizontal:9,borderRadius:12,backgroundColor:'#263332'},scoreText:{fontFamily:FontFamily.bold,fontSize:17,color:'#A0DACA',textAlign:'center',writingDirection:'ltr'},
+ emptyHistory:{ direction: 'ltr', padding:20,alignItems:'flex-end',gap:8},emptyCopy:{...hebrew,fontFamily:FontFamily.regular,fontSize:13,lineHeight:22,color:'#A9B1C6',padding:16},
+ badgesRow:{...physicalRow,flexWrap:'wrap',gap:8},badge:{...physicalRow,alignItems:'center',gap:7,paddingVertical:9,paddingHorizontal:13,borderRadius:13,backgroundColor:'#191D2D',borderWidth:1,borderColor:'#2E3347'},
+ badgeLabel:{...hebrew,fontFamily:FontFamily.medium,fontSize:12,color:'#C2C7DA'},
 });
+

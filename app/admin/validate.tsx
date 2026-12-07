@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  View, Text, StyleSheet, Pressable, Animated, Alert, ScrollView,
-  TextInput, KeyboardAvoidingView, Platform, Switch,
-} from 'react-native';
+import { View, StyleSheet, Pressable, Animated, Alert, ScrollView, KeyboardAvoidingView, Platform, Switch } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -970,7 +968,7 @@ function QuestionPreviewCard({ question }: { question: Question }) {
                 key={opt.id}
                 style={[
                   cardStyles.optionRow,
-                  { flexDirection: optDir === 'rtl' ? 'row-reverse' : 'row' },
+                  { direction: 'ltr',  flexDirection: optDir === 'rtl' ? 'row-reverse' : 'row' },
                   opt.isCorrect && { backgroundColor: Colors.successLight, borderColor: Colors.success },
                 ]}
               >
@@ -1015,7 +1013,7 @@ function StatPill({ label, value, color, active }: { label: string; value: numbe
 // ── Styles ─────────────────────────────────────────────────────────────────
 
 const pillStyles = StyleSheet.create({
-  pill: {
+  pill: { direction: 'ltr', 
     flex: 1,
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -1030,14 +1028,14 @@ const pillStyles = StyleSheet.create({
 
 const cardStyles = StyleSheet.create({
   card: { backgroundColor: Colors.surface, borderRadius: Radius.xl, padding: 16, ...Shadow.md, borderWidth: 1, borderColor: Colors.border, margin: 4 },
-  meta: { flexDirection: 'row-reverse', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
+  meta: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
   diffBadge: { borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 4 },
   diffText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs },
   typeBadge: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, backgroundColor: Colors.surfaceSecondary, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.full },
   topicBadge: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, backgroundColor: Colors.primaryLighter, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.full },
   questionText: { fontFamily: FontFamily.semiBold, fontSize: FontSize.base, color: Colors.text, lineHeight: 24, marginBottom: 12 },
   options: { gap: 6, marginBottom: 12 },
-  optionRow: { flexDirection: 'row-reverse', alignItems: 'center', borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: 10, gap: 8, backgroundColor: Colors.surfaceSecondary },
+  optionRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: 10, gap: 8, backgroundColor: Colors.surfaceSecondary },
   optionId: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.textSecondary, width: 20, textAlign: 'center' },
   optionText: { flex: 1, fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.text },
   optionImage: { width: 78, height: 58, borderRadius: Radius.md, backgroundColor: Colors.surface },
@@ -1078,7 +1076,7 @@ const editStyles = StyleSheet.create({
     padding: 8,
     marginBottom: 8,
   },
-  optionRow: {
+  optionRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     backgroundColor: 'transparent',
@@ -1090,7 +1088,7 @@ const editStyles = StyleSheet.create({
     backgroundColor: Colors.successLight,
     borderColor: Colors.success,
   },
-  radioBtn: {
+  radioBtn: { direction: 'ltr', 
     width: 22,
     height: 22,
     borderRadius: 11,
@@ -1113,11 +1111,11 @@ const editStyles = StyleSheet.create({
   },
   removeOptionBtn: { borderRadius: Radius.full, backgroundColor: Colors.dangerLight, paddingHorizontal: 8, paddingVertical: 5 },
   removeOptionText: { fontFamily: FontFamily.bold, fontSize: 10, color: Colors.danger },
-  addOptionBtn: { borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.primaryLighter, padding: 10, alignItems: 'center', marginTop: 4 },
+  addOptionBtn: { direction: 'ltr',  borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.primaryLighter, padding: 10, alignItems: 'center', marginTop: 4 },
   addOptionText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.primary },
 
-  diffRow: { flexDirection: 'row-reverse', gap: 6, flexWrap: 'wrap' },
-  diffChip: {
+  diffRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 6, flexWrap: 'wrap' },
+  diffChip: { direction: 'ltr', 
     width: 36,
     height: 36,
     borderRadius: 18,
@@ -1130,7 +1128,7 @@ const editStyles = StyleSheet.create({
   diffChipText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.textSecondary },
 
   chipsScroll: { marginBottom: 4 },
-  chipsRow: { flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap' },
+  chipsRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap' },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -1140,17 +1138,17 @@ const editStyles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.15)',
   },
   chipText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary },
-  switchRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, marginTop: 6 },
+  switchRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, marginTop: 6 },
   switchLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
-  metricGrid: { flexDirection: 'row-reverse', gap: 8 },
+  metricGrid: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8 },
   metricInput: { flex: 1, textAlign: 'center' },
 });
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
-  statsRow: { flexDirection: 'row-reverse', padding: 12, gap: 8 },
+  statsRow: { direction: 'ltr',  flexDirection: 'row-reverse', padding: 12, gap: 8 },
 
-  genBtn: {
+  genBtn: { direction: 'ltr', 
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -1178,40 +1176,40 @@ const styles = StyleSheet.create({
   genLogScroll: { maxHeight: 120, marginTop: 6 },
   genLogText: { fontFamily: FontFamily.regular, fontSize: 11, color: Colors.textTertiary, textAlign: 'right', lineHeight: 18 },
 
-  progressRow: { flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 16, gap: 10, marginBottom: 8 },
+  progressRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 16, gap: 10, marginBottom: 8 },
   progressText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, width: 50, textAlign: 'right' },
   progressTrack: { flex: 1, height: 6, backgroundColor: Colors.border, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: 6, backgroundColor: Colors.warning, borderRadius: 3 },
 
   cardWrap: { flex: 1, paddingHorizontal: 16, marginBottom: 4 },
 
-  actions: { flexDirection: 'row-reverse', padding: 12, gap: 10, alignItems: 'center' },
+  actions: { direction: 'ltr',  flexDirection: 'row-reverse', padding: 12, gap: 10, alignItems: 'center' },
 
-  rejectBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.dangerLight, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.danger },
+  rejectBtn: { direction: 'ltr',  width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.dangerLight, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.danger },
   rejectIcon: { fontSize: 20 },
   rejectText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.danger, marginTop: 2 },
 
-  skipBtn: { height: 48, backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 14 },
+  skipBtn: { direction: 'ltr',  height: 48, backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 14 },
   skipText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
 
-  editBtn: { height: 48, paddingHorizontal: 14, backgroundColor: Colors.primaryLighter, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center' },
+  editBtn: { direction: 'ltr',  height: 48, paddingHorizontal: 14, backgroundColor: Colors.primaryLighter, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center' },
   editText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.primary },
-  deleteBtn: { height: 48, paddingHorizontal: 14, backgroundColor: Colors.dangerLight, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.danger + '55' },
+  deleteBtn: { direction: 'ltr',  height: 48, paddingHorizontal: 14, backgroundColor: Colors.dangerLight, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.danger + '55' },
   deleteText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.danger },
 
-  approveBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.successLight, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.success },
+  approveBtn: { direction: 'ltr',  width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.successLight, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.success },
   approveIcon: { fontSize: 20 },
   approveText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.success, marginTop: 2 },
 
   saveBtn: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden' },
-  saveBtnGrad: { height: 52, alignItems: 'center', justifyContent: 'center' },
+  saveBtnGrad: { direction: 'ltr',  height: 52, alignItems: 'center', justifyContent: 'center' },
   saveBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
-  bulkRow: { flexDirection: 'row-reverse', paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
-  bulkApproveBtn: { backgroundColor: Colors.successLight, borderRadius: Radius.lg, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: Colors.success },
+  bulkRow: { direction: 'ltr',  flexDirection: 'row-reverse', paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
+  bulkApproveBtn: { direction: 'ltr',  backgroundColor: Colors.successLight, borderRadius: Radius.lg, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: Colors.success },
   bulkApproveText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.success },
 
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
+  empty: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   emptyIcon: { fontSize: 64, marginBottom: 16 },
   emptyTitle: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.text, marginBottom: 8 },
   emptyDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'center' },

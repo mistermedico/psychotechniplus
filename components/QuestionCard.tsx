@@ -1,7 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import {
-  View, Text, StyleSheet, Pressable, ScrollView, Animated, useWindowDimensions,
-} from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Animated, useWindowDimensions } from 'react-native';
+import { Text } from "./HebrewText";
 import { Question } from '../data/types';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
@@ -62,7 +61,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
   if (lastQuestionIdRef.current !== displayQuestion.id) {
     lastQuestionIdRef.current = displayQuestion.id;
     shuffledOptionsRef.current = shuffleOptions && !stableOptions
-      ? shuffleOptionsSafely(displayQuestion.options, shuffleArray)
+      ? shuffleOptionsSafely(displayQuestion.options, shuffleArray, displayQuestion.explanation)
       : displayQuestion.options;
   }
   // Keep shuffled IDs stable while taking the current text/images after an admin edit.
@@ -284,7 +283,7 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                   style={({ pressed }) => [
                     styles.optionBase,
                     getOptionStyle(opt.id),
-                    { flexDirection: optDir === 'rtl' ? 'row-reverse' : 'row' },
+                    { direction: 'ltr',  flexDirection: optDir === 'rtl' ? 'row-reverse' : 'row' },
                     pressed && !revealed && { transform: [{ scale: 0.98 }] },
                   ]}
                 >
@@ -325,7 +324,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
     borderRightColor: Colors.primary,
   },
-  passageHeaderRow: {
+  passageHeaderRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -365,7 +364,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     ...Shadow.md,
   },
-  badgeRow: {
+  badgeRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 6,
     marginBottom: 10,
@@ -412,14 +411,14 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  optionGridCell: {
+  optionGridCell: { direction: 'ltr', 
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     padding: 8,
     alignItems: 'center',
     minHeight: 44,
   },
-  imageAnswer: { alignSelf: 'stretch', alignItems: 'center', minHeight: 44, minWidth: 0 },
+  imageAnswer: { direction: 'ltr',  alignSelf: 'stretch', alignItems: 'center', minHeight: 44, minWidth: 0 },
   optionGridImage: {
     width: '100%',
     backgroundColor: '#FFFFFF',
@@ -445,7 +444,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 
-  optionBase: {
+  optionBase: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     borderRadius: Radius.lg,
@@ -471,7 +470,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.danger,
   },
 
-  optionIconBox: {
+  optionIconBox: { direction: 'ltr', 
     minWidth: 28,
     minHeight: 28,
     borderRadius: Radius.full,

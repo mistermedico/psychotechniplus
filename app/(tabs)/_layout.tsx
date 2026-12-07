@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Redirect, Tabs } from 'expo-router';
-import { Platform, StyleSheet, View, Text, Animated, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View, Animated, useWindowDimensions } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -143,6 +144,7 @@ export default function TabLayout() {
           </View>
         ),
         tabBarStyle: {
+          direction: 'rtl',
           position: 'absolute',
           left: horizontalInset,
           right: horizontalInset,
@@ -217,7 +219,7 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: 'rgba(124,111,247,0.20)',
   },
-  tabItem: {
+  tabItem: { direction: 'ltr', 
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
@@ -273,7 +275,7 @@ const styles = StyleSheet.create({
     color: '#9E99FA',
     letterSpacing: 0.3,
   },
-  globalAdSlot: {
+  globalAdSlot: { direction: 'ltr', 
     position: 'absolute',
     left: 0,
     right: 0,

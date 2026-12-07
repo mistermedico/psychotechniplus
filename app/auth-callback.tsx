@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from "../components/HebrewText";
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { Colors } from '../constants/colors';
@@ -64,7 +65,7 @@ export default function AuthCallbackScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  container: { direction: 'ltr', 
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

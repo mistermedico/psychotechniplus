@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAdminStore } from '../../store/adminStore';
@@ -161,19 +162,19 @@ const styles = StyleSheet.create({
   body: { color: Colors.text, fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
   note: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 21, textAlign: 'right', writingDirection: 'rtl' },
   warning: { color: Colors.warning, fontFamily: FontFamily.medium, fontSize: 14, lineHeight: 23, textAlign: 'right', writingDirection: 'rtl' },
-  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  wrap: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   choice: { minHeight: 44, maxWidth: '100%', padding: 10, borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, justifyContent: 'center' },
   selected: { borderColor: Colors.primary, backgroundColor: Colors.primaryLighter },
   choiceText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
-  toggleRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  toggleRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   search: { minHeight: 48, padding: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, color: Colors.text, fontFamily: FontFamily.regular, fontSize: 15 },
   card: { backgroundColor: Colors.surfaceSecondary, padding: 14, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.lg, gap: 8, minWidth: 0 },
-  levelGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginTop: 8 },
+  levelGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginTop: 8 },
   cell: { borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, overflow: 'hidden' },
-  cellMain: { minHeight: 128, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 4 },
+  cellMain: { direction: 'ltr',  minHeight: 128, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 4 },
   level: { color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 13, textAlign: 'center' },
   count: { color: Colors.success, fontFamily: FontFamily.bold, fontSize: 28, textAlign: 'center' },
   cellLabel: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 11, lineHeight: 17, textAlign: 'center', writingDirection: 'rtl' },
-  pendingButton: { minHeight: 44, justifyContent: 'center', alignItems: 'center', padding: 8, backgroundColor: Colors.warningLight },
+  pendingButton: { direction: 'ltr',  minHeight: 44, justifyContent: 'center', alignItems: 'center', padding: 8, backgroundColor: Colors.warningLight },
   pendingText: { color: Colors.warning, fontFamily: FontFamily.medium, fontSize: 13, textAlign: 'center', writingDirection: 'rtl' },
 });

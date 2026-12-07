@@ -1,8 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  Animated, Alert, useWindowDimensions,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Animated, Alert, useWindowDimensions } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -869,7 +867,7 @@ function SimStat({ icon, label, value }: { icon: string; label: string; value: s
   );
 }
 const ssStyles = StyleSheet.create({
-  wrap: {
+  wrap: { direction: 'ltr', 
     flex: 1,
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.07)',
@@ -896,7 +894,7 @@ const styles = StyleSheet.create({
   },
 
   /* ── Header row with home btn + tab switcher ── */
-  headerRow: {
+  headerRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     width: '100%',
@@ -910,7 +908,7 @@ const styles = StyleSheet.create({
     zIndex: 20,
     elevation: 20,
   },
-  homeBtn: {
+  homeBtn: { direction: 'ltr', 
     width: 44,
     height: 44,
     borderRadius: 20,
@@ -923,7 +921,7 @@ const styles = StyleSheet.create({
   homeBtnText: { fontSize: 18 },
 
   tabBarWrap: { flex: 1, zIndex: 21 },
-  tabBar: {
+  tabBar: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: Radius.full,
@@ -933,7 +931,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
     zIndex: 22,
   },
-  tabBtn: {
+  tabBtn: { direction: 'ltr', 
     flex: 1,
     paddingVertical: 11,
     alignItems: 'center',
@@ -948,7 +946,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(99,102,241,0.24)',
     borderColor: 'rgba(99,102,241,0.45)',
   },
-  tabBtnInner: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  tabBtnInner: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   tabBtnText: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
@@ -956,7 +954,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   tabBtnTextActive: { color: '#F1F5F9', fontFamily: FontFamily.bold },
-  tabCount: {
+  tabCount: { direction: 'ltr', 
     backgroundColor: Colors.primary,
     borderRadius: 10,
     minWidth: 18,
@@ -968,7 +966,7 @@ const styles = StyleSheet.create({
   tabCountText: { fontFamily: FontFamily.bold, fontSize: 10, color: '#fff' },
 
   /* ── Access badge row ── */
-  accessRow: {
+  accessRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -993,7 +991,7 @@ const styles = StyleSheet.create({
   upgradeChipGrad: { paddingHorizontal: 14, paddingVertical: 8 },
   upgradeChipText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: '#fff' },
   cognitiveCard: { borderRadius: Radius.lg, overflow: 'hidden', marginBottom: 14 },
-  cognitiveGradient: {
+  cognitiveGradient: { direction: 'ltr', 
     minHeight: 116,
     padding: 16,
     flexDirection: 'row-reverse',
@@ -1002,16 +1000,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(34,211,238,0.28)',
   },
-  cognitiveIcon: { width: 58, height: 58, borderRadius: Radius.md, backgroundColor: 'rgba(34,211,238,0.15)', alignItems: 'center', justifyContent: 'center' },
+  cognitiveIcon: { direction: 'ltr',  width: 58, height: 58, borderRadius: Radius.md, backgroundColor: 'rgba(34,211,238,0.15)', alignItems: 'center', justifyContent: 'center' },
   cognitiveIconText: { fontSize: 28 },
-  cognitiveCopy: { flex: 1, alignItems: 'flex-end' },
+  cognitiveCopy: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
   cognitiveTitle: { color: '#fff', fontFamily: FontFamily.bold, fontSize: FontSize.lg, textAlign: 'right' },
   cognitiveBody: { color: 'rgba(255,255,255,0.82)', fontFamily: FontFamily.regular, fontSize: FontSize.sm, textAlign: 'right', writingDirection: 'rtl', marginTop: 3 },
   cognitiveMeta: { color: Colors.cyan, fontFamily: FontFamily.medium, fontSize: FontSize.xs, textAlign: 'right', marginTop: 7 },
   cognitiveArrow: { color: '#fff', fontSize: 28 },
 
   /* ── Section label ── */
-  quotaCard: {
+  quotaCard: { direction: 'ltr', 
     backgroundColor: 'rgba(124,111,247,0.12)',
     borderRadius: Radius.lg,
     borderWidth: 1,
@@ -1049,12 +1047,12 @@ const styles = StyleSheet.create({
   },
 
   /* ── Difficulty chips ── */
-  difficultyRow: {
+  difficultyRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     gap: 8,
     marginBottom: 8,
   },
-  difficultyChip: {
+  difficultyChip: { direction: 'ltr', 
     flex: 1,
     flexDirection: 'column',
     alignItems: 'center',
@@ -1076,8 +1074,8 @@ const styles = StyleSheet.create({
 
   /* ── Mode chips ── */
   modesRowOuter: { marginHorizontal: -20 },
-  modesRow: { paddingHorizontal: 20, flexDirection: 'row-reverse', gap: 10, paddingBottom: 4 },
-  modeChip: {
+  modesRow: { direction: 'ltr',  paddingHorizontal: 20, flexDirection: 'row-reverse', gap: 10, paddingBottom: 4 },
+  modeChip: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     alignItems: 'center',
     borderRadius: Radius.full,
@@ -1094,7 +1092,7 @@ const styles = StyleSheet.create({
   modeChipLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.sm },
 
   /* ── Mode detail card ── */
-  modeDetailCard: {
+  modeDetailCard: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: Radius.xl,
@@ -1106,7 +1104,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.13)',
   },
   modeDetailIcon: { fontSize: 32 },
-  modeDetailText: { flex: 1, alignItems: 'flex-end' },
+  modeDetailText: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
   modeDetailLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.base, textAlign: 'right', marginBottom: 3 },
   modeDetailDesc: {
     fontFamily: FontFamily.regular,
@@ -1116,7 +1114,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
-  questionCountCard: {
+  questionCountCard: { direction: 'ltr', 
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderRadius: Radius.xl,
     borderWidth: 1,
@@ -1126,11 +1124,11 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: 14,
   },
-  questionCountCopy: { alignItems: 'flex-end' },
+  questionCountCopy: { direction: 'ltr',  alignItems: 'flex-end' },
   questionCountTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#F8FAFC', textAlign: 'right' },
   questionCountHint: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: 'rgba(255,255,255,0.6)', textAlign: 'right', marginTop: 3 },
-  questionCountControls: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 18 },
-  countButton: {
+  questionCountControls: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 18 },
+  countButton: { direction: 'ltr', 
     width: 46,
     height: 46,
     borderRadius: 23,
@@ -1143,8 +1141,8 @@ const styles = StyleSheet.create({
   countButtonDisabled: { opacity: 0.3 },
   countButtonText: { fontFamily: FontFamily.bold, fontSize: 26, color: '#fff', lineHeight: 30 },
   countValue: { minWidth: 54, textAlign: 'center', fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.text },
-  quickCountRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  quickCountChip: {
+  quickCountRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  quickCountChip: { direction: 'ltr', 
     minWidth: 42,
     height: 34,
     paddingHorizontal: 10,
@@ -1160,8 +1158,8 @@ const styles = StyleSheet.create({
   quickCountTextActive: { color: '#fff' },
 
   /* ── Topics grid ── */
-  topicsGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, marginBottom: 8 },
-  topicCard: {
+  topicsGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, marginBottom: 8 },
+  topicCard: { direction: 'ltr', 
     width: '47%',
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: Radius.xl,
@@ -1177,7 +1175,7 @@ const styles = StyleSheet.create({
   topicCardLocked: { opacity: 0.45 },
   lockBadge: { position: 'absolute', top: 10, right: 10 },
   lockBadgeText: { fontSize: 16 },
-  checkBadge: {
+  checkBadge: { direction: 'ltr', 
     position: 'absolute',
     top: 10,
     right: 10,
@@ -1215,7 +1213,7 @@ const styles = StyleSheet.create({
   },
 
   /* ── Empty state ── */
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, marginTop: 60 },
+  emptyState: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, marginTop: 60 },
   emptyStateEmoji: { fontSize: 64, marginBottom: 16 },
   emptyStateTitle: {
     fontFamily: FontFamily.bold,
@@ -1233,7 +1231,7 @@ const styles = StyleSheet.create({
   },
 
   /* ── Sticky start button ── */
-  stickyBar: {
+  stickyBar: { direction: 'ltr', 
     position: 'absolute',
     left: 0,
     right: 0,
@@ -1250,7 +1248,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 940,
   },
-  startBtn: {
+  startBtn: { direction: 'ltr', 
     width: '100%',
     borderRadius: Radius.xl,
     paddingVertical: 18,
@@ -1277,13 +1275,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.13)',
   },
-  simCardHeader: {
+  simCardHeader: { direction: 'ltr', 
     padding: 18,
     flexDirection: 'row-reverse',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
-  simCardHeaderRight: { flex: 1, alignItems: 'flex-end' },
+  simCardHeaderRight: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
   simCardName: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff', textAlign: 'right' },
   simCardDesc: {
     fontFamily: FontFamily.regular,
@@ -1295,7 +1293,7 @@ const styles = StyleSheet.create({
   },
   simCardIcon: { fontSize: 28 },
   simCardBody: { padding: 16 },
-  simStats: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  simStats: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   simRulesBox: {
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: Radius.lg,
@@ -1304,7 +1302,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
   },
-  simRuleRow: {
+  simRuleRow: { direction: 'ltr', 
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1322,7 +1320,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   simStartPressable: { borderRadius: Radius.xl, overflow: 'hidden' },
-  simStartGrad: { borderRadius: Radius.xl, paddingVertical: 16, alignItems: 'center' },
+  simStartGrad: { direction: 'ltr',  borderRadius: Radius.xl, paddingVertical: 16, alignItems: 'center' },
   simStartText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 });
 

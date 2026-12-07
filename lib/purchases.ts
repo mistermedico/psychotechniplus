@@ -6,6 +6,7 @@ import Purchases, {
 } from 'react-native-purchases';
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 import { supabase } from './supabase';
+import { withPurchaseOperation } from './purchaseOperation';
 
 export const USE_REAL_PURCHASES = true;
 
@@ -47,6 +48,7 @@ const PACKAGE_DESCRIPTIONS: Record<PurchasePackageId, string> = {
 let configured = false;
 let latestCustomerInfo: RevenueCatCustomerInfo | null = null;
 let currentAppUserId = '';
+let identityQueue: Promise<void> = Promise.resolve();
 
 const isRevenueCatSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -106,11 +108,7 @@ async function syncServerEntitlementSafely(): Promise<void> {
 }
 
 function normalizePackageIdentifier(pkg: PurchasesPackage): PurchasePackageId | null {
-  const raw = `${pkg.identifier} ${pkg.packageType} ${pkg.product.identifier}`.toLowerCase();
-  if (raw.includes('lifetime')) return 'lifetime';
-  if (raw.includes('monthly')) return 'monthly';
-  if (raw.includes('week')) return 'weekly';
-  return null;
+  return (Object.keys(PRODUCT_IDS) as PurchasePackageId[]).find(id => PRODUCT_IDS[id] === pkg.product.identifier) ?? null;
 }
 
 function hasPremiumEntitlement(customerInfo: RevenueCatCustomerInfo | null | undefined): boolean {
@@ -125,8 +123,9 @@ function hasPremiumEntitlement(customerInfo: RevenueCatCustomerInfo | null | und
     return true;
   }
 
-  const purchasedProducts = new Set(((customerInfo as any).allPurchasedProductIdentifiers ?? []) as string[]);
-  return purchasedProducts.has(PRODUCT_IDS.lifetime);
+  // Historical purchases include refunded transactions. Lifetime access must
+  // remain an active entitlement, rather than merely a past purchase.
+  return false;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -160,31 +159,31 @@ function sortPackages(packages: PurchasePackage[]): PurchasePackage[] {
 }
 
 export async function initializePurchases(userId?: string): Promise<void> {
-  if (!USE_REAL_PURCHASES || !isRevenueCatSupported || !hasRevenueCatApiKey()) {
+  const operation = identityQueue.then(async () => {
+    if (!USE_REAL_PURCHASES || !isRevenueCatSupported || !hasRevenueCatApiKey()) {
+      if (userId) currentAppUserId = userId;
+      return;
+    }
+    if (!configured) {
+      ensurePurchasesConfigured(userId);
+      currentAppUserId = userId ?? '';
+      latestCustomerInfo = null;
+      return;
+    }
+    if (userId && await Purchases.getAppUserID() !== userId) {
+      const result = await Purchases.logIn(userId);
+      latestCustomerInfo = result.customerInfo;
+    }
+    // Commit identity only after SDK login succeeds, so a failed login remains
+    // retryable and never labels another account's cached purchases as ours.
     if (userId) currentAppUserId = userId;
-    return;
-  }
-
-  const wasConfigured = configured;
-  const previousUserId = currentAppUserId;
-  if (userId) currentAppUserId = userId;
-
-  if (!wasConfigured) {
-    ensurePurchasesConfigured(userId);
-    return;
-  }
-
-  if (userId && previousUserId !== userId) {
-    const result = await Purchases.logIn(userId);
-    latestCustomerInfo = result.customerInfo;
-  }
+  });
+  identityQueue = operation.catch(() => undefined);
+  return operation;
 }
 
 export async function identifyUser(userId: string): Promise<void> {
-  currentAppUserId = userId;
-  if (!ensurePurchasesConfigured()) return;
-  const result = await Purchases.logIn(userId);
-  latestCustomerInfo = result.customerInfo;
+  await initializePurchases(userId);
 }
 
 export async function getCustomerInfo(): Promise<RevenueCatCustomerInfo | null> {
@@ -223,14 +222,14 @@ export async function purchasePackage(
     ];
     const rcPackage = availablePackages.find(item => {
       const normalized = normalizePackageIdentifier(item);
-      return normalized === pkg.identifier || item.product.identifier === pkg.productIdentifier;
+      return normalized === pkg.identifier && item.product.identifier === pkg.productIdentifier && item.product.identifier === PRODUCT_IDS[pkg.identifier];
     });
 
     if (!rcPackage) {
       return { success: false, error: 'המוצר שבחרת אינו זמין כרגע לרכישה. נסה שוב מאוחר יותר.' };
     }
 
-    const result = await Purchases.purchasePackage(rcPackage);
+    const result = await withPurchaseOperation(() => Purchases.purchasePackage(rcPackage));
     latestCustomerInfo = result.customerInfo;
     await syncServerEntitlementSafely();
     return {
@@ -249,7 +248,7 @@ export async function restorePurchases(): Promise<{ isPremium: boolean; error?: 
   if (!hasRevenueCatApiKey()) return { isPremium: false, error: 'רכישות בתוך האפליקציה לא הוגדרו עבור גרסת ההפצה.' };
   ensurePurchasesConfigured();
   try {
-    const info = await Purchases.restorePurchases();
+    const info = await withPurchaseOperation(() => Purchases.restorePurchases());
     latestCustomerInfo = info;
     await syncServerEntitlementSafely();
     return { isPremium: hasPremiumEntitlement(info) };
@@ -279,10 +278,10 @@ export async function presentRevenueCatPaywall(): Promise<{ purchased: boolean; 
   ensurePurchasesConfigured();
 
   try {
-    const result = await RevenueCatUI.presentPaywallIfNeeded({
+    const result = await withPurchaseOperation(() => RevenueCatUI.presentPaywallIfNeeded({
       requiredEntitlementIdentifier: PREMIUM_ENTITLEMENT,
       displayCloseButton: true,
-    });
+    }));
     await getCustomerInfo();
     return {
       purchased: result === PAYWALL_RESULT.PURCHASED,
@@ -301,13 +300,13 @@ export async function presentCustomerCenter(): Promise<{ success: boolean; error
   ensurePurchasesConfigured();
 
   try {
-    await RevenueCatUI.presentCustomerCenter({
+    await withPurchaseOperation(() => RevenueCatUI.presentCustomerCenter({
       callbacks: {
         onRestoreCompleted: ({ customerInfo }) => {
           latestCustomerInfo = customerInfo;
         },
       },
-    });
+    }));
     await getCustomerInfo();
     return { success: true };
   } catch (error: unknown) {
@@ -317,10 +316,13 @@ export async function presentCustomerCenter(): Promise<{ success: boolean; error
 
 export async function logOutPurchases(): Promise<void> {
   currentAppUserId = '';
-  if (!ensurePurchasesConfigured()) {
-    latestCustomerInfo = null;
-    return;
-  }
-  await Purchases.logOut().catch(() => null);
   latestCustomerInfo = null;
+  const operation = identityQueue.then(async () => {
+    if (!configured) return;
+    await Purchases.logOut().catch(() => null);
+    currentAppUserId = '';
+    latestCustomerInfo = null;
+  });
+  identityQueue = operation.catch(() => undefined);
+  await operation;
 }

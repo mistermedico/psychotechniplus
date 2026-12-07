@@ -1,6 +1,7 @@
 import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 import React, {useEffect,useMemo,useRef,useState} from 'react';
-import {BackHandler,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from "./HebrewText";
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Colors} from '../constants/colors';
 import {FontFamily} from '../constants/theme';
@@ -278,7 +279,7 @@ export function ConstructionPractice({onExit}:{onExit:()=>void}){
 }
 
 const s=StyleSheet.create({
-  safe:{flex:1,backgroundColor:Colors.background},header:{width:'100%',maxWidth:720,alignSelf:'center',padding:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  safe:{flex:1,backgroundColor:Colors.background},header:{ direction: 'ltr', width:'100%',maxWidth:720,alignSelf:'center',padding:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
   content:{width:'100%',maxWidth:720,alignSelf:'center',padding:12,paddingBottom:32},group:{gap:11},
   hero:{backgroundColor:'#192442',borderWidth:1,borderColor:'#405780',padding:14,borderRadius:14,gap:8},
   panel:{backgroundColor:Colors.background2,borderWidth:1,borderColor:Colors.border,padding:12,borderRadius:12,gap:8},
@@ -292,11 +293,11 @@ const s=StyleSheet.create({
   alt:{backgroundColor:Colors.surface,borderColor:Colors.border,borderWidth:1},pressed:{opacity:.8},disabled:{opacity:.4},
   actionText:{color:'#120E29',fontFamily:FontFamily.bold,fontSize:15,textAlign:'center',writingDirection:'rtl'},altText:{color:Colors.text},
   row:{direction:'ltr',flexDirection:'row',gap:5},tileGrid:{gap:5,marginTop:5,maxWidth:290,width:'100%',alignSelf:'center'},
-  tile:{flex:1,minHeight:46,borderWidth:2,borderColor:'#62728F',borderRadius:7,backgroundColor:'#253650',justifyContent:'center',alignItems:'center'},
+  tile:{ direction: 'ltr', flex:1,minHeight:46,borderWidth:2,borderColor:'#62728F',borderRadius:7,backgroundColor:'#253650',justifyContent:'center',alignItems:'center'},
   tileText:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:18,writingDirection:'ltr'},active:{borderColor:Colors.cyan,backgroundColor:'#1C4556'},
   choice:{minHeight:46,justifyContent:'center',borderRadius:10,borderWidth:1,borderColor:'#62728F',padding:10},
-  picker:{flexDirection:'row-reverse',flexWrap:'wrap',gap:5},orderLine:{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:6},
-  orderButtons:{flexDirection:'row',gap:3},flex:{flex:1,minWidth:95},
+  picker:{ direction: 'ltr', flexDirection:'row-reverse',flexWrap:'wrap',gap:5},orderLine:{ direction: 'ltr', flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:6},
+  orderButtons:{ direction: 'ltr', flexDirection:'row',gap:3},flex:{flex:1,minWidth:95},
   input:{minHeight:47,borderWidth:1,borderColor:'#7788AA',color:Colors.text,backgroundColor:'#172339',borderRadius:9,
     fontFamily:FontFamily.regular,fontSize:20,textAlign:'left',writingDirection:'ltr',direction:'ltr',padding:8},
 });
