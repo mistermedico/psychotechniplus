@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   emptyWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
   emptyIcon: { fontSize: 48, marginBottom: 12 },
   emptyText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#475569', marginBottom: 6 },
-  emptyHint: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#334155', textAlign: 'center' },
+  emptyHint: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#334155', textAlign: 'right' },
 
   clearFab: {
     direction: 'ltr',

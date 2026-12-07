@@ -9,7 +9,7 @@ const questions=load(path.join(__dirname,'../data/mockData.ts')).QUESTIONS;
 const correct=q=>q.options.find(o=>o.isCorrect).text;
 const {EDITORIAL_QUESTION_OVERRIDES,applyEditorialQuestionOverride}=load(path.join(__dirname,'../data/editorialQuestionOverrides.ts'));
 
-test('reviewed offline corrections apply only to matching originals and preserve access and eligibility',()=>{
+test('reviewed bundled corrections apply only to matching originals and preserve access and eligibility',()=>{
  assert.equal(EDITORIAL_QUESTION_OVERRIDES.length,67);
  for(const edit of EDITORIAL_QUESTION_OVERRIDES){
   const original={...edit.before,id:edit.id,accessLevel:'premium',validationStatus:'pending',smartPracticeEligible:false,generalPracticeEligible:false};
@@ -18,9 +18,47 @@ test('reviewed offline corrections apply only to matching originals and preserve
   for(const field of ['accessLevel','validationStatus','smartPracticeEligible','generalPracticeEligible'])assert.equal(fixed[field],original[field]);
   const divergent={...original,explanation:'New independently reviewed explanation'};
   assert.equal(applyEditorialQuestionOverride(divergent),divergent,edit.id+' must not overwrite divergent content');
-  const liveFallback=questions.find(q=>q.id===edit.id);
-  for(const [field,value] of Object.entries(edit.after))assert.deepEqual(liveFallback[field],value,edit.id+' integrated fallback');
+  const bundled=questions.find(q=>q.id===edit.id);
+  for(const [field,value] of Object.entries(edit.after))assert.deepEqual(bundled[field],value,edit.id+' integrated bundled content');
  }
+});
+
+const {dedupePracticeQuestions,prepareSeedQuestions}=load(path.join(__dirname,'../utils/questionSelection.ts'));
+const {RETIRED_SEED_QUESTION_IDS}=load(path.join(__dirname,'../data/retiredSeedQuestions.ts'));
+test('practice retains distinct classification groups and passages but rejects reordered copies',()=>{
+ const base={...questions.find(q=>q.id==='q_verbal_001'),questionText:'איזו מילה יוצאת דופן בקבוצה הבאה?'};
+ const first={...base,id:'a',options:[{id:'a',text:'כלב'},{id:'b',text:'שולחן'}]};
+ const other={...base,id:'b',options:[{id:'a',text:'אדום'},{id:'b',text:'ריבוע'}]};
+ const copy={...first,id:'copy',options:[...first.options].reverse().map((o,i)=>({...o,id:String(i)}))};
+ assert.deepEqual(dedupePracticeQuestions([first,other,copy]).map(q=>q.id),['a','b']);
+ assert.equal(dedupePracticeQuestions([{...base,readingPassage:'קטע ראשון'},{...base,readingPassage:'קטע אחר'}]).length,2);
+ assert.match(fs.readFileSync(path.join(__dirname,'../app/practice-session.tsx'),'utf8'),/import \{ dedupePracticeQuestions \} from '..\/utils\/questionSelection'/);
+});
+
+test('seed composition excludes retired IDs before choosing canonical copies and retains every topic/access group',()=>{
+ const selected=prepareSeedQuestions(questions),retired=new Set(RETIRED_SEED_QUESTION_IDS);
+ assert.ok(selected.every(q=>!retired.has(q.id)));
+ const groups=qs=>new Set(qs.map(q=>q.topicId+':'+q.accessLevel));
+ assert.deepEqual(groups(selected),groups(questions));
+ assert.equal(new Set(selected.map(q=>q.id)).size,selected.length);
+ const existing=questions.find(q=>q.id===RETIRED_SEED_QUESTION_IDS[0]);
+ const replacement={...existing,id:'new-reviewed-copy',targetIds:['new-target']};
+ assert.deepEqual(prepareSeedQuestions([existing,replacement]).map(q=>q.id),[replacement.id]);
+ assert.equal(questions.find(q=>q.id===existing.id),existing,'authoring and history IDs remain intact');
+});
+
+test('actual seedDatabase inserts missing question IDs without overwriting existing reviews',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../lib/db.ts'),'utf8');
+ const start=source.indexOf('export async function seedDatabase('),end=source.indexOf('// ── Row mappers',start);
+ assert.ok(start>0&&end>start);
+ const compiled=ts.transpileModule(source.slice(start,end),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+ const calls=[],m={exports:{}};
+ const supabase={from:table=>({upsert:async(rows,options)=>{calls.push({table,rows,options});return {error:null};}})};
+ vm.runInThisContext('(function(exports,QUESTIONS,TOPICS,TARGETS,supabase,prepareSeedQuestions,questionToRow){'+compiled+'\n})')(m.exports,questions,[],[],supabase,prepareSeedQuestions,q=>q);
+ assert.equal((await m.exports.seedDatabase()).ok,true);
+ const inserts=calls.filter(c=>c.table==='questions');assert.ok(inserts.length>0);
+ for(const call of inserts)assert.deepEqual(call.options,{onConflict:'id',ignoreDuplicates:true});
+ assert.deepEqual(inserts.flatMap(c=>c.rows).map(q=>q.id),prepareSeedQuestions(questions).map(q=>q.id));
 });
 test('every generated percentage uses the exact numerical answer, including pending seeds',()=>{
  const rows=questions.filter(q=>/q_exp_(?:admin_pending_)?quant_percent_/.test(q.id));assert.equal(rows.length,44);

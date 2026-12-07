@@ -324,6 +324,6 @@ const styles = StyleSheet.create({
   secondaryBtn: { direction: 'ltr', flex: 1, minHeight: 42, borderRadius: Radius.lg, backgroundColor: Colors.surfaceSecondary, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
   secondaryBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
   empty: { direction: 'ltr', marginTop: 40, alignItems: 'center', paddingHorizontal: 24 },
-  emptyTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.success, textAlign: 'center', writingDirection: 'rtl' },
-  emptyText: { marginTop: 8, fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', writingDirection: 'rtl', lineHeight: 20 },
+  emptyTitle: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.success, textAlign: 'right', writingDirection: 'rtl' },
+  emptyText: { alignSelf: 'stretch',  marginTop: 8, fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl', lineHeight: 20 },
 });

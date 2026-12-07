@@ -394,17 +394,19 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   emptyStateTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.heading,
     fontSize: FontSize['2xl'],
     color: Colors.text,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 12,
   },
   emptyStateBody: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.base,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
     lineHeight: 24,
     marginBottom: 32,
   },
@@ -608,10 +610,11 @@ const styles = StyleSheet.create({
     color: Colors.textTertiary,
   },
   streakSummary: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
     marginTop: 14,
   },
 
@@ -671,10 +674,11 @@ const styles = StyleSheet.create({
   eloValue: { fontFamily: FontFamily.bold, fontSize: FontSize.xl },
   eloBar: { width: 90, marginTop: 4 },
   emptyText: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     padding: 20,
   },
 

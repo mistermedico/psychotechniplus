@@ -1291,7 +1291,7 @@ function MiniDetail({ value, label }: { value: string; label: string }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   loadingWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'center' },
+  loadingText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'right' },
   statsBar: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', padding: 12, gap: 8 },
   statChip: {
     direction: 'ltr',
@@ -1305,7 +1305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statChipValue: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text },
-  statChipLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'center' },
+  statChipLabel: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'right' },
   syncBanner: {
     direction: 'ltr',
     marginHorizontal: 12,
@@ -1379,8 +1379,8 @@ const styles = StyleSheet.create({
   list: { padding: 12, gap: 12 },
   emptyWrap: { direction: 'ltr', alignItems: 'center', justifyContent: 'center', padding: 36 },
   emptyIcon: { fontSize: 42, marginBottom: 10 },
-  emptyText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text, textAlign: 'center' },
-  emptyHint: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', marginTop: 6 },
+  emptyText: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text, textAlign: 'right' },
+  emptyHint: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 6 },
   userCard: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
@@ -1458,8 +1458,8 @@ const styles = StyleSheet.create({
   },
   detailAvatar: { width: 64, height: 64, borderRadius: 32 },
   detailAvatarText: { fontSize: 28 },
-  detailName: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: Colors.text, textAlign: 'center', marginTop: 8 },
-  detailSub: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', marginTop: 4 },
+  detailName: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: Colors.text, textAlign: 'right', marginTop: 8 },
+  detailSub: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 4 },
   detailStatusRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 9 },
   authStatusTag: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, borderRadius: Radius.full, paddingHorizontal: 9, paddingVertical: 4, overflow: 'hidden' },
   authStatusGood: { color: Colors.success, backgroundColor: Colors.success + '18' },
@@ -1478,7 +1478,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   detailStatValue: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text },
-  detailStatLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'center' },
+  detailStatLabel: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'right' },
   section: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,

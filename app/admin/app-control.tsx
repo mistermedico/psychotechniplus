@@ -717,5 +717,5 @@ const styles = StyleSheet.create({
     padding: 20, gap: 8,
   },
   previewBannerText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, textAlign: 'right', lineHeight: 24 },
-  previewNote: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'center' },
+  previewNote: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right' },
 });

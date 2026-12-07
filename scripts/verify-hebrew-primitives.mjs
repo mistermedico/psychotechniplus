@@ -43,6 +43,16 @@ test('standalone equations, symbol sequences and English are not reversed or mut
   assert.equal(plain(output.props.children),value);
  }
 });
+test('adjacent React interpolations form one bidi run for fractions and arithmetic',()=>{
+ const {Text}=primitives();
+ for(const children of [['קושי ',5,'/10'],['ניקוד ',12,' / ',18],['התוצאה: ',2,' + ',3,' = ',5]]){
+  const output=Text.render({children},null);
+  const rendered=plain(output.props.children);
+  assert.equal((rendered.match(/\u2066/g)||[]).length,1,rendered);
+  assert.equal(rendered.replace(/[\u2066-\u2069]/g,''),children.join(''));
+ }
+ assert.equal(plain(Text.render({children:['קושי ',5,'/10']},null).props.children),'קושי \u20665/10\u2069');
+});
 test('nested emphasis preserves its element, accessibility, press handler and forwarded native ref',()=>{
  const {Text}=primitives();
  const nested=React.createElement(Text,{style:{fontWeight:'bold'}},'חשוב');

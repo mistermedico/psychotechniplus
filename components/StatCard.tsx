@@ -49,10 +49,11 @@ const styles = StyleSheet.create({
   },
   valueSmall: { fontSize: FontSize.xl },
   label: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     marginTop: 2,
   },
   labelSmall: { fontSize: 10 },

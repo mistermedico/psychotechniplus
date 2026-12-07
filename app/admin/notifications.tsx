@@ -416,7 +416,8 @@ const styles = StyleSheet.create({
 
   list: { paddingHorizontal: 12, paddingTop: 4, gap: 10 },
   emptyText: {
-    textAlign: 'center', color: '#64748B',
+    alignSelf: 'stretch',
+    textAlign: 'right', color: '#64748B',
     fontFamily: FontFamily.regular, fontSize: FontSize.base,
     marginTop: 40,
   },

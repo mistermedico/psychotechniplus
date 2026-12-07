@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
   },
   kpiIcon: { fontSize: 26 },
   kpiValue: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'] },
-  kpiLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'center' },
+  kpiLabel: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right' },
 
   // Topic bars
   barRow: { marginBottom: 14 },
@@ -534,13 +534,14 @@ const styles = StyleSheet.create({
   },
   activeCardIcon: { fontSize: 20 },
   activeCardValue: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'] },
-  activeCardLabel: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'center' },
+  activeCardLabel: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'right' },
 
   emptyText: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     paddingVertical: 8,
   },
 });

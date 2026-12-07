@@ -235,7 +235,7 @@ const styles=StyleSheet.create({
  progressCard:{borderRadius:20,padding:16,backgroundColor:'#141A28',borderWidth:1,borderColor:'#242D40'},
  metrics:{...physicalRow,paddingBottom:17,gap:10},metric:{flex:1,minWidth:0,gap:4},
  metricValue:{fontFamily:FontFamily.bold,fontSize:24,color:'#EEEFFC',textAlign:'center',writingDirection:'ltr'},
- metricLabel:{fontFamily:FontFamily.regular,fontSize:11,lineHeight:17,color:'#A9B1C6',textAlign:'center',writingDirection:'rtl'},
+ metricLabel:{ alignSelf: 'stretch', fontFamily:FontFamily.regular,fontSize:11,lineHeight:17,color:'#A9B1C6',textAlign:'right',writingDirection:'rtl'},
  levelRow:{...physicalRow,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,borderTopWidth:1,borderTopColor:'#283044',paddingTop:13,paddingBottom:9},
  levelLabel:{...hebrew,fontFamily:FontFamily.medium,fontSize:12,color:'#B9B1EA'},levelValue:{fontFamily:FontFamily.medium,fontSize:12,color:'#A9B1C6',writingDirection:'ltr'},
  track:{ direction: 'ltr', height:5,borderRadius:3,backgroundColor:'#2D3449',overflow:'hidden',alignItems:'flex-end'},fill:{height:5,borderRadius:3,backgroundColor:'#A99CFA'},

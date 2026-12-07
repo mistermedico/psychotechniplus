@@ -580,18 +580,20 @@ const styles = StyleSheet.create({
   },
   logoEmoji: { fontSize: 40 },
   appName: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.heading,
     fontSize: FontSize['3xl'],
     color: Colors.text,
-    textAlign: 'center',
+    textAlign: 'right',
     letterSpacing: -0.5,
     marginBottom: 6,
   },
   logoSub: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
   },
 
   // Card
@@ -734,10 +736,11 @@ const styles = StyleSheet.create({
   },
 
   hint: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     marginTop: 4,
   },
 
@@ -792,17 +795,19 @@ const styles = StyleSheet.create({
   },
   pendingEmoji: { fontSize: 68, marginBottom: 18 },
   pendingTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.heading,
     fontSize: FontSize['2xl'],
     color: Colors.text,
     marginBottom: 14,
-    textAlign: 'center',
+    textAlign: 'right',
   },
   pendingBody: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.base,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
     lineHeight: 26,
     marginBottom: 28,
   },

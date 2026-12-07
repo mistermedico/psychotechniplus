@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   filterTextActive: { color: Colors.primaryLight },
   emptyCard: { direction: 'ltr', borderRadius: Radius.xl, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.border, padding: 24, alignItems: 'center' },
   emptyTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: Colors.text },
-  emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', marginTop: 6 },
+  emptyText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 6 },
   layout: { gap: 12 },
   list: { gap: 8 },
   ticketRow: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: 12 },

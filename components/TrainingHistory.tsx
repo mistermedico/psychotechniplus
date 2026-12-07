@@ -75,7 +75,7 @@ export function TrainingHistory(){
         </View>}
       </View>
     })}
-    {visible.length>limit&&<Pressable accessibilityRole="button" onPress={()=>setLimit(v=>v+5)} style={{minHeight:44,justifyContent:'center'}}><Text style={[styles.title,{color:Colors.primaryLight,textAlign:'center'}]}>הצג דוחות נוספים</Text></Pressable>}
+    {visible.length>limit&&<Pressable accessibilityRole="button" onPress={()=>setLimit(v=>v+5)} style={{minHeight:44,justifyContent:'center'}}><Text style={[styles.title,{ alignSelf: 'stretch', color:Colors.primaryLight,textAlign:'right'}]}>הצג דוחות נוספים</Text></Pressable>}
   </View>;
 }
 const styles=StyleSheet.create({

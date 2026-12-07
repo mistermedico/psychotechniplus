@@ -390,10 +390,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   emptyTopics: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     paddingVertical: 16,
   },
 

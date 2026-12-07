@@ -252,7 +252,7 @@ export default function PaywallScreen() {
           {/* Plans */}
           <Animated.View style={{ opacity: fadeIn, transform: [{ translateY: slideUp }] }}>
             <Text style={styles.plansTitle}>{isNativeStore ? 'בחר תוכנית' : 'איך מצטרפים לפרימיום?'}</Text>
-            {isNativeStore && <Text style={[styles.unlockNote, { textAlign: 'center', marginBottom: 12 }]}>אותה גישה מלאה · בחר את תקופת החיוב המתאימה לך. המחירים מעודכנים מהחנות.</Text>}
+            {isNativeStore && <Text style={[styles.unlockNote, { alignSelf: 'stretch',  textAlign: 'right', marginBottom: 12 }]}>אותה גישה מלאה · בחר את תקופת החיוב המתאימה לך. המחירים מעודכנים מהחנות.</Text>}
 
             {!isNativeStore && (
               <View style={styles.storeNotice}>
@@ -507,8 +507,9 @@ const styles = StyleSheet.create({
   },
   crownEmoji: { fontSize: 36 },
   heroTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.heading, fontSize: FontSize['3xl'],
-    color: Colors.text, textAlign: 'center', letterSpacing: -0.5,
+    color: Colors.text, textAlign: 'right', letterSpacing: -0.5,
   },
   heroPremiumBadge: {
     backgroundColor: Colors.warning, borderRadius: Radius.full,
@@ -518,8 +519,9 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#1C1917',
   },
   heroSub: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: FontSize.sm,
-    color: Colors.textSecondary, textAlign: 'center',
+    color: Colors.textSecondary, textAlign: 'right',
   },
 
   guestUpgradeCard: {
@@ -537,17 +539,19 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   guestUpgradeTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     color: Colors.text,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 8,
   },
   guestUpgradeText: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
     lineHeight: 21,
     marginBottom: 16,
   },
@@ -716,8 +720,9 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   planPricePeriod: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: FontSize.xs,
-    color: Colors.textTertiary, textAlign: 'center',
+    color: Colors.textTertiary, textAlign: 'right',
   },
 
   // CTA
@@ -774,8 +779,9 @@ const styles = StyleSheet.create({
   },
 
   legal: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: 11,
-    color: Colors.textTertiary, textAlign: 'center',
+    color: Colors.textTertiary, textAlign: 'right',
     lineHeight: 17, paddingHorizontal: 8, marginBottom: 12,
   },
   legalLinks: {

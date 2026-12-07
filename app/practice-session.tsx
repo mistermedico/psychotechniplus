@@ -16,6 +16,7 @@ import { routeParam, ownerOfSource, trainingLimit, advanceExamClock, endExamBrea
 import { saveTrainingReport, loadLocalTrainingReports } from '../lib/trainingReports';
 import { shuffleOptionsSafely } from '../utils/optionOrder';
 import { shuffleArray } from '../utils/shuffle';
+import { dedupePracticeQuestions } from '../utils/questionSelection';
 import { useNotesStore } from '../store/notesStore';
 import { AdBanner } from '../components/AdBanner';
 import { QuestionCard } from '../components/QuestionCard';
@@ -36,37 +37,6 @@ import { questionTextStyle, formatQuestionText } from '../utils/textDirection';
 
 const SPEED_LIMIT = 60; // seconds per question in speed mode
 const KNOWN_SESSION_MODES: readonly SessionMode[] = ['practice', 'speed', 'simulation', 'review', 'adaptive'];
-
-function practiceQuestionFamilyKey(question: Question): string {
-  const text = question.questionText
-    .toLowerCase()
-    .replace(/^[^:]{0,40}\s\d+\s*:\s*/u, '')
-    .replace(/[״"'׳’]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (question.topicId === 'topic_spatial' && question.mediaUrl) return 'spatial:' + text + ':' + question.mediaUrl;
-  // These families are pedagogically the same exercise even when only the
-  // numbers/vehicle names change, so keep at most one of each per session.
-  if (/(רכבת|רכב|מכונית|אוטובוס).*(לקראת|נוסע.*מול|נעים.*זה.*זה)/u.test(text)) {
-    return 'family:relative-speed-toward';
-  }
-  if (/ממוצע משוקלל/u.test(text)) return 'family:weighted-average';
-
-  // For number-series questions the actual numbers define the rule, so preserve
-  // them instead of collapsing every series into one family.
-  return text;
-}
-
-function dedupePracticeQuestions(questions: Question[]): Question[] {
-  const seen = new Set<string>();
-  return questions.filter(question => {
-    const key = practiceQuestionFamilyKey(question);
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
 
 export default function PracticeSession() {
   const reducedMotion = useReducedMotion();
@@ -1595,15 +1565,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
   loading: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  loadingText: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'center' },
+  loadingText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, textAlign: 'right' },
   loadErrorBtn: { backgroundColor: Colors.primary, borderRadius: Radius.xl, paddingHorizontal: 28, paddingVertical: 14 },
   loadErrorBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
   // Rest screen between simulation sections
   restScreen: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   restIcon: { fontSize: 64, marginBottom: 20 },
-  restTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: '#fff', textAlign: 'center', lineHeight: 30, marginBottom: 12 },
-  restNext: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: '#94A3B8', textAlign: 'center', marginBottom: 32 },
+  restTitle: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: '#fff', textAlign: 'right', lineHeight: 30, marginBottom: 12 },
+  restNext: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.base, color: '#94A3B8', textAlign: 'right', marginBottom: 32 },
   restCountdownWrap: { direction: 'ltr', width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 24, borderWidth: 2, borderColor: Colors.primary },
   restCountdown: { fontFamily: FontFamily.heading, fontSize: 42, color: Colors.primary },
   restCountdownLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#94A3B8' },
@@ -1636,11 +1606,12 @@ const styles = StyleSheet.create({
   quitText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.textSecondary },
   headerCenter: { direction: 'ltr', flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
   headerTopic: {
+    alignSelf: 'stretch',
     width: '100%',
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
     color: Colors.text,
-    textAlign: 'center',
+    textAlign: 'right',
   },
   headerProgress: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, marginTop: 2 },
   timerBadge: {
@@ -1740,10 +1711,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   autoAdvanceText: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
   },
 
   actions: {

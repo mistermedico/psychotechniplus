@@ -265,7 +265,7 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#080A12', direction: 'rtl' },
   loadingWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { color: '#CBD5E1', fontFamily: FontFamily.medium, textAlign: 'center', writingDirection: 'rtl' },
+  loadingText: { alignSelf: 'stretch',  color: '#CBD5E1', fontFamily: FontFamily.medium, textAlign: 'right', writingDirection: 'rtl' },
   content: { padding: 16, gap: 14 },
   hero: {
     borderRadius: Radius.lg,

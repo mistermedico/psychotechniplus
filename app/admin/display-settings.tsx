@@ -554,10 +554,11 @@ const styles = StyleSheet.create({
     color: Colors.success,
   },
   previewNote: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     paddingBottom: 12,
   },
 

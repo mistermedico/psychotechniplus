@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   cellMain: { direction: 'ltr', minHeight: 128, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 4 },
   level: { color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 13, textAlign: 'center' },
   count: { color: Colors.success, fontFamily: FontFamily.bold, fontSize: 28, textAlign: 'center' },
-  cellLabel: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 11, lineHeight: 17, textAlign: 'center', writingDirection: 'rtl' },
+  cellLabel: { alignSelf: 'stretch',  color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
   pendingButton: { direction: 'ltr', minHeight: 44, justifyContent: 'center', alignItems: 'center', padding: 8, backgroundColor: Colors.warningLight },
-  pendingText: { color: Colors.warning, fontFamily: FontFamily.medium, fontSize: 13, textAlign: 'center', writingDirection: 'rtl' },
+  pendingText: { alignSelf: 'stretch',  color: Colors.warning, fontFamily: FontFamily.medium, fontSize: 13, textAlign: 'right', writingDirection: 'rtl' },
 });

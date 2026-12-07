@@ -192,10 +192,11 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
   emptyPlaceholder: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
   },
   btnRow: {
     direction: 'ltr',

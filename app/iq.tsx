@@ -291,6 +291,7 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
                       : option
                   }
                   accessibilityState={{ checked: attempt.answers[idx] === n }}
+                  aria-checked={attempt.answers[idx] === n}
                   style={[s.option, attempt.answers[idx] === n && s.selected]}
                   onPress={() =>
                     change(idx, (a) => ({

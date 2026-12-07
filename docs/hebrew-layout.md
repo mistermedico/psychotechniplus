@@ -11,4 +11,3 @@ Use `Text` and `TextInput` from `components/HebrewText` in app screens and share
 - The navigation canvas is explicit LTR; the tab bar explicitly uses RTL so Home is on the right. Do not depend on `I18nManager.forceRTL(true)`, which changes only on a later native launch.
 
 Checks: `node --test scripts/verify-hebrew-primitives.mjs scripts/verify-text-direction.mjs scripts/verify-cognitive-lab.mjs scripts/verify-reasoning-components.mjs`. Web smoke must inspect actual right edges at 320px, not only computed text alignment. Native prop tests and iOS source inspection do not replace a physical-device visual pass.
-

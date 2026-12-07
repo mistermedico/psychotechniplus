@@ -165,7 +165,7 @@ export default function Results() {
         <SafeAreaView style={[styles.safe, { justifyContent: 'center', padding: 24 }]} edges={['top', 'bottom']}>
           <View style={styles.hero}>
             <Text style={styles.heroLabel}>{restoring?'טוען את הדוח השמור...':'אין תוצאה שמורה להצגה'}</Text>
-            <Text style={{ color: Colors.textSecondary, textAlign: 'center', fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 24, marginTop: 10 }}>
+            <Text style={{ alignSelf: 'stretch',  color: Colors.textSecondary, textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 24, marginTop: 10 }}>
               {restoring?'הדוח נטען מהאחסון המקומי.':'אפשר למצוא את נתוני האימונים הקודמים במסך ההתקדמות. נתונים שמוזנים בכתובת אינם משמשים לחישוב התוצאה.'}
             </Text>
             <Pressable onPress={() => router.replace('/(tabs)/progress')} style={{ marginTop: 20, alignSelf: 'center', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 22, paddingVertical: 12 }}>
@@ -485,18 +485,18 @@ const styles = StyleSheet.create({
   },
 
   hero: { direction: 'ltr', padding: 32, paddingTop: 44, paddingBottom: 36, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  heroLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: 'rgba(255,255,255,0.75)', marginBottom: 24 },
+  heroLabel: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.medium, fontSize: FontSize.base, color: 'rgba(255,255,255,0.75)', marginBottom: 24 },
 
   scoreBadge: { marginBottom: 16, ...Shadow.primary },
   scoreBadgeGrad: { direction: 'ltr', width: 140, height: 140, borderRadius: 70, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', borderWidth: 4, borderColor: 'rgba(255,255,255,0.25)' },
   scoreNumber: { fontFamily: FontFamily.heading, fontSize: 52, color: '#fff', lineHeight: 60 },
   scorePercent: { fontFamily: FontFamily.heading, fontSize: 24, color: 'rgba(255,255,255,0.75)', lineHeight: 40, marginTop: 12 },
 
-  performanceBadge: { borderRadius: Radius.full, paddingHorizontal: 20, paddingVertical: 7, marginTop: 4, marginBottom: 12 },
+  performanceBadge: { alignSelf: 'flex-end', borderRadius: Radius.full, paddingHorizontal: 20, paddingVertical: 7, marginTop: 4, marginBottom: 12 },
   performanceText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
-  passBadge: { borderRadius: Radius.full, paddingHorizontal: 16, paddingVertical: 7, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  passBadgeText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, textAlign: 'center' },
-  heroSummary: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: 'rgba(255,255,255,0.8)', marginBottom: 20 },
+  passBadge: { alignSelf: 'flex-end', borderRadius: Radius.full, paddingHorizontal: 16, paddingVertical: 7, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  passBadgeText: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.sm, textAlign: 'right' },
+  heroSummary: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.base, color: 'rgba(255,255,255,0.8)', marginBottom: 20 },
 
   shareBtn: { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: Radius.full, paddingHorizontal: 20, paddingVertical: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   shareBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#fff' },

@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 1, borderRightColor: Colors.border, borderBottomWidth: 2, borderBottomColor: Colors.primary,
     minHeight: 56, justifyContent: 'center',
   },
-  examHeaderText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.text, textAlign: 'center' },
+  examHeaderText: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.text, textAlign: 'right' },
   examHeaderSub: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, marginTop: 2 },
 
   matrixCell: {
@@ -313,8 +313,9 @@ const styles = StyleSheet.create({
   cellPlus: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: Colors.textTertiary },
 
   empty: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textTertiary,
-    textAlign: 'center', padding: 40,
+    textAlign: 'right', padding: 40,
   },
 
   // Modal

@@ -1234,17 +1234,19 @@ const styles = StyleSheet.create({
   emptyState: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, marginTop: 60 },
   emptyStateEmoji: { fontSize: 64, marginBottom: 16 },
   emptyStateTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     color: '#F1F5F9',
     marginBottom: 8,
-    textAlign: 'center',
+    textAlign: 'right',
   },
   emptyStateSub: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: 'rgba(255,255,255,0.35)',
-    textAlign: 'center',
+    textAlign: 'right',
     lineHeight: 20,
   },
 

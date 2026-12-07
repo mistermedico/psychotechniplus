@@ -244,7 +244,7 @@ export default function Analytics() {
           ].map(d => (
             <View key={d.label} style={{ direction: 'ltr', alignItems: 'center', flex: 1 }}>
               <Text style={[styles.donutPct, { color: d.color, fontSize: 28, fontFamily: 'SuezOne_400Regular' }]}>{d.count}</Text>
-              <Text style={[styles.donutLabel, { textAlign: 'center' }]}>{d.label}</Text>
+              <Text style={[styles.donutLabel, { alignSelf: 'stretch',  textAlign: 'right' }]}>{d.label}</Text>
               <Text style={{ fontFamily: 'Heebo_400Regular', fontSize: 11, color: Colors.textTertiary }}>
                 {questions.length > 0 ? Math.round((d.count / questions.length) * 100) : 0}%
               </Text>

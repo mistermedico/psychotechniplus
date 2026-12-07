@@ -18,7 +18,18 @@ function childText(children: React.ReactNode): string {
 }
 
 function displayChildren(children: React.ReactNode, direction: Direction): React.ReactNode {
-  return React.Children.map(children, child => {
+  const parts: React.ReactNode[] = [];
+  for (const child of React.Children.toArray(children)) {
+    const previous = parts[parts.length - 1];
+    if ((typeof child === 'string' || typeof child === 'number') && typeof previous === 'string') {
+      parts[parts.length - 1] = previous + String(child);
+    } else {
+      parts.push(typeof child === 'number' ? String(child) : child);
+    }
+  }
+  // React splits interpolation into adjacent nodes. Format their complete run
+  // together: isolating `5` and `/10` separately reverses those two RTL chunks.
+  return parts.map(child => {
     if (direction !== 'rtl' || (typeof child !== 'string' && typeof child !== 'number')) return child;
     const value = String(child);
     // Isolate Latin/numeric fragments in Hebrew prose, without changing input

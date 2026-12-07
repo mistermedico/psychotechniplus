@@ -167,18 +167,20 @@ const errorStyles = StyleSheet.create({
   },
   icon: { fontSize: 36, marginBottom: 10 },
   title: {
+    alignSelf: 'stretch',
     color: '#F0F4FF',
     fontFamily: 'Heebo_700Bold',
     fontSize: 24,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 8,
   },
   text: {
+    alignSelf: 'stretch',
     color: '#A5B2CC',
     fontFamily: 'Heebo_400Regular',
     fontSize: 15,
     lineHeight: 23,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 20,
   },
   primaryBtn: {

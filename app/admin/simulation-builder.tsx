@@ -995,7 +995,7 @@ const spStyles = StyleSheet.create({
   pill: { direction: 'ltr', flex: 1, alignItems: 'center', backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.lg, padding: 8 },
   icon: { fontSize: 14 },
   value: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text },
-  label: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'center' },
+  label: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'right' },
 });
 
 const styles = StyleSheet.create({
@@ -1162,7 +1162,7 @@ const styles = StyleSheet.create({
 
   emptyRules: { direction: 'ltr', alignItems: 'center', padding: 24 },
   emptyRulesIcon: { fontSize: 36, marginBottom: 8 },
-  emptyRulesText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary, textAlign: 'center' },
+  emptyRulesText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textTertiary, textAlign: 'right' },
 
   saveBtn: { marginHorizontal: 0, marginTop: 8, borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
   saveBtnGrad: { direction: 'ltr', padding: 18, alignItems: 'center' },

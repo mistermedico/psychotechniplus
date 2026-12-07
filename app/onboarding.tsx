@@ -308,10 +308,11 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   legalNote: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
   },
   legalLink: {
     fontFamily: FontFamily.bold,

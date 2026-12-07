@@ -99,5 +99,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12,
   },
   loadingBox: { direction: 'ltr', backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12 },
-  missingText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', writingDirection: 'rtl' },
+  missingText: { alignSelf: 'stretch',  fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl' },
 });

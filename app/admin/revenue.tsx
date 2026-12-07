@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   summaryChange: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, marginTop: 4, textAlign: 'right' },
   sectionTitle: { fontFamily: FontFamily.heading, fontSize: FontSize.xl, color: '#fff', textAlign: 'right', paddingHorizontal: 16, marginTop: 8, marginBottom: 10 },
   card: { backgroundColor: '#1E293B', borderRadius: Radius.xl, padding: 16, marginHorizontal: 16, marginBottom: 16, borderWidth: 1, borderColor: '#334155', ...Shadow.md },
-  emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#94A3B8', textAlign: 'center', paddingVertical: 18 },
+  emptyText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#94A3B8', textAlign: 'right', paddingVertical: 18 },
   chartContainer: { direction: 'ltr', flexDirection: 'row-reverse', height: CHART_HEIGHT + 40, alignItems: 'flex-end', gap: 6 },
   barCol: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   barValueAbove: { fontFamily: FontFamily.medium, fontSize: 9, color: '#94A3B8', marginBottom: 3, textAlign: 'center' },

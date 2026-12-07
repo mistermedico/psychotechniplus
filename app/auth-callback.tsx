@@ -75,10 +75,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   text: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.medium,
     fontSize: FontSize.base,
     color: Colors.text,
-    textAlign: 'center',
+    textAlign: 'right',
     writingDirection: 'rtl',
   },
 });

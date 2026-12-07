@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.warning + '60', marginBottom: 10,
   },
   dupWarningText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.warning, textAlign: 'right' },
-  moreText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', marginBottom: 12 },
+  moreText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginBottom: 12 },
 
   importBtnWrap: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary, marginTop: 8 },
   importBtn: { direction: 'ltr', padding: 18, alignItems: 'center' },
