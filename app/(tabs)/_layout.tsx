@@ -58,7 +58,8 @@ function TabIcon({ icon, label, focused }: TabIconProps) {
       )}
       {focused && <View style={styles.activeDot} />}
       <Ionicons name={icon} size={22} color={focused ? "#C1BDFF" : "#A5B2CC"} />
-      <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+        style={[styles.tabLabel, focused && styles.tabLabelFocused]}>{label}</Text>
     </Animated.View>
   );
 }
@@ -133,6 +134,7 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
+        tabBarIconStyle: { width: '100%', height: 48 },
         tabBarBackground: () => (
           <View style={StyleSheet.absoluteFill}>
             {Platform.OS === 'ios' ? (
@@ -227,6 +229,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 16,
     gap: 2,
+    width: '94%',
+    maxWidth: 72,
     minWidth: 44,
     minHeight: 48,
     position: 'relative',
