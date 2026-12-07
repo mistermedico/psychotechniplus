@@ -561,7 +561,7 @@ export default function IQScreen() {
               return;
             }
             const result = await store.restore();
-            if (useUserStore.getState().userId === userId) {
+            if (!result.cancelled && useUserStore.getState().userId === userId) {
               setRestoreMessage(
                 result.success
                   ? 'בדיקת הרכישות הסתיימה. הגישה למבחנים מוצגת למעלה.'
