@@ -1,0 +1,108 @@
+name: Native StoreKit Verification (temporary)
+on:
+  push:
+    branches: ['codex/ios-storekit-verification-20261207']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-storekit-verification
+  cancel-in-progress: false
+jobs:
+  storekit:
+    if: github.ref == 'refs/heads/codex/ios-storekit-verification-20261207'
+    runs-on: macos-15
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select simulator and generate isolated test host
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          mkdir -p qa-artifacts
+          git rev-parse HEAD > qa-artifacts/qa-commit.txt
+          cat qa/storekit/source-sha.txt > qa-artifacts/source-sha.txt
+          xcrun simctl list devices available -j > qa-artifacts/devices.json
+          udid=$(ruby -rjson -e 'd=JSON.parse(File.read("qa-artifacts/devices.json"))["devices"].select{|k,v| k.include?("iOS-18-5")}.values.flatten.find{|d|d["name"].include?("iPhone")};puts d["udid"]')
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          ruby qa/storekit/create-project.rb
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+      - name: Exercise actual StoreKit transactions without live accounts
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild test -project qa-storekit-project/IQStoreKitQA.xcodeproj -scheme IQStoreKitQA -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath qa-storekit-build -resultBundlePath qa-artifacts/StoreKitTests.xcresult -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee qa-artifacts/storekit-tests.log
+      - name: Upload lifecycle results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storekit-lifecycle-verification
+          path: qa-artifacts/
+          retention-days: 7
+  full-native:
+    if: github.ref == 'refs/heads/codex/ios-storekit-verification-20261207'
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_ADMOB_ENABLED: 'false'
+      EXPO_PUBLIC_ADMOB_ALLOW_TEST_ADS: 'true'
+      EXPO_PUBLIC_ADMOB_IOS_APP_ID: 'ca-app-pub-3940256099942544~1458002511'
+      EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: ''
+      EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Select Xcode and record source
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          mkdir -p qa-artifacts
+          xcodebuild -version > qa-artifacts/xcode.txt
+          cat qa/storekit/source-sha.txt > qa-artifacts/source-sha.txt
+          xcrun simctl list devices available -j > qa-artifacts/devices.json
+          udid=$(node -e 'const x=require("./qa-artifacts/devices.json");const a=Object.entries(x.devices).filter(([k])=>k.includes("iOS-18-5")).flatMap(([,v])=>v).filter(d=>d.name.includes("iPhone"));process.stdout.write(a[0].udid)')
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Generate fresh native project including StoreKit module
+        run: npx expo prebuild --platform ios --clean --no-install
+      - name: Restore native build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ios/Podfile.lock
+            qa-build
+          key: native-storekit-16.4-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'plugins/**', 'modules/**') }}
+          restore-keys: native-ios-16.4-${{ runner.arch }}-
+      - name: Install iOS Pods and confirm new native module
+        working-directory: ios
+        run: |
+          pod install
+          grep PsychotechniplusIQStore Podfile.lock
+      - name: Compile complete native simulator target
+        shell: bash
+        run: |
+          set -euo pipefail
+          workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          project=$(find ios -maxdepth 1 -name '*.xcodeproj' -print -quit)
+          xcodebuild -list -json -project "$project" > qa-artifacts/xcode-project.json
+          scheme=$(node -e 'const x=require("./qa-artifacts/xcode-project.json");process.stdout.write(x.project.schemes.find(s=>s===x.project.name)||x.project.schemes[0])')
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -derivedDataPath qa-build -jobs 3 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee qa-artifacts/build.log
+          app=$(find qa-build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" qa-artifacts/simulator-app.zip
+      - name: Upload native build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storekit-full-native-verification
+          path: qa-artifacts/
+          retention-days: 5
