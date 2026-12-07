@@ -18,6 +18,9 @@ function screen(entry, { premium = false, admin = false } = {}) {
   const calls = { begins: 0, reports: [], routes: [], exits: 0 };
   const same = (a, b) => a && b && a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
   const React = {
+    forwardRef: render => props => render(props, null),
+    isValidElement: value => Boolean(value && typeof value === 'object' && value.props),
+    Children: { toArray: value => [value].flat(Infinity).filter(v => v != null && typeof v !== 'boolean'), map: (value, fn) => [value].flat(Infinity).filter(v => v != null && typeof v !== 'boolean').map(fn) },
     createElement(type, props, ...children) { return { type, props: { ...props, children: children.flat(Infinity) } }; }, Fragment: 'Fragment',
     useState(initial) {
       const i = cursor++; if (!slots[i]) slots[i] = { value: typeof initial === 'function' ? initial() : initial };
@@ -42,7 +45,7 @@ function screen(entry, { premium = false, admin = false } = {}) {
   const external = {
     react: React,
     'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', ScrollView: 'ScrollView', TextInput: 'TextInput',
-      StyleSheet: { create: value => value }, Platform: { OS: 'ios' }, AppState: { addEventListener: () => ({ remove() {} }) },
+      StyleSheet: { create: value => value, flatten: value => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)) }, Platform: { OS: 'ios' }, AppState: { addEventListener: () => ({ remove() {} }) },
       BackHandler: { addEventListener(_event, callback) { backListeners.add(callback); return { remove() { backListeners.delete(callback); } }; } } },
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
     'react-native-svg': { __esModule: true, default: 'Svg', Rect: 'Rect' },

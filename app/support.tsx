@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
-  Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-} from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -239,7 +237,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   safe: { flex: 1 },
   content: { padding: 18 },
-  header: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   backBtn: {
     borderRadius: Radius.full,
     borderWidth: 1,
@@ -248,7 +246,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   backText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text },
-  headerText: { flex: 1, alignItems: 'flex-end', marginLeft: 12 },
+  headerText: { direction: 'ltr', flex: 1, alignItems: 'flex-end', marginLeft: 12 },
   title: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: Colors.text, textAlign: 'right' },
   subtitle: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 4, lineHeight: 20 },
   formCard: {
@@ -275,24 +273,24 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   messageInput: { minHeight: 120 },
-  priorityRow: { flexDirection: 'row-reverse', gap: 8, marginBottom: 10 },
+  priorityRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginBottom: 10 },
   priorityChip: { borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 14, paddingVertical: 8 },
   priorityChipActive: { borderColor: Colors.primary, backgroundColor: Colors.primary + '22' },
   priorityText: { fontFamily: FontFamily.medium, color: Colors.textSecondary, fontSize: FontSize.sm },
   priorityTextActive: { color: Colors.primaryLight },
   submitBtn: { borderRadius: Radius.lg, overflow: 'hidden' },
-  submitGrad: { paddingVertical: 14, alignItems: 'center' },
+  submitGrad: { direction: 'ltr', paddingVertical: 14, alignItems: 'center' },
   submitText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
-  listHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  listHeader: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   sectionTitle: { fontFamily: FontFamily.heading, fontSize: FontSize.xl, color: Colors.text, textAlign: 'right' },
   refreshBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.lg, backgroundColor: Colors.primaryLighter },
   refreshText: { fontFamily: FontFamily.bold, color: Colors.primaryLight, fontSize: FontSize.xs },
-  emptyCard: { borderRadius: Radius.xl, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.border, padding: 18, alignItems: 'center' },
+  emptyCard: { direction: 'ltr', borderRadius: Radius.xl, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.border, padding: 18, alignItems: 'center' },
   emptyTitle: { fontFamily: FontFamily.bold, color: Colors.text, fontSize: FontSize.base },
-  emptyText: { fontFamily: FontFamily.regular, color: Colors.textSecondary, fontSize: FontSize.sm, textAlign: 'center', marginTop: 4 },
+  emptyText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, color: Colors.textSecondary, fontSize: FontSize.sm, textAlign: 'right', marginTop: 4 },
   ticketCard: { backgroundColor: Colors.surface, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border, padding: 14, marginBottom: 12 },
-  ticketTop: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  ticketTitleWrap: { flex: 1, alignItems: 'flex-end', marginLeft: 8 },
+  ticketTop: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  ticketTitleWrap: { direction: 'ltr', flex: 1, alignItems: 'flex-end', marginLeft: 8 },
   ticketSubject: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text, textAlign: 'right' },
   ticketMeta: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, marginTop: 2 },
   statusPill: { backgroundColor: Colors.warning + '22', borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 5 },

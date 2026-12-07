@@ -1,7 +1,8 @@
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { installWebAlertPolyfill } from '../utils/webAlertPolyfill';
 import { useEffect, useState } from 'react';
-import { AppState, I18nManager, Platform, StyleSheet, View, Text, Pressable } from 'react-native';
+import { AppState, I18nManager, Platform, StyleSheet, View, Pressable } from 'react-native';
+import { Text } from "../components/HebrewText";
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -23,13 +24,13 @@ import { supabase } from '../lib/supabase';
 import { notifyFirstOpenOnce } from '../lib/adminEmail';
 import { initializeAds } from '../lib/ads';
 
-// Force RTL for Hebrew
-I18nManager.allowRTL(true);
-if (!I18nManager.isRTL) {
-  I18nManager.forceRTL(true);
-  if (Platform.OS !== 'web') {
-    // Reload needed on device; on Expo Go it applies immediately
-  }
+// Layouts use explicit physical rows; HebrewText supplies native text direction.
+// Avoid depending on forceRTL's next-launch behavior (including an old persisted
+// true value). Root/row directions also apply on the very first launch.
+if (Platform.OS !== 'web') {
+  I18nManager.allowRTL(false);
+  I18nManager.forceRTL(false);
+  I18nManager.swapLeftAndRightInRTL(false);
 }
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -146,6 +147,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 const errorStyles = StyleSheet.create({
   root: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: '#080A12',
     alignItems: 'center',
@@ -153,6 +155,7 @@ const errorStyles = StyleSheet.create({
     padding: 20,
   },
   card: {
+    direction: 'ltr',
     width: '100%',
     maxWidth: 520,
     borderRadius: 22,
@@ -164,21 +167,24 @@ const errorStyles = StyleSheet.create({
   },
   icon: { fontSize: 36, marginBottom: 10 },
   title: {
+    alignSelf: 'stretch',
     color: '#F0F4FF',
     fontFamily: 'Heebo_700Bold',
     fontSize: 24,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 8,
   },
   text: {
+    alignSelf: 'stretch',
     color: '#A5B2CC',
     fontFamily: 'Heebo_400Regular',
     fontSize: 15,
     lineHeight: 23,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 20,
   },
   primaryBtn: {
+    direction: 'ltr',
     width: '100%',
     minHeight: 48,
     borderRadius: 14,
@@ -193,6 +199,7 @@ const errorStyles = StyleSheet.create({
     fontSize: 16,
   },
   secondaryBtn: {
+    direction: 'ltr',
     minHeight: 44,
     paddingHorizontal: 16,
     alignItems: 'center',
@@ -431,9 +438,9 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
+      <SafeAreaProvider style={{ flex: 1, direction: 'ltr' }}>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { direction: 'ltr' } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="landing" options={{ animation: 'fade' }} />
           <Stack.Screen name="auth" options={{ animation: 'slide_from_bottom' }} />
@@ -465,6 +472,6 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: '#080A12',
-    writingDirection: 'rtl',
+    direction: 'ltr',
   },
 });

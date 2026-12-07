@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo, findNodeHandle, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
-} from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
@@ -163,7 +162,7 @@ export function ImageZoomModal({ uri, label, visible, onClose, previewTextScale 
             <ScrollView
               ref={vertical} nestedScrollEnabled
               style={{ width: canvas.width, height: viewport.height, direction: 'ltr' }}
-              contentContainerStyle={{ width: canvas.width, height: canvas.height, alignItems: 'center', justifyContent: 'center' }}
+              contentContainerStyle={{ direction: 'ltr', width: canvas.width, height: canvas.height, alignItems: 'center', justifyContent: 'center' }}
               showsVerticalScrollIndicator scrollEventThrottle={16}
               onScroll={event => { pan.current.y = event.nativeEvent.contentOffset.y; }}
             >
@@ -189,16 +188,16 @@ export function ImageZoomModal({ uri, label, visible, onClose, previewTextScale 
 
 const styles = StyleSheet.create({
   modal: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: 12 },
-  header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 8 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 8 },
   title: { flex: 1, minWidth: 0, fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text, textAlign: 'right', writingDirection: 'rtl' },
-  toolbar: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  button: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryLighter, borderWidth: 1, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  toolbar: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  button: { direction: 'ltr', minHeight: 44, minWidth: 44, paddingHorizontal: 12, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryLighter, borderWidth: 1, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'center', writingDirection: 'rtl' },
   zoomLabel: { minWidth: 48, fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'center', writingDirection: 'ltr' },
   hint: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, lineHeight: 20, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl', marginVertical: 8 },
   viewport: { flex: 1, minHeight: 80, backgroundColor: '#FFFFFF', overflow: 'hidden', direction: 'ltr' },
   scroll: { flex: 1, direction: 'ltr' },
-  panControls: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 8 },
-  panButton: { minHeight: 44, minWidth: 58, paddingHorizontal: 10, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.surfaceStrong, alignItems: 'center', justifyContent: 'center' },
+  panControls: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 8 },
+  panButton: { direction: 'ltr', minHeight: 44, minWidth: 58, paddingHorizontal: 10, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.surfaceStrong, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
 });

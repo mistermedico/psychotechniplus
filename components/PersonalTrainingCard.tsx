@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../constants/colors';
 import { FontFamily } from '../constants/theme';
@@ -101,7 +102,7 @@ const styles=StyleSheet.create({
  title:{fontFamily:FontFamily.bold,fontSize:17,color:Colors.text,textAlign:'right'},
  copy:{fontFamily:FontFamily.medium,fontSize:13,color:Colors.textSecondary,textAlign:'right',lineHeight:21},
  small:{fontFamily:FontFamily.regular,fontSize:11,color:Colors.textSecondary,textAlign:'right',lineHeight:17},
- line:{flexDirection:'row-reverse',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:8},
+ line:{ direction: 'ltr', flexDirection:'row-reverse',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:8},
  lineText:{fontFamily:FontFamily.medium,color:Colors.text,fontSize:14,textAlign:'right'},
  metric:{fontFamily:FontFamily.medium,color:Colors.primaryLight,fontSize:13,textAlign:'right'},
  button:{backgroundColor:'#5A52D5',borderRadius:12,minHeight:48,justifyContent:'center',padding:10},

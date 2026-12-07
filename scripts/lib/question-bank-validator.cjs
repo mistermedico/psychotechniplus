@@ -274,7 +274,11 @@ function validateBank(rows, opts = {}) {
     // Visual questions legitimately share a generic prompt ("which shape is the mirror image?"),
     // so for them a duplicate means the same text AND the same image.
     const textKey = contentKey(q.questionText).replace(/[?!_]+$/g,'').trim();
-    const key = textKey && `${textKey}|${q.mediaUrl ? hash(q.mediaUrl) : ''}|${q.readingPassage ? hash(contentKey(q.readingPassage)) : ''}`;
+    // For an odd-one-out item the options ARE the group being classified.
+    // Reusing its generic instruction with a different group is not duplication.
+    const classificationOptions = /יוצא(?:ת)? דופן/.test(q.questionText)
+      ? hash(q.options.map(optionKey).sort().join('\n')) : '';
+    const key = textKey && `${textKey}|${q.mediaUrl ? hash(q.mediaUrl) : ''}|${q.readingPassage ? hash(contentKey(q.readingPassage)) : ''}|${classificationOptions}`;
     if (key && q.eligible) byText.set(key, [...(byText.get(key) ?? []), q.id]);
     const seq = q.questionText.match(/(?:איבר הבא|מספר הבא) בסדרה[^\d-]*(-?\d+(?:\.\d+)?(?:,\s*-?\d+(?:\.\d+)?){3,})\s*,\s*_+/);
     if (seq && q.eligible) {

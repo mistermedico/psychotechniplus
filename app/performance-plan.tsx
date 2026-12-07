@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from "../components/HebrewText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -84,7 +85,7 @@ export default function PerformancePlanScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  header: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
   headerTitle: { color: Colors.textSecondary, fontFamily: FontFamily.medium, fontSize: 15, textAlign: 'right', writingDirection: 'rtl' },
   close: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
   closeText: { color: Colors.text, fontFamily: FontFamily.medium, writingDirection: 'rtl' },
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: 20, lineHeight: 30, textAlign: 'right', writingDirection: 'rtl' },
   body: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 25, textAlign: 'right', writingDirection: 'rtl' },
   goals: { gap: 9 },
-  goal: { minHeight: 60, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, borderRadius: Radius.md, padding: 15, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  goal: { direction: 'ltr', minHeight: 60, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, borderRadius: Radius.md, padding: 15, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   selected: { borderColor: Colors.cyan, backgroundColor: '#122F42' },
   goalText: { flex: 1, color: Colors.text, fontFamily: FontFamily.bold, fontSize: 16, textAlign: 'right', writingDirection: 'rtl' },
   choice: { color: Colors.cyan, fontFamily: FontFamily.medium, fontSize: 12, writingDirection: 'rtl' },

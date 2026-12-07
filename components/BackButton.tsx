@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, StyleSheet, View, StyleProp, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, StyleProp, ViewStyle } from 'react-native';
+import { Text } from "./HebrewText";
 import { router } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { FontFamily, Radius, Shadow } from '../constants/theme';
@@ -65,6 +66,7 @@ export function HomeButton({ style }: { style?: StyleProp<ViewStyle> }) {
 const styles = StyleSheet.create({
   btn: {},
   inner: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,

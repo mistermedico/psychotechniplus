@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable, Switch,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Switch } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -336,6 +335,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
   header: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     padding: 16,
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: '#fff',
   },
-  headerTextWrap: { flex: 1, alignItems: 'flex-end' },
+  headerTextWrap: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   headerTitle: {
     fontFamily: FontFamily.heading,
     fontSize: FontSize['2xl'],
@@ -386,6 +386,7 @@ const styles = StyleSheet.create({
   },
 
   settingRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     backgroundColor: Colors.surface,
@@ -410,9 +411,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 2,
   },
-  settingControl: { alignItems: 'flex-end' },
+  settingControl: { direction: 'ltr', alignItems: 'flex-end' },
 
   chipRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 6,
@@ -458,6 +460,7 @@ const styles = StyleSheet.create({
     borderRightColor: Colors.primary,
   },
   previewPassageHeader: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -493,6 +496,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   previewBadgeRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 6,
     marginBottom: 8,
@@ -550,14 +554,16 @@ const styles = StyleSheet.create({
     color: Colors.success,
   },
   previewNote: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     paddingBottom: 12,
   },
 
   resetBtn: {
+    direction: 'ltr',
     margin: 16,
     marginTop: 8,
     backgroundColor: Colors.dangerLight,

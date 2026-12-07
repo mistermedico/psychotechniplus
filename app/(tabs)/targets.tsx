@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  Animated, RefreshControl, Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Animated, RefreshControl, Platform } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -349,6 +347,7 @@ const styles = StyleSheet.create({
 
   // Coming-soon overlay covers the entire card
   comingSoonOverlay: {
+    direction: 'ltr',
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(8,10,18,0.72)',
     borderRadius: Radius.xl,
@@ -391,15 +390,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   emptyTopics: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     paddingVertical: 16,
   },
 
   // Topic row: right side = info, left side = chip
   topicRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -415,13 +416,14 @@ const styles = StyleSheet.create({
 
   // Right side: icon + text block
   topicInfo: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 12,
     flex: 1,
   },
   topicIcon: { fontSize: 24 },
-  topicTextBlock: { flex: 1, alignItems: 'flex-end' },
+  topicTextBlock: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   topicName: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.base,
@@ -436,6 +438,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   topicProgressRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,
@@ -453,6 +456,7 @@ const styles = StyleSheet.create({
 
   // "תרגל ←" chip button
   practiceChip: {
+    direction: 'ltr',
     borderWidth: 1.5,
     borderRadius: Radius.xl,
     paddingHorizontal: 12,

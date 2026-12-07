@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable, Animated, Share, Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Animated, Share, Platform } from 'react-native';
+import { Text } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -166,7 +165,7 @@ export default function Results() {
         <SafeAreaView style={[styles.safe, { justifyContent: 'center', padding: 24 }]} edges={['top', 'bottom']}>
           <View style={styles.hero}>
             <Text style={styles.heroLabel}>{restoring?'טוען את הדוח השמור...':'אין תוצאה שמורה להצגה'}</Text>
-            <Text style={{ color: Colors.textSecondary, textAlign: 'center', fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 24, marginTop: 10 }}>
+            <Text style={{ alignSelf: 'stretch',  color: Colors.textSecondary, textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.base, lineHeight: 24, marginTop: 10 }}>
               {restoring?'הדוח נטען מהאחסון המקומי.':'אפשר למצוא את נתוני האימונים הקודמים במסך ההתקדמות. נתונים שמוזנים בכתובת אינם משמשים לחישוב התוצאה.'}
             </Text>
             <Pressable onPress={() => router.replace('/(tabs)/progress')} style={{ marginTop: 20, alignSelf: 'center', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 22, paddingVertical: 12 }}>
@@ -303,7 +302,7 @@ export default function Results() {
               ['זמן חציוני לפתרון',behavior.medianMs===null?'—':(behavior.medianMs/1000).toFixed(1)+' שנ׳'],
               ['שאלות שבהן שונתה תשובה',behavior.tracked?behavior.changed+' מתוך '+behavior.tracked:'—'],
               ['זמן ממוצע עד בחירה ראשונה',behavior.firstMeanMs===null?'—':(behavior.firstMeanMs/1000).toFixed(1)+' שנ׳'],
-            ].map(([label,value])=><View key={label} style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:10}}><Text style={{flex:1,color:Colors.textSecondary,fontFamily:FontFamily.medium,textAlign:'right'}}>{label}</Text><Text style={{color:Colors.text,fontFamily:FontFamily.bold}}>{value}</Text></View>)}
+            ].map(([label,value])=><View key={label} style={{ direction: 'ltr', flexDirection:'row-reverse',justifyContent:'space-between',gap:10}}><Text style={{flex:1,color:Colors.textSecondary,fontFamily:FontFamily.medium,textAlign:'right'}}>{label}</Text><Text style={{color:Colors.text,fontFamily:FontFamily.bold}}>{value}</Text></View>)}
             <Text style={{fontFamily:FontFamily.regular,color:Colors.textSecondary,fontSize:12,textAlign:'right'}}>זמני פתרון עשויים לכלול זמן ברקע. הנתונים מתארים התנהגות באימון, ולא אבחון של קשב או יכולת.</Text>
           </View>
           <View style={styles.sectionHeaderRow}>
@@ -440,10 +439,10 @@ function ScoreRow({ icon, label, value, desc, color, isLast }: { icon: string; l
 }
 
 const scoreRowStyles = StyleSheet.create({
-  row: { flexDirection: 'row-reverse', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: Colors.border, gap: 16 },
+  row: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: Colors.border, gap: 16 },
   rowLast: { borderBottomWidth: 0 },
-  right: { flex: 1, alignItems: 'flex-end' },
-  left: { width: 80, alignItems: 'flex-end' },
+  right: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
+  left: { direction: 'ltr', width: 80, alignItems: 'flex-end' },
   value: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, textAlign: 'right' },
   barTrack: { height: 5, width: 70, backgroundColor: Colors.surfaceTertiary, borderRadius: 3, marginTop: 6, overflow: 'hidden' },
   barFill: { height: 5, borderRadius: 3 },
@@ -468,8 +467,8 @@ function RecommendCard({ icon, title, desc, color, onPress }: { icon: string; ti
 }
 
 const recStyles = StyleSheet.create({
-  card: { borderRadius: Radius.xl, borderWidth: 1.5, padding: 16, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden', ...Shadow.sm, marginBottom: 10 },
-  left: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14, flex: 1 },
+  card: { direction: 'ltr', borderRadius: Radius.xl, borderWidth: 1.5, padding: 16, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden', ...Shadow.sm, marginBottom: 10 },
+  left: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 14, flex: 1 },
   icon: { fontSize: 30 },
   title: { fontFamily: FontFamily.bold, fontSize: FontSize.base, textAlign: 'right' },
   desc: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginTop: 2 },
@@ -485,26 +484,26 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
 
-  hero: { padding: 32, paddingTop: 44, paddingBottom: 36, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  heroLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: 'rgba(255,255,255,0.75)', marginBottom: 24 },
+  hero: { direction: 'ltr', padding: 32, paddingTop: 44, paddingBottom: 36, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  heroLabel: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.medium, fontSize: FontSize.base, color: 'rgba(255,255,255,0.75)', marginBottom: 24 },
 
   scoreBadge: { marginBottom: 16, ...Shadow.primary },
-  scoreBadgeGrad: { width: 140, height: 140, borderRadius: 70, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', borderWidth: 4, borderColor: 'rgba(255,255,255,0.25)' },
+  scoreBadgeGrad: { direction: 'ltr', width: 140, height: 140, borderRadius: 70, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', borderWidth: 4, borderColor: 'rgba(255,255,255,0.25)' },
   scoreNumber: { fontFamily: FontFamily.heading, fontSize: 52, color: '#fff', lineHeight: 60 },
   scorePercent: { fontFamily: FontFamily.heading, fontSize: 24, color: 'rgba(255,255,255,0.75)', lineHeight: 40, marginTop: 12 },
 
-  performanceBadge: { borderRadius: Radius.full, paddingHorizontal: 20, paddingVertical: 7, marginTop: 4, marginBottom: 12 },
+  performanceBadge: { alignSelf: 'flex-end', borderRadius: Radius.full, paddingHorizontal: 20, paddingVertical: 7, marginTop: 4, marginBottom: 12 },
   performanceText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
-  passBadge: { borderRadius: Radius.full, paddingHorizontal: 16, paddingVertical: 7, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  passBadgeText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, textAlign: 'center' },
-  heroSummary: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: 'rgba(255,255,255,0.8)', marginBottom: 20 },
+  passBadge: { alignSelf: 'flex-end', borderRadius: Radius.full, paddingHorizontal: 16, paddingVertical: 7, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  passBadgeText: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.sm, textAlign: 'right' },
+  heroSummary: { alignSelf: 'stretch', textAlign: 'right', fontFamily: FontFamily.regular, fontSize: FontSize.base, color: 'rgba(255,255,255,0.8)', marginBottom: 20 },
 
   shareBtn: { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: Radius.full, paddingHorizontal: 20, paddingVertical: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   shareBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#fff' },
 
-  statsGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', padding: 16, gap: 10 },
+  statsGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', padding: 16, gap: 10 },
 
-  sectionHeaderRow: { paddingHorizontal: 20, marginBottom: 12, marginTop: 4, alignItems: 'flex-end' },
+  sectionHeaderRow: { direction: 'ltr', paddingHorizontal: 20, marginBottom: 12, marginTop: 4, alignItems: 'flex-end' },
   sectionSub: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.primary, textAlign: 'right', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 3 },
   sectionTitle: { fontFamily: FontFamily.heading, fontSize: FontSize.xl, color: Colors.text, textAlign: 'right' },
 
@@ -517,7 +516,7 @@ const styles = StyleSheet.create({
   // Fill and marker are both anchored to the right edge (RTL: higher percentile grows leftwards),
   // so the "אתה" marker always sits at the end of the fill on web and native alike.
   percentileBarFill: { position: 'absolute', top: 0, right: 0, height: 10, borderRadius: 5 },
-  percentileMarker: { position: 'absolute', top: -20, width: 32, marginRight: -16, alignItems: 'center' },
+  percentileMarker: { direction: 'ltr', position: 'absolute', top: -20, width: 32, marginRight: -16, alignItems: 'center' },
   percentileMarkerText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.primary },
 
   reviewList: { paddingHorizontal: 20, gap: 12, marginBottom: 16 },
@@ -525,6 +524,7 @@ const styles = StyleSheet.create({
   recsContainer: { paddingHorizontal: 20, marginBottom: 8 },
 
   bottomCtas: {
+    direction: 'ltr',
     width: '100%',
     maxWidth: 980,
     alignSelf: 'center',
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
   homeBtn: { flexShrink: 1, minWidth: 104, paddingVertical: 17, paddingHorizontal: 14, borderRadius: Radius.xl, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)', justifyContent: 'center' },
   homeBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: 'rgba(255,255,255,0.65)' },
   againBtn: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  againBtnGrad: { paddingVertical: 17, alignItems: 'center' },
+  againBtnGrad: { direction: 'ltr', paddingVertical: 17, alignItems: 'center' },
   againBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 });
 
@@ -552,7 +552,7 @@ const reviewStyles = StyleSheet.create({
     padding: 16,
     ...Shadow.sm,
   },
-  header: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   title: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text, textAlign: 'right' },
   status: { fontFamily: FontFamily.bold, fontSize: FontSize.sm },
   questionText: { fontFamily: FontFamily.semiBold, fontSize: FontSize.base, color: Colors.text, lineHeight: 24, marginBottom: 10 },

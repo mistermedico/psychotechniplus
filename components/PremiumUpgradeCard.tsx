@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from "./HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, usePathname } from 'expo-router';
 import { createFunnelJourney, trackPremiumFunnel } from '../lib/premiumFunnel';
@@ -39,7 +40,7 @@ export function PremiumUpgradeCard({
         colors={['#242B55', '#3E3E83', '#5146A1']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.card, compact && styles.compactCard, compactWidth && { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}
+        style={[styles.card, compact && styles.compactCard, compactWidth && { direction: 'ltr', flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}
       >
         <View style={styles.copy}>
           <Text style={styles.title}>{title}</Text>
@@ -62,6 +63,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.88 },
   card: {
+    direction: 'ltr',
     minHeight: 132,
     paddingHorizontal: 20,
     paddingVertical: 18,
@@ -70,7 +72,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   compactCard: { minHeight: 108, paddingVertical: 14 },
-  copy: { flex: 1, alignItems: 'flex-end' },
+  copy: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   title: {
     color: '#FFFFFF',
     fontFamily: FontFamily.bold,
@@ -88,6 +90,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   action: {
+    direction: 'ltr',
     minWidth: 116,
     minHeight: 44,
     paddingHorizontal: 12,

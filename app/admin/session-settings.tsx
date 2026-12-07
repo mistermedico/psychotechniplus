@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  Switch, Alert, TextInput,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Switch, Alert } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -271,9 +269,9 @@ function RowInput({ label, value, onChange, suffix, hint }: { label: string; val
   );
 }
 const riStyles = StyleSheet.create({
-  row: { flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  row: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   label: { flex: 1, fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
-  inputWrap: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
+  inputWrap: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
   input: {
     backgroundColor: Colors.background, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
     paddingHorizontal: 10, paddingVertical: 6, fontFamily: FontFamily.medium, fontSize: FontSize.base,
@@ -291,7 +289,7 @@ function SwitchRow({ label, value, onChange }: { label: string; value: boolean; 
   );
 }
 const swStyles = StyleSheet.create({
-  row: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
+  row: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
   label: { flex: 1, fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
 });
 
@@ -312,7 +310,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary,
     textAlign: 'right', paddingHorizontal: 16, paddingTop: 12, lineHeight: 18,
   },
-  modeChips: { flexDirection: 'row-reverse', gap: 8, padding: 16, paddingTop: 10, flexWrap: 'wrap' },
+  modeChips: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, padding: 16, paddingTop: 10, flexWrap: 'wrap' },
   modeChip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radius.full,
     backgroundColor: Colors.surfaceSecondary, borderWidth: 1, borderColor: Colors.border,
@@ -321,7 +319,7 @@ const styles = StyleSheet.create({
   modeChipText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
 
   saveBtn: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary, marginTop: 20 },
-  saveBtnGrad: { paddingVertical: 18, alignItems: 'center' },
+  saveBtnGrad: { direction: 'ltr', paddingVertical: 18, alignItems: 'center' },
   saveBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
   syncNote: {
@@ -329,5 +327,3 @@ const styles = StyleSheet.create({
     textAlign: 'right', marginTop: 12, lineHeight: 18, paddingHorizontal: 4,
   },
 });
-
-

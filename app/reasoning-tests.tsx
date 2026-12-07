@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from "../components/HebrewText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -345,11 +346,11 @@ export default function ReasoningTestsScreen() {
 
 const styles=StyleSheet.create({
   safe:{flex:1,backgroundColor:Colors.background},
-  header:{width:'100%',maxWidth:740,alignSelf:'center',paddingHorizontal:16,paddingVertical:9,alignItems:'center',flexDirection:'row',gap:12},
-  back:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',backgroundColor:Colors.surface,borderRadius:12},
+  header:{ direction: 'ltr', width:'100%',maxWidth:740,alignSelf:'center',paddingHorizontal:16,paddingVertical:9,alignItems:'center',flexDirection:'row',gap:12},
+  back:{ direction: 'ltr', minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',backgroundColor:Colors.surface,borderRadius:12},
   backLabel:{color:Colors.text,fontSize:29},
   heading:{flex:1,textAlign:'right',writingDirection:'rtl',color:Colors.text,fontFamily:FontFamily.bold,fontSize:20},
-  timer:{width:'100%',maxWidth:740,alignSelf:'center',minHeight:44,paddingHorizontal:16,backgroundColor:'#192442',flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
+  timer:{ direction: 'ltr', width:'100%',maxWidth:740,alignSelf:'center',minHeight:44,paddingHorizontal:16,backgroundColor:'#192442',flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
   timerWarning:{backgroundColor:'#682533'},
   timerDigits:{color:Colors.text,fontFamily:FontFamily.bold,fontVariant:['tabular-nums'],fontSize:21,writingDirection:'ltr'},
   timerToggle:{paddingHorizontal:8,minHeight:44,justifyContent:'center'},
@@ -372,22 +373,22 @@ const styles=StyleSheet.create({
   boardRow:{direction:'ltr',gap:3},
   cue:{color:Colors.cyan,fontFamily:FontFamily.bold,textAlign:'right',writingDirection:'rtl',fontSize:14},
   cells:{direction:'ltr',flexDirection:'row',gap:4},
-  cell:{flex:1,alignItems:'center',justifyContent:'center',minHeight:34,borderRadius:6,backgroundColor:'#263653'},
+  cell:{ direction: 'ltr', flex:1,alignItems:'center',justifyContent:'center',minHeight:34,borderRadius:6,backgroundColor:'#263653'},
   token:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:17,textAlign:'center',writingDirection:'ltr'},
   diagram:{alignSelf:'center'},
-  gridOptions:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:8},
+  gridOptions:{ direction: 'ltr', flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:8},
   textOptions:{gap:8},
   option:{backgroundColor:Colors.surface,minHeight:49,borderRadius:12,borderWidth:2,borderColor:'transparent',padding:11,justifyContent:'center'},
-  gridOption:{width:'49%',alignItems:'center',gap:4},
+  gridOption:{ direction: 'ltr', width:'49%',alignItems:'center',gap:4},
   optionLabel:{color:Colors.text,fontFamily:FontFamily.medium,fontSize:16,textAlign:'right',writingDirection:'rtl'},
-  optionContent:{flexDirection:'row-reverse',alignItems:'center',gap:8},
+  optionContent:{ direction: 'ltr', flexDirection:'row-reverse',alignItems:'center',gap:8},
   optionValue:{flexShrink:1},
   selected:{borderColor:Colors.cyan,backgroundColor:'#233A54'},
   track:{height:5,borderRadius:5,backgroundColor:'#394266',overflow:'hidden'},
   fill:{height:5,backgroundColor:Colors.cyan,borderRadius:5,alignSelf:'flex-end'},
-  domainRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderColor:Colors.border,paddingTop:7,gap:8},
-  reviewGrid:{flexDirection:'row-reverse',flexWrap:'wrap',gap:8},
-  reviewTile:{alignItems:'center',justifyContent:'center',flexBasis:'22%',flexGrow:0,minHeight:50,borderWidth:1,borderColor:'#7182a1',borderRadius:9,backgroundColor:'#202a42'},
+  domainRow:{ direction: 'ltr', flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderColor:Colors.border,paddingTop:7,gap:8},
+  reviewGrid:{ direction: 'ltr', flexDirection:'row-reverse',flexWrap:'wrap',gap:8},
+  reviewTile:{ direction: 'ltr', alignItems:'center',justifyContent:'center',flexBasis:'22%',flexGrow:0,minHeight:50,borderWidth:1,borderColor:'#7182a1',borderRadius:9,backgroundColor:'#202a42'},
   reviewAnswered:{borderColor:Colors.cyan,backgroundColor:'#173a4a'},
   tileLabel:{color:Colors.text,fontFamily:FontFamily.bold,fontSize:16},
   tileStatus:{color:Colors.textSecondary,fontFamily:FontFamily.regular,fontSize:12,writingDirection:'rtl'},

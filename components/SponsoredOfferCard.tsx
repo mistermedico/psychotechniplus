@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
@@ -147,6 +148,7 @@ const styles = StyleSheet.create({
     ...Shadow.md,
   },
   header: {
+    direction: 'ltr',
     minHeight: 28,
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -160,6 +162,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   closeButton: {
+    direction: 'ltr',
     width: 28,
     height: 28,
     borderRadius: 14,
@@ -173,12 +176,14 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   contentRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 14,
     marginTop: 10,
   },
   copy: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -207,6 +212,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   iconWrap: {
+    direction: 'ltr',
     width: 54,
     height: 54,
     borderRadius: 27,
@@ -222,6 +228,7 @@ const styles = StyleSheet.create({
     color: '#93C5FD',
   },
   cta: {
+    direction: 'ltr',
     height: 46,
     marginTop: 15,
     paddingHorizontal: 16,

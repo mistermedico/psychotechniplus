@@ -15,7 +15,7 @@ export default function Index() {
   if (!isLoaded) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: '#060912' }} edges={['top', 'bottom']}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
       </SafeAreaView>

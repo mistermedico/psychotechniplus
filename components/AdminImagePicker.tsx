@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, Pressable, Modal,
-  TextInput, Platform, Alert,
-} from 'react-native';
+import { View, StyleSheet, Pressable, Modal, Platform, Alert } from 'react-native';
+import { Text, TextInput } from "./HebrewText";
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
@@ -150,6 +148,7 @@ export function AdminImagePicker({
 
 const styles = StyleSheet.create({
   imageBox: {
+    direction: 'ltr',
     borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -167,6 +166,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   removeBtn: {
+    direction: 'ltr',
     position: 'absolute',
     top: 6,
     right: 6,
@@ -184,6 +184,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
   },
   emptyContent: {
+    direction: 'ltr',
     alignItems: 'center',
     gap: 6,
   },
@@ -191,12 +192,14 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
   emptyPlaceholder: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
   },
   btnRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 8,
   },
@@ -239,6 +242,7 @@ const styles = StyleSheet.create({
 
   // Modal
   modalOverlay: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     alignItems: 'center',
@@ -271,10 +275,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalActions: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 8,
   },
   modalConfirmBtn: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: Colors.primary,
     borderRadius: Radius.lg,
@@ -287,6 +293,7 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   modalCancelBtn: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,

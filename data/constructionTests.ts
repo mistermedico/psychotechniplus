@@ -88,7 +88,7 @@ const comprehension = [
 
 type Movement = 'clockwise' | 'mirror' | 'halfTurn';
 function reconstruct(id:string, side:3|4, source:readonly number[], move:Movement): ConstructionItem {
-  const wording = {clockwise:'רבע סיבוב בכיוון השעון',mirror:'שיקוף אופקי שבו ימין ושמאל מתחלפים',halfTurn:'חצי סיבוב סביב מרכז הלוח'}[move];
+  const wording = {clockwise:'רבע סיבוב בכיוון השעון',mirror:'שיקוף ביחס לציר אנכי, שבו ימין ושמאל מתחלפים',halfTurn:'חצי סיבוב סביב מרכז הלוח'}[move];
   const correct = source.map(i=>{
     const r = Math.floor(i/side), c = i%side;
     if (move === 'clockwise') return c*side + side-1-r;

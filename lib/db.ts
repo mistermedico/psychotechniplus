@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import { Question, Topic, Target, UserBadge } from '../data/types';
 import { QUESTIONS, TOPICS, TARGETS } from '../data/mockData';
+import { prepareSeedQuestions } from '../utils/questionSelection';
 import { logger } from '../utils/logger';
 import {singleFlight,withDeadline} from '../utils/trainingReliability';
 import { isPsychotechnicQuestionReady } from '../utils/questionQuality';
@@ -531,28 +532,6 @@ export async function saveUserBadge(badge: UserBadge): Promise<void> {
 
 // ── Database Seed (called once from Admin panel) ───────────────────────────
 
-function dedupeSeedQuestions(questions: Question[]): Question[] {
-  const byText = new Map<string, Question>();
-  for (const question of questions) {
-    const key = question.questionText.trim().toLocaleLowerCase('he-IL');
-    if (!key) continue;
-    const existing = byText.get(key);
-    if (!existing) {
-      byText.set(key, question);
-      continue;
-    }
-
-    // Preserve the union of target assignments while keeping one canonical row.
-    const preferred = existing.accessLevel === 'free' ? existing : question;
-    byText.set(key, {
-      ...preferred,
-      targetIds: [...new Set([...existing.targetIds, ...question.targetIds])],
-    });
-  }
-  return [...byText.values()];
-}
-
-
 export async function seedDatabase(): Promise<{ ok: boolean; message: string }> {
   try {
     // Seed targets
@@ -575,15 +554,16 @@ export async function seedDatabase(): Promise<{ ok: boolean; message: string }> 
     const { error: topE } = await supabase.from('topics').upsert(topicRows);
     if (topE) return { ok: false, message: `topics: ${topE.message}` };
 
-    // Seed questions in batches of 50. Never re-introduce exact duplicate texts.
-    const seedQuestions = dedupeSeedQuestions(QUESTIONS);
+    // Seed only missing rows. Existing reviews, eligibility and live wording
+    // must never be overwritten by an older bundled snapshot.
+    const seedQuestions = prepareSeedQuestions(QUESTIONS);
     for (let i = 0; i < seedQuestions.length; i += 50) {
       const batch = seedQuestions.slice(i, i + 50).map(questionToRow);
-      const { error: qe } = await supabase.from('questions').upsert(batch);
+      const { error: qe } = await supabase.from('questions').upsert(batch, { onConflict: 'id', ignoreDuplicates: true });
       if (qe) return { ok: false, message: `questions batch ${i}: ${qe.message}` };
     }
 
-    return { ok: true, message: `נזרעו ${TARGETS.length} מסלולים, ${TOPICS.length} נושאים, ${seedQuestions.length} שאלות ייחודיות` };
+    return { ok: true, message: `עודכנו ${TARGETS.length} מסלולים ו-${TOPICS.length} נושאים. הושלמה הוספת השאלות החסרות מתוך ${seedQuestions.length} שאלות ייחודיות; שאלות שכבר קיימות לא שונו.` };
   } catch (e: any) {
     return { ok: false, message: e?.message ?? 'שגיאה לא ידועה' };
   }

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Text } from "./HebrewText";
 import { SvgXml } from 'react-native-svg';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
@@ -93,9 +94,10 @@ export function isVisualSvg(uri?: string | null): boolean { return isSvgDataUri(
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', direction: 'ltr' },
   missingBox: {
+    direction: 'ltr',
     borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
     backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12,
   },
-  loadingBox: { backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12 },
-  missingText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', writingDirection: 'rtl' },
+  loadingBox: { direction: 'ltr', backgroundColor: Colors.background2, alignItems: 'center', justifyContent: 'center', padding: 12 },
+  missingText: { alignSelf: 'stretch',  fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl' },
 });

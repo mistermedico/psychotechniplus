@@ -48,8 +48,14 @@ jobs:
       - name: Training store integration and failure recovery
         run: node --test scripts/verify-training-integration.mjs
 
+      - name: IQ forms, scoring and timed attempts
+        run: node --test scripts/verify-iq.mjs scripts/verify-iq-purchases.mjs
+
+      - name: Hebrew question content and offline corrections
+        run: node --test scripts/verify-question-editorial-content.cjs
+
       - name: Hebrew text, lab, reasoning sessions and ad lifecycle
-        run: node --test scripts/verify-text-direction.mjs scripts/verify-cognitive-lab.mjs scripts/verify-reasoning-sessions.mjs scripts/verify-reasoning-components.mjs scripts/verify-performance-release.mjs
+        run: node --test scripts/verify-text-direction.mjs scripts/verify-hebrew-primitives.mjs scripts/verify-cognitive-lab.mjs scripts/verify-reasoning-sessions.mjs scripts/verify-reasoning-components.mjs scripts/verify-performance-release.mjs
 
       - name: Validate newly added question pack
         run: node --test scripts/verify-training-coverage.mjs

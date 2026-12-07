@@ -26,6 +26,9 @@ function lab({ premium = true, admin = false, native = false } = {}) {
   let styles;
   const depsEqual = (a, b) => a && b && a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
   const React = {
+    forwardRef: render => props => render(props, null),
+    isValidElement: value => Boolean(value && typeof value === 'object' && value.props),
+    Children: { toArray: value => [value].flat(Infinity).filter(v => v != null && typeof v !== 'boolean'), map: (value, fn) => [value].flat(Infinity).filter(v => v != null && typeof v !== 'boolean').map(fn) },
     createElement(type, props, ...children) { return { type, props: { ...props, children: children.flat(Infinity) } }; },
     Fragment: 'Fragment',
     useState(initial) {
@@ -73,7 +76,7 @@ function lab({ premium = true, admin = false, native = false } = {}) {
     Alert: { alert(...args) { calls.alerts.push(args); } }, AppState: appState, Platform: { OS: native ? 'ios' : 'web' },
     Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
     useWindowDimensions: () => ({ width: 320, height: 680 }),
-    StyleSheet: { create(value) { styles = value; return value; } },
+    StyleSheet: { create(value) { styles = value; return value; }, flatten: value => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)) },
   };
   const external = {
     react: React, 'react-native': nativeMocks, 'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
@@ -128,7 +131,7 @@ function lab({ premium = true, admin = false, native = false } = {}) {
     if (!node || typeof node !== 'object') return [];
     return [...(predicate(node) ? [node] : []), ...(node.props.children ?? []).flatMap(child => nodes(predicate, child))];
   }
-  function text(node) { return typeof node === 'string' || typeof node === 'number' ? String(node) : node?.props?.children?.map(text).join('') ?? ''; }
+  function text(node) { return typeof node === 'string' || typeof node === 'number' ? String(node).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '') : node?.props?.children?.map(text).join('') ?? ''; }
   const styleHas = (node, key) => [typeof node.props.style === 'function' ? node.props.style({ pressed: false }) : node.props.style].flat(Infinity).includes(styles[key]);
   const styled = key => nodes(node => styleHas(node, key));
   function press(node) { assert.ok(node && !node.props.disabled, 'enabled button exists'); node.props.onPress(); flush(); }

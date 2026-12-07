@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  TextInput, ActivityIndicator, Alert,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '../../utils/haptics';
@@ -299,7 +297,7 @@ export default function JsonImportScreen() {
               const isDup = duplicates.includes(i);
               return (
                 <View key={i} style={[styles.previewCard, isDup && { borderColor: Colors.warning, backgroundColor: Colors.warningLight + '30' }]}>
-                  <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                  <View style={{ direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                     <Text style={styles.previewNum}>שאלה {i + 1}</Text>
                     {isDup && <Text style={{ fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.warning }}>⚠️ כפולה</Text>}
                   </View>
@@ -419,6 +417,7 @@ const styles = StyleSheet.create({
   errorText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.danger, textAlign: 'right', lineHeight: 20 },
 
   parseBtn: {
+    direction: 'ltr',
     backgroundColor: Colors.primary,
     borderRadius: Radius.xl,
     padding: 16,
@@ -441,12 +440,12 @@ const styles = StyleSheet.create({
   },
   previewNum: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.primary, textAlign: 'right', marginBottom: 4 },
   previewText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right', lineHeight: 20, marginBottom: 8 },
-  previewMeta: { flexDirection: 'row-reverse', gap: 12 },
+  previewMeta: { direction: 'ltr', flexDirection: 'row-reverse', gap: 12 },
   previewMetaText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
-  previewImageGrid: { flexDirection: 'row-reverse', gap: 8, marginBottom: 8 },
+  previewImageGrid: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginBottom: 8 },
   previewImage: { flex: 1, minHeight: 86, borderRadius: Radius.lg, backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border },
-  previewOptionsGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  previewOption: { width: '48%', minWidth: 128, borderRadius: Radius.lg, backgroundColor: Colors.surfaceSecondary, borderWidth: 1, borderColor: Colors.border, padding: 8, alignItems: 'center' },
+  previewOptionsGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  previewOption: { direction: 'ltr', width: '48%', minWidth: 128, borderRadius: Radius.lg, backgroundColor: Colors.surfaceSecondary, borderWidth: 1, borderColor: Colors.border, padding: 8, alignItems: 'center' },
   previewOptionCorrect: { borderColor: Colors.success, backgroundColor: Colors.successLight },
   previewOptionLabel: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.primary, marginBottom: 4 },
   previewOptionImage: { width: '100%', height: 64, borderRadius: Radius.md, backgroundColor: Colors.background },
@@ -456,10 +455,10 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.warning + '60', marginBottom: 10,
   },
   dupWarningText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.warning, textAlign: 'right' },
-  moreText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', marginBottom: 12 },
+  moreText: { alignSelf: 'stretch',  fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right', marginBottom: 12 },
 
   importBtnWrap: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary, marginTop: 8 },
-  importBtn: { padding: 18, alignItems: 'center' },
+  importBtn: { direction: 'ltr', padding: 18, alignItems: 'center' },
   importBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 
   resultBox: {

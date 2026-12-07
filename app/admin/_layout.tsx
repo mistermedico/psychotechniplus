@@ -1,6 +1,7 @@
 import { Stack, router, usePathname, useRootNavigationState } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, FontSize } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
@@ -176,6 +177,7 @@ export default function AdminLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   errorBanner: {
+    direction: 'ltr',
     backgroundColor: '#7F1D1D',
     paddingHorizontal: 12,
     paddingVertical: 8,

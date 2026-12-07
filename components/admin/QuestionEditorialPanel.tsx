@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text, TextInput } from "../HebrewText";
 import type { Question } from '../../data/types';
 import { useAdminStore } from '../../store/adminStore';
 import { Colors } from '../../constants/colors';
@@ -238,15 +239,15 @@ const styles = StyleSheet.create({
   box: { gap: 9, padding: 14, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, backgroundColor: Colors.surfaceSecondary },
   channel: { gap: 3, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: Colors.border },
   reason: { gap: 3, paddingVertical: 5 },
-  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  wrap: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   choice: { minHeight: 44, maxWidth: '100%', justifyContent: 'center', borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 9 },
   choiceSelected: { backgroundColor: Colors.primaryLighter, borderColor: Colors.primary },
   choiceText: { color: Colors.textSecondary, fontSize: 13, lineHeight: 20, fontFamily: FontFamily.medium, textAlign: 'right', writingDirection: 'rtl' },
   fieldLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 15, textAlign: 'right', writingDirection: 'rtl' },
   input: { minHeight: 88, padding: 12, backgroundColor: Colors.surfaceSecondary, borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, color: Colors.text, fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 23, textAlignVertical: 'top', writingDirection: 'rtl' },
-  attestation: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
-  secondaryButton: { minHeight: 44, padding: 12, borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-  saveButton: { minHeight: 48, padding: 12, backgroundColor: Colors.primaryDark, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
+  attestation: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  secondaryButton: { direction: 'ltr', minHeight: 44, padding: 12, borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
+  saveButton: { direction: 'ltr', minHeight: 48, padding: 12, backgroundColor: Colors.primaryDark, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: 15, lineHeight: 23, textAlign: 'center', writingDirection: 'rtl' },
   disabled: { opacity: 0.5 },
 });

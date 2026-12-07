@@ -1,8 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  Alert, Modal, TextInput,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert, Modal } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -264,45 +262,50 @@ const styles = StyleSheet.create({
   headerSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#94A3B8', textAlign: 'right', marginTop: 3 },
 
   legend: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', paddingHorizontal: 16, paddingVertical: 8, gap: 16,
     backgroundColor: Colors.surface, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
-  legendItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  legendItem: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   legendDot: { width: 12, height: 12, borderRadius: 6 },
   legendText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary },
 
   // Matrix
-  matrixRow: { flexDirection: 'row-reverse', alignItems: 'center', minHeight: 64 },
+  matrixRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', minHeight: 64 },
   matrixRowAlt: { backgroundColor: Colors.surfaceSecondary + '60' },
 
   topicLabelCell: {
+    direction: 'ltr',
     width: 160, paddingHorizontal: 12, paddingVertical: 8,
     flexDirection: 'row-reverse', alignItems: 'center', gap: 8,
     borderRightWidth: 1, borderRightColor: Colors.border,
     minHeight: 64,
   },
   topicIcon: { fontSize: 20 },
-  topicLabelInfo: { flex: 1, alignItems: 'flex-end' },
+  topicLabelInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   topicName: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.text, textAlign: 'right' },
   topicCount: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
   premiumBadge: { fontSize: 12 },
 
   examHeaderCell: {
+    direction: 'ltr',
     width: 110, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8,
     borderRightWidth: 1, borderRightColor: Colors.border, borderBottomWidth: 2, borderBottomColor: Colors.primary,
     minHeight: 56, justifyContent: 'center',
   },
-  examHeaderText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.text, textAlign: 'center' },
+  examHeaderText: { alignSelf: 'stretch',  fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.text, textAlign: 'right' },
   examHeaderSub: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, marginTop: 2 },
 
   matrixCell: {
+    direction: 'ltr',
     width: 110, height: 64, alignItems: 'center', justifyContent: 'center',
     borderRightWidth: 1, borderRightColor: Colors.border, padding: 6,
   },
-  cellActive: { width: 90, height: 50, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  cellActive: { direction: 'ltr', width: 90, height: 50, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', gap: 2 },
   cellCount: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
   cellDiff: { fontFamily: FontFamily.regular, fontSize: 10, color: 'rgba(255,255,255,0.8)' },
   cellEmpty: {
+    direction: 'ltr',
     width: 90, height: 50, borderRadius: Radius.lg, borderWidth: 1.5,
     borderColor: Colors.border, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center',
     backgroundColor: Colors.surfaceSecondary,
@@ -310,8 +313,9 @@ const styles = StyleSheet.create({
   cellPlus: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: Colors.textTertiary },
 
   empty: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textTertiary,
-    textAlign: 'center', padding: 40,
+    textAlign: 'right', padding: 40,
   },
 
   // Modal
@@ -322,8 +326,8 @@ const styles = StyleSheet.create({
   },
   modalTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.xl, color: Colors.text, textAlign: 'right' },
   modalSubtitle: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.primary, textAlign: 'right' },
-  inputRow: { flexDirection: 'row-reverse', gap: 10 },
-  inputGroup: { flex: 1, alignItems: 'center', gap: 6 },
+  inputRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10 },
+  inputGroup: { direction: 'ltr', flex: 1, alignItems: 'center', gap: 6 },
   inputLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary },
   input: {
     backgroundColor: Colors.background, borderRadius: Radius.md, borderWidth: 1,
@@ -331,17 +335,19 @@ const styles = StyleSheet.create({
     fontSize: FontSize.lg, color: Colors.text, width: '100%',
   },
   adaptiveToggle: {
+    direction: 'ltr',
     borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border,
     padding: 12, alignItems: 'center',
   },
   adaptiveText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
-  modalActions: { flexDirection: 'row-reverse', gap: 10 },
+  modalActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10 },
   cancelBtn: {
+    direction: 'ltr',
     flex: 1, padding: 14, borderRadius: Radius.xl,
     backgroundColor: Colors.surfaceSecondary, alignItems: 'center',
   },
   cancelBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.textSecondary },
   confirmBtn: { flex: 2, borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  confirmBtnGrad: { paddingVertical: 14, alignItems: 'center' },
+  confirmBtnGrad: { direction: 'ltr', paddingVertical: 14, alignItems: 'center' },
   confirmBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 });

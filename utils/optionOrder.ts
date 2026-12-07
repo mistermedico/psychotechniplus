@@ -10,7 +10,12 @@ export function hasOrdinalOptionLabels(options: { text?: string | null }[]): boo
   return options.length > 0 && options.every(o => ORDINAL_LABEL_RE.test(String(o.text ?? '').trim()));
 }
 
-/** Shuffles the options unless they are position-labelled (see hasOrdinalOptionLabels). */
-export function shuffleOptionsSafely<T extends { text?: string | null }>(options: T[], shuffle: (arr: T[]) => T[]): T[] {
-  return hasOrdinalOptionLabels(options) ? options : shuffle(options);
+// A reference such as "התשובה היא ג" still points to the authored order even
+// when the options themselves contain normal prose rather than ordinal labels.
+export function referencesOptionPosition(explanation: string): boolean {
+  return /(?:תשובה|אפשרות|חלופה|צורה|מסיח)\s+(?:(?:היא|הינה|מספר)\s+)?[אבגד](?=['׳״".,;:\s)]|$)|(?:תשובה|אפשרות|צורה)\s*[1-4](?:\D|$)|(?:התשובה|האפשרות|החלופה)\s+(?:הראשונה|השנייה|השלישית|הרביעית)|\([אבגד]\)|(?:^|[.;]\s*)[אבגד]['׳]?\s+(?:סותרת|מציגה|מייחסת|קובעת|שוללת|מתארת|מניחה)/u.test(explanation);
+}
+
+export function shuffleOptionsSafely<T extends { text?: string | null }>(options: T[], shuffle: (arr: T[]) => T[], explanation = ''): T[] {
+  return hasOrdinalOptionLabels(options) || referencesOptionPosition(explanation) ? options : shuffle(options);
 }

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { router } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { Colors } from '../constants/colors';
@@ -115,6 +116,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dangerLight,
   },
   titleBlock: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'flex-start',
     gap: 10,
@@ -126,6 +128,7 @@ const styles = StyleSheet.create({
     marginTop: 7,
   },
   copy: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'flex-end',
   },
@@ -156,11 +159,13 @@ const styles = StyleSheet.create({
     color: Colors.danger,
   },
   counters: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
   counter: {
+    direction: 'ltr',
     minWidth: 92,
     borderRadius: Radius.md,
     borderWidth: 1,
@@ -181,11 +186,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   actions: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
   actionBtn: {
+    direction: 'ltr',
     borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.border,

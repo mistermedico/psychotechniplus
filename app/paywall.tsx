@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  ActivityIndicator, Alert, Animated, Platform, Linking,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, Animated, Platform, Linking } from 'react-native';
+import { Text } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useRootNavigationState, useLocalSearchParams } from 'expo-router';
@@ -254,7 +252,7 @@ export default function PaywallScreen() {
           {/* Plans */}
           <Animated.View style={{ opacity: fadeIn, transform: [{ translateY: slideUp }] }}>
             <Text style={styles.plansTitle}>{isNativeStore ? 'בחר תוכנית' : 'איך מצטרפים לפרימיום?'}</Text>
-            {isNativeStore && <Text style={[styles.unlockNote, { textAlign: 'center', marginBottom: 12 }]}>אותה גישה מלאה · בחר את תקופת החיוב המתאימה לך. המחירים מעודכנים מהחנות.</Text>}
+            {isNativeStore && <Text style={[styles.unlockNote, { alignSelf: 'stretch',  textAlign: 'right', marginBottom: 12 }]}>אותה גישה מלאה · בחר את תקופת החיוב המתאימה לך. המחירים מעודכנים מהחנות.</Text>}
 
             {!isNativeStore && (
               <View style={styles.storeNotice}>
@@ -366,7 +364,7 @@ export default function PaywallScreen() {
                             }
                           </LinearGradient>
                         </Pressable>
-              
+
                         {/* Restore */}
                         <Pressable
                           onPress={handleRestore}
@@ -380,7 +378,7 @@ export default function PaywallScreen() {
                             {isRestoring ? 'משחזר רכישות...' : 'שחזר רכישה קודמת'}
                           </Text>
                         </Pressable>
-              
+
                         {/* Legal text */}
                         {selectedPkg?.isSubscription && (
                           <Text style={styles.legal}>
@@ -395,8 +393,8 @@ export default function PaywallScreen() {
                         )}
                           </>
                         )}
-              
-              
+
+
             </>
           )}
 
@@ -488,6 +486,7 @@ const styles = StyleSheet.create({
   },
 
   closeBtn: {
+    direction: 'ltr',
     alignSelf: 'flex-end', width: 44, height: 44, borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center',
     marginTop: 12, marginBottom: 4,
@@ -496,19 +495,21 @@ const styles = StyleSheet.create({
   closeBtnText: { color: Colors.textSecondary, fontSize: 16, fontFamily: FontFamily.bold },
 
   // Hero
-  hero: { alignItems: 'center', paddingVertical: 20, gap: 10 },
+  hero: { direction: 'ltr', alignItems: 'center', paddingVertical: 20, gap: 10 },
   crownWrap: {
     shadowColor: Colors.warning, shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.55, shadowRadius: 18, elevation: 12,
   },
   crownGrad: {
+    direction: 'ltr',
     width: 72, height: 72, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center',
   },
   crownEmoji: { fontSize: 36 },
   heroTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.heading, fontSize: FontSize['3xl'],
-    color: Colors.text, textAlign: 'center', letterSpacing: -0.5,
+    color: Colors.text, textAlign: 'right', letterSpacing: -0.5,
   },
   heroPremiumBadge: {
     backgroundColor: Colors.warning, borderRadius: Radius.full,
@@ -518,11 +519,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#1C1917',
   },
   heroSub: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: FontSize.sm,
-    color: Colors.textSecondary, textAlign: 'center',
+    color: Colors.textSecondary, textAlign: 'right',
   },
 
   guestUpgradeCard: {
+    direction: 'ltr',
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderRadius: Radius['2xl'],
     borderWidth: 1,
@@ -536,17 +539,19 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   guestUpgradeTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     color: Colors.text,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 8,
   },
   guestUpgradeText: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
     lineHeight: 21,
     marginBottom: 16,
   },
@@ -557,6 +562,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   guestPrimaryGrad: {
+    direction: 'ltr',
     paddingVertical: 15,
     alignItems: 'center',
   },
@@ -566,6 +572,7 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   guestSecondaryBtn: {
+    direction: 'ltr',
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
@@ -588,12 +595,13 @@ const styles = StyleSheet.create({
   },
   cardGlow: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(124,111,247,0.03)' },
   benefitRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center',
     paddingHorizontal: 16, paddingVertical: 13, gap: 12,
   },
   benefitBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
   benefitIcon: { fontSize: 22, width: 28, textAlign: 'center' },
-  benefitInfo: { flex: 1, alignItems: 'flex-end' },
+  benefitInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   benefitTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
   benefitDesc: {
     fontFamily: FontFamily.regular, fontSize: FontSize.xs,
@@ -604,6 +612,7 @@ const styles = StyleSheet.create({
     color: Colors.success, width: 20, textAlign: 'center',
   },
   unlocksCard: {
+    direction: 'ltr',
     backgroundColor: 'rgba(16,185,129,0.09)',
     borderRadius: Radius['2xl'],
     borderWidth: 1,
@@ -620,6 +629,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   unlockRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 10,
@@ -657,6 +667,7 @@ const styles = StyleSheet.create({
     color: Colors.text, textAlign: 'right', marginBottom: 12,
   },
   storeNotice: {
+    direction: 'ltr',
     backgroundColor: 'rgba(124,111,247,0.12)', borderRadius: Radius.lg, padding: 14,
     borderWidth: 1, borderColor: 'rgba(124,111,247,0.28)', marginBottom: 12,
     alignItems: 'flex-end', gap: 8,
@@ -682,17 +693,19 @@ const styles = StyleSheet.create({
   },
   planBadgeText: { fontFamily: FontFamily.bold, fontSize: 11, color: '#fff' },
   planCardInner: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center',
     paddingHorizontal: 14, paddingVertical: 16, gap: 10,
   },
   radio: {
+    direction: 'ltr',
     width: 22, height: 22, borderRadius: 11,
     borderWidth: 2, borderColor: Colors.border,
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   radioActive: { borderColor: Colors.primaryLight },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.primaryLight },
-  planInfo: { flex: 1, alignItems: 'flex-end' },
+  planInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   planName: {
     fontFamily: FontFamily.bold, fontSize: FontSize.base,
     color: Colors.textSecondary, textAlign: 'right',
@@ -701,14 +714,15 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular, fontSize: FontSize.xs,
     color: Colors.textTertiary, marginTop: 2, textAlign: 'right',
   },
-  planPriceWrap: { alignItems: 'flex-start', flexShrink: 1, maxWidth: 104 },
+  planPriceWrap: { direction: 'ltr', alignItems: 'flex-end', flexShrink: 1, maxWidth: 104 },
   planPrice: {
     fontFamily: FontFamily.bold, fontSize: FontSize.lg,
     color: Colors.textSecondary,
   },
   planPricePeriod: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: FontSize.xs,
-    color: Colors.textTertiary, textAlign: 'center',
+    color: Colors.textTertiary, textAlign: 'right',
   },
 
   // CTA
@@ -718,6 +732,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.55, shadowRadius: 22, elevation: 14,
   },
   purchaseBtnGrad: {
+    direction: 'ltr',
     paddingVertical: 18, alignItems: 'center', overflow: 'hidden',
   },
   purchaseBtnShimmer: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.08)' },
@@ -727,6 +742,7 @@ const styles = StyleSheet.create({
   },
 
   restoreBtn: {
+    direction: 'ltr',
     alignItems: 'center', paddingVertical: 16,
     minHeight: 44, justifyContent: 'center',
   },
@@ -735,6 +751,7 @@ const styles = StyleSheet.create({
     color: Colors.textTertiary, textDecorationLine: 'underline',
   },
   nativePaywallBtn: {
+    direction: 'ltr',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: Colors.primaryLight,
@@ -749,6 +766,7 @@ const styles = StyleSheet.create({
     color: Colors.primaryLight,
   },
   customerCenterBtn: {
+    direction: 'ltr',
     alignItems: 'center',
     paddingVertical: 10,
     marginBottom: 12,
@@ -761,11 +779,13 @@ const styles = StyleSheet.create({
   },
 
   legal: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular, fontSize: 11,
-    color: Colors.textTertiary, textAlign: 'center',
+    color: Colors.textTertiary, textAlign: 'right',
     lineHeight: 17, paddingHorizontal: 8, marginBottom: 12,
   },
   legalLinks: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', justifyContent: 'center',
     alignItems: 'center', marginBottom: 8, gap: 4,
   },

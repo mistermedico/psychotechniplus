@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from "./HebrewText";
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius, Shadow } from '../constants/theme';
 
@@ -27,6 +28,7 @@ export function StatCard({ label, value, icon, color = Colors.primary, small }: 
 
 const styles = StyleSheet.create({
   card: {
+    direction: 'ltr',
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
     padding: 16,
@@ -47,10 +49,11 @@ const styles = StyleSheet.create({
   },
   valueSmall: { fontSize: FontSize.xl },
   label: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     marginTop: 2,
   },
   labelSmall: { fontSize: 10 },

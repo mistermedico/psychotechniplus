@@ -1,13 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Animated,
-  Pressable,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Animated, Pressable, Platform } from 'react-native';
+import { Text } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -254,8 +247,8 @@ export default function ProgressTab() {
                           : `${streak} ימים ברצף 🔥 — כל הכבוד!`}
                       </Text>
                     </View>
-            
-            
+
+
           </>
         )}
 
@@ -390,6 +383,7 @@ const styles = StyleSheet.create({
 
   // ── Empty state (no sessions) ─────────────────────────────────────────────
   emptyStateContainer: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -400,17 +394,19 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   emptyStateTitle: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.heading,
     fontSize: FontSize['2xl'],
     color: Colors.text,
-    textAlign: 'center',
+    textAlign: 'right',
     marginBottom: 12,
   },
   emptyStateBody: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.base,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
     lineHeight: 24,
     marginBottom: 32,
   },
@@ -439,6 +435,7 @@ const styles = StyleSheet.create({
     ...Shadow.primary,
   },
   heroTop: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
@@ -457,7 +454,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: '#fff',
   },
-  heroGreeting: { alignItems: 'flex-end' },
+  heroGreeting: { direction: 'ltr', alignItems: 'flex-end' },
   heroSubLabel: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
@@ -476,6 +473,7 @@ const styles = StyleSheet.create({
 
   // Accuracy big stat
   accuracyRow: {
+    direction: 'ltr',
     alignItems: 'flex-end',
     marginBottom: 20,
   },
@@ -496,12 +494,14 @@ const styles = StyleSheet.create({
 
   // Level row inside hero
   levelRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 16,
     marginBottom: 14,
   },
   levelBadgeCircle: {
+    direction: 'ltr',
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xl,
     color: '#fff',
   },
-  levelInfo: { flex: 1, alignItems: 'flex-end' },
+  levelInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   levelTitle: {
     fontFamily: FontFamily.heading,
     fontSize: FontSize.base,
@@ -537,6 +537,7 @@ const styles = StyleSheet.create({
 
   // ── Section headers (two-line style) ─────────────────────────────────────
   sectionHeader: {
+    direction: 'ltr',
     paddingHorizontal: 20,
     marginTop: 28,
     marginBottom: 14,
@@ -559,7 +560,7 @@ const styles = StyleSheet.create({
   },
 
   // ── Stats ─────────────────────────────────────────────────────────────────
-  statsGrid: { flexDirection: 'row-reverse', gap: 10, paddingHorizontal: 20 },
+  statsGrid: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10, paddingHorizontal: 20 },
 
   // ── 14-day streak calendar ────────────────────────────────────────────────
   streakCard: {
@@ -584,11 +585,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Radius.xl,
   },
   streakRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     marginTop: 4,
   },
   streakDay: {
+    direction: 'ltr',
     flex: 1,
     maxWidth: 40,
     aspectRatio: 1,
@@ -607,10 +610,11 @@ const styles = StyleSheet.create({
     color: Colors.textTertiary,
   },
   streakSummary: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: 'right',
     marginTop: 14,
   },
 
@@ -644,6 +648,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   eloRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -652,7 +657,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     // borderRightWidth and borderRightColor applied inline per topic
   },
-  eloLeft: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, flex: 1 },
+  eloLeft: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 10, flex: 1 },
   eloIcon: { fontSize: 22 },
   eloTopicName: {
     fontFamily: FontFamily.medium,
@@ -665,24 +670,26 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     textAlign: 'right',
   },
-  eloRight: { alignItems: 'flex-end', width: 100 },
+  eloRight: { direction: 'ltr', alignItems: 'flex-end', width: 100 },
   eloValue: { fontFamily: FontFamily.bold, fontSize: FontSize.xl },
   eloBar: { width: 90, marginTop: 4 },
   emptyText: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: Colors.textTertiary,
-    textAlign: 'center',
+    textAlign: 'right',
     padding: 20,
   },
 
   // ── Badges ────────────────────────────────────────────────────────────────
   badgesSectionHeader: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
-  badgesHeaderLeft: { alignItems: 'flex-end' },
+  badgesHeaderLeft: { direction: 'ltr', alignItems: 'flex-end' },
   badgesCount: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
@@ -691,6 +698,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   badgesGrid: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 10,
@@ -698,6 +706,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   badgeCard: {
+    direction: 'ltr',
     width: '47%',
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
@@ -732,6 +741,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   earnedBadge: {
+    direction: 'ltr',
     position: 'absolute',
     top: 8,
     right: 8,

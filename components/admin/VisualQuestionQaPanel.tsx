@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from "../HebrewText";
 import type { Question } from '../../data/types';
 import { Colors } from '../../constants/colors';
 import { FontFamily, Radius } from '../../constants/theme';
@@ -239,19 +240,19 @@ const styles = StyleSheet.create({
   warning: { color: Colors.warning, fontFamily: FontFamily.medium, fontSize: 15, lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
   success: { color: Colors.success, fontFamily: FontFamily.medium, fontSize: 15, lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
   successBox: { gap: 10, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.successLight },
-  widths: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  widthButton: { minWidth: 64, minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong },
+  widths: { direction: 'ltr', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  widthButton: { direction: 'ltr', minWidth: 64, minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong },
   widthActive: { backgroundColor: Colors.primaryLighter, borderColor: Colors.primary },
   widthText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: 16 },
   previewScroll: { maxWidth: '100%', borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md },
   preview: { flexShrink: 0, padding: 16, backgroundColor: Colors.background, gap: 12 },
   selection: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
   explanation: { gap: 12, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 12 },
-  secondaryButton: { minHeight: 44, padding: 10, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md },
+  secondaryButton: { direction: 'ltr', minHeight: 44, padding: 10, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md },
   buttonText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: 16, textAlign: 'center', writingDirection: 'rtl' },
-  checkRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 10 },
+  checkRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 10 },
   checkIcon: { color: Colors.primaryLight, fontFamily: FontFamily.bold, fontSize: 22, width: 26, textAlign: 'center' },
   checkLabel: { flex: 1, color: Colors.text, fontFamily: FontFamily.regular, fontSize: 16, lineHeight: 25, textAlign: 'right', writingDirection: 'rtl' },
-  saveButton: { minHeight: 48, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.primaryDark, alignItems: 'center', justifyContent: 'center' },
+  saveButton: { direction: 'ltr', minHeight: 48, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.primaryDark, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.5 },
 });

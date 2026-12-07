@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from "./HebrewText";
 import { router } from 'expo-router';
 import { Colors } from '../constants/colors';
 import { FontFamily, Radius } from '../constants/theme';

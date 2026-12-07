@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  TextInput, Alert,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -170,6 +168,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: 'transparent' },
 
   toolbar: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -179,7 +178,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.06)',
     gap: 8,
   },
-  toolbarLeft: { flexDirection: 'row-reverse', gap: 8 },
+  toolbarLeft: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8 },
   toolBtn: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: Radius.lg,
@@ -194,6 +193,7 @@ const styles = StyleSheet.create({
   toolBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: 'rgba(255,255,255,0.8)' },
 
   searchRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   countBadge: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: 'rgba(255,255,255,0.4)' },
 
   filterRow: { flexGrow: 0, marginBottom: 4 },
-  filterContent: { paddingHorizontal: 16, flexDirection: 'row-reverse', gap: 8, paddingVertical: 6 },
+  filterContent: { direction: 'ltr', paddingHorizontal: 16, flexDirection: 'row-reverse', gap: 8, paddingVertical: 6 },
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   listContent: { padding: 12, gap: 8 },
 
-  empty: { alignItems: 'center', paddingVertical: 80 },
+  empty: { direction: 'ltr', alignItems: 'center', paddingVertical: 80 },
   emptyIcon: { fontSize: 48, marginBottom: 16 },
   emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: 'rgba(255,255,255,0.35)' },
 
@@ -242,8 +242,8 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 6,
   },
-  entryHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
-  entryMeta: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  entryHeader: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  entryMeta: { direction: 'ltr', flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   entryLevel: { fontFamily: FontFamily.bold, fontSize: 10, letterSpacing: 0.5 },
   entryCtx: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: 'rgba(255,255,255,0.55)', flex: 1, textAlign: 'right' },
   entryTs: { fontFamily: FontFamily.regular, fontSize: 10, color: 'rgba(255,255,255,0.3)' },
@@ -256,6 +256,7 @@ const styles = StyleSheet.create({
   },
   entryDataText: { fontFamily: 'monospace', fontSize: 11, color: 'rgba(255,255,255,0.55)', textAlign: 'right', writingDirection: 'rtl' },
   copyBtn: {
+    direction: 'ltr',
     width: 32,
     height: 32,
     borderRadius: Radius.md,

@@ -1,8 +1,6 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, Pressable,
-  TextInput, Alert, Modal, FlatList, ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert, Modal, FlatList, ActivityIndicator } from 'react-native';
+import { Text, TextInput } from "../../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -131,7 +129,7 @@ function SelectionBar({
   if (count === 0) return null;
   return (
     <View style={styles.selectionBar}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, flexDirection: 'row-reverse' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ direction: 'ltr', gap: 8, flexDirection: 'row-reverse' }}>
         {actions.map((a, i) => (
           <Pressable key={i} onPress={a.onPress} style={[styles.selBtn, { backgroundColor: a.color }]}>
             <Text style={styles.selBtnText}>{a.label} ({count})</Text>
@@ -334,7 +332,7 @@ function TopicAssignmentTab({ onError }: { onError: (error: AdminToastError | nu
                   <View style={styles.modalOptionCount}>
                     <Text style={styles.modalOptionCountText}>{qPerTopic[t.id] ?? 0}</Text>
                   </View>
-                  <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                  <View style={{ direction: 'ltr', flex: 1, alignItems: 'flex-end' }}>
                     <Text style={styles.modalOptionName}>{t.icon} {t.name}</Text>
                     <Text style={styles.modalOptionSub}>{t.isPremiumOnly ? '💎 פרמיום' : '🆓 חינמי'}</Text>
                   </View>
@@ -499,7 +497,7 @@ function TargetAssignmentTab({ onError }: { onError: (error: AdminToastError | n
                   <View style={[styles.checkbox, isOn && styles.checkboxActive]}>
                     {isOn && <Text style={styles.checkmark}>✓</Text>}
                   </View>
-                  <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                  <View style={{ direction: 'ltr', flex: 1, alignItems: 'flex-end' }}>
                     <Text style={[styles.modalOptionName, isOn && { color: Colors.primary }]}>{t.name}</Text>
                     <Text style={styles.modalOptionSub}>{targetCounts[t.id] ?? 0} שאלות כרגע</Text>
                   </View>
@@ -645,7 +643,7 @@ function ExamAssignmentTab({ onError }: { onError: (error: AdminToastError | nul
             </Pressable>
             <View style={styles.ruleInfo}>
               <Text style={styles.ruleName}>{topic?.icon} {topic?.name ?? rule.topicId}</Text>
-              <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 3 }}>
+              <View style={{ direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginTop: 3 }}>
                 <Text style={styles.ruleMeta}>{rule.count} שאלות · קושי {rule.minDifficulty}–{rule.maxDifficulty}</Text>
                 <View style={[styles.adaptivePill, rule.useAdaptive ? styles.adaptivePillOn : styles.adaptivePillOff]}>
                   <Text style={[styles.adaptivePillText, rule.useAdaptive ? { color: Colors.primary } : { color: Colors.textTertiary }]}>
@@ -759,9 +757,9 @@ function ExamAssignmentTab({ onError }: { onError: (error: AdminToastError | nul
                   }}
                   style={styles.modalOption}
                 >
-                  <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                  <View style={{ direction: 'ltr', flex: 1, alignItems: 'flex-end' }}>
                     <Text style={[styles.modalOptionName, questionTextStyle(q.questionText)]} numberOfLines={2}>{formatQuestionText(q.questionText)}</Text>
-                    <View style={{ flexDirection: 'row-reverse', gap: 6, marginTop: 2 }}>
+                    <View style={{ direction: 'ltr', flexDirection: 'row-reverse', gap: 6, marginTop: 2 }}>
                       <View style={[styles.statusPill, { backgroundColor: STATUS_COLORS[q.validationStatus as ValidationStatus] + '22' }]}>
                         <Text style={[styles.statusPillText, { color: STATUS_COLORS[q.validationStatus as ValidationStatus] }]}>
                           {STATUS_LABELS[q.validationStatus as ValidationStatus]}
@@ -979,19 +977,19 @@ const styles = StyleSheet.create({
   backText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#94A3B8' },
   headerTitle: { fontFamily: FontFamily.heading, fontSize: FontSize['2xl'], color: '#fff', textAlign: 'right' },
   headerSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#94A3B8', textAlign: 'right', marginTop: 2 },
-  headerActions: { flexDirection: 'row-reverse', gap: 8, marginTop: 12, flexWrap: 'wrap' },
+  headerActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginTop: 12, flexWrap: 'wrap' },
   headerActionBtn: { backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 12, paddingVertical: 8 },
   headerActionBtnSecondary: { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: Radius.lg, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   headerActionText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: '#fff', textAlign: 'center' },
 
-  tabBar: { flexDirection: 'row-reverse', backgroundColor: Colors.surface, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  tabBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabBar: { direction: 'ltr', flexDirection: 'row-reverse', backgroundColor: Colors.surface, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  tabBtn: { direction: 'ltr', flex: 1, paddingVertical: 10, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabBtnActive: { borderBottomColor: Colors.primary },
   tabIcon: { fontSize: 16 },
   tabLabel: { fontFamily: FontFamily.medium, fontSize: 11, color: Colors.textSecondary, marginTop: 1 },
   tabLabelActive: { color: Colors.primary, fontFamily: FontFamily.bold },
 
-  filterChips: { paddingHorizontal: 12, paddingVertical: 6, gap: 8, flexDirection: 'row-reverse' },
+  filterChips: { direction: 'ltr', paddingHorizontal: 12, paddingVertical: 6, gap: 8, flexDirection: 'row-reverse' },
   filterChip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full,
     backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
@@ -1013,29 +1011,31 @@ const styles = StyleSheet.create({
   clearSelBtn: { paddingHorizontal: 10, paddingVertical: 7, justifyContent: 'center' },
   clearSelText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary },
 
-  savingRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6 },
+  savingRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6 },
   savingText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
 
   qRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', backgroundColor: Colors.surface, borderRadius: Radius.lg,
     padding: 12, marginBottom: 8, borderWidth: 1, borderColor: Colors.border,
     alignItems: 'center', gap: 10,
   },
   qRowSelected: { borderColor: Colors.primary, backgroundColor: Colors.primaryLighter },
   checkbox: {
+    direction: 'ltr',
     width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.border,
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   checkboxActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   checkmark: { fontFamily: FontFamily.bold, fontSize: 13, color: '#fff' },
-  qInfo: { flex: 1, alignItems: 'flex-end' },
+  qInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   qText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right', lineHeight: 20 },
-  qMeta: { flexDirection: 'row-reverse', gap: 6, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },
+  qMeta: { direction: 'ltr', flexDirection: 'row-reverse', gap: 6, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },
   qMetaText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
   qMetaLine: { fontFamily: FontFamily.regular, fontSize: 11, color: Colors.textSecondary, textAlign: 'right', marginTop: 3, lineHeight: 16 },
   qThumbWrap: { width: 74, height: 58, borderRadius: Radius.md, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.background, flexShrink: 0 },
   qThumb: { width: '100%', height: '100%' },
-  qQuickActions: { flexDirection: 'row-reverse', gap: 8, marginTop: 8, flexWrap: 'wrap' },
+  qQuickActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, marginTop: 8, flexWrap: 'wrap' },
   qQuickBtn: { backgroundColor: Colors.primaryLighter, borderRadius: Radius.md, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: Colors.primary + '33' },
   qQuickBtnSecondary: { backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.md, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: Colors.border },
   qQuickText: { fontFamily: FontFamily.bold, fontSize: 11, color: Colors.primary, textAlign: 'center' },
@@ -1047,6 +1047,7 @@ const styles = StyleSheet.create({
   targetBadgeText: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.accent },
 
   targetStatChip: {
+    direction: 'ltr',
     backgroundColor: Colors.surface, borderRadius: Radius.lg, paddingHorizontal: 14, paddingVertical: 8,
     alignItems: 'center', borderWidth: 1, borderColor: Colors.border,
   },
@@ -1054,29 +1055,31 @@ const styles = StyleSheet.create({
   targetStatLabel: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, marginTop: 1 },
 
   statChip: {
+    direction: 'ltr',
     backgroundColor: Colors.surface, borderRadius: Radius.lg, paddingHorizontal: 14, paddingVertical: 8,
     alignItems: 'center', borderWidth: 1, minWidth: 70,
   },
   statChipNum: { fontFamily: FontFamily.bold, fontSize: FontSize.lg },
   statChipLabel: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, marginTop: 1 },
 
-  eligibilityPill: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  eligibilityPill: { direction: 'ltr', width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   eligibilityText: { fontSize: 14 },
 
-  sectionHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  sectionHeader: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   sectionTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text, textAlign: 'right' },
   addBtn: { backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingHorizontal: 14, paddingVertical: 7 },
   addBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: '#fff' },
 
   ruleCard: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', backgroundColor: Colors.surface, borderRadius: Radius.lg,
     padding: 12, marginBottom: 8, borderWidth: 1, borderColor: Colors.border,
     alignItems: 'center', gap: 10,
   },
-  ruleInfo: { flex: 1, alignItems: 'flex-end' },
+  ruleInfo: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   ruleName: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text },
   ruleMeta: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
-  ruleRemoveBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.dangerLight, alignItems: 'center', justifyContent: 'center' },
+  ruleRemoveBtn: { direction: 'ltr', width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.dangerLight, alignItems: 'center', justifyContent: 'center' },
   ruleRemoveText: { fontFamily: FontFamily.bold, fontSize: 12, color: Colors.danger },
 
   adaptivePill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.full },
@@ -1085,12 +1088,14 @@ const styles = StyleSheet.create({
   adaptivePillText: { fontFamily: FontFamily.medium, fontSize: 10 },
 
   pinnedCard: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', backgroundColor: Colors.surface, borderRadius: Radius.lg,
     padding: 12, marginBottom: 8, borderWidth: 1, borderColor: Colors.primary + '40',
     alignItems: 'center', gap: 10,
   },
 
   toggleRow: {
+    direction: 'ltr',
     padding: 12, borderRadius: Radius.lg, backgroundColor: Colors.border,
     alignItems: 'center',
   },
@@ -1111,30 +1116,33 @@ const styles = StyleSheet.create({
   modalSubtitle: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right' },
   modalLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right' },
   modalOption: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center', padding: 12,
     borderRadius: Radius.lg, gap: 10, marginBottom: 2,
   },
-  modalOptionCount: { minWidth: 36, alignItems: 'center' },
+  modalOptionCount: { direction: 'ltr', minWidth: 36, alignItems: 'center' },
   modalOptionCountText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.primary },
   modalOptionName: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text },
   modalOptionSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, marginTop: 2 },
-  modalInputRow: { flexDirection: 'row-reverse', gap: 10 },
-  modalInputGroup: { flex: 1, alignItems: 'center', gap: 4 },
+  modalInputRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10 },
+  modalInputGroup: { direction: 'ltr', flex: 1, alignItems: 'center', gap: 4 },
   modalInput: {
     backgroundColor: Colors.background, borderRadius: Radius.md, borderWidth: 1,
     borderColor: Colors.border, padding: 8, fontFamily: FontFamily.medium,
     fontSize: FontSize.base, color: Colors.text, width: '100%',
   },
-  modalActions: { flexDirection: 'row-reverse', gap: 10, marginTop: 4 },
+  modalActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10, marginTop: 4 },
   modalCancelBtn: {
+    direction: 'ltr',
     flex: 1, padding: 14, borderRadius: Radius.xl,
     backgroundColor: Colors.surfaceSecondary, alignItems: 'center',
   },
   modalConfirmBtn: {
+    direction: 'ltr',
     flex: 1, padding: 14, borderRadius: Radius.xl,
     backgroundColor: Colors.primary, alignItems: 'center',
   },
-  modalCancel: { padding: 14, alignItems: 'center' },
+  modalCancel: { direction: 'ltr', padding: 14, alignItems: 'center' },
   modalCancelText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.textSecondary },
   modalConfirmText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 });
