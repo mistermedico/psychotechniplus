@@ -102,7 +102,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   compact: { minHeight: 120, padding: 14 },
-  overlay: { direction: 'ltr', 
+  overlay: {
+    direction: 'ltr',
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.45)',
     borderRadius: Radius.xl,
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     letterSpacing: 1,
   },
-  header: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'flex-start' },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'flex-start' },
   icon: { fontSize: 36 },
   freeBadge: {
     backgroundColor: 'rgba(255,255,255,0.25)',
@@ -146,10 +147,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 4,
   },
-  footer: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', marginTop: 8 },
+  footer: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', marginTop: 8 },
   stats: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: 'rgba(255,255,255,0.85)' },
   sessions: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: 'rgba(255,255,255,0.7)' },
-  progressContainer: { direction: 'ltr',  marginTop: 10, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  progressContainer: { direction: 'ltr', marginTop: 10, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   progressText: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,

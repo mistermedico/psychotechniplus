@@ -219,7 +219,8 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: 'rgba(124,111,247,0.20)',
   },
-  tabItem: { direction: 'ltr', 
+  tabItem: {
+    direction: 'ltr',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
@@ -275,7 +276,8 @@ const styles = StyleSheet.create({
     color: '#9E99FA',
     letterSpacing: 0.3,
   },
-  globalAdSlot: { direction: 'ltr', 
+  globalAdSlot: {
+    direction: 'ltr',
     position: 'absolute',
     left: 0,
     right: 0,

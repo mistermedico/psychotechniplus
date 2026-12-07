@@ -65,7 +65,8 @@ const styles = StyleSheet.create({
   label: { color: '#9BA8C0', fontSize: 10, textAlign: 'right', writingDirection: 'rtl', paddingBottom: 4, alignSelf: 'flex-end' },
   report: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignSelf: 'flex-end' },
   reportText: { color: '#B6C6DF', fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
-  container: { direction: 'ltr', 
+  container: {
+    direction: 'ltr',
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 16,

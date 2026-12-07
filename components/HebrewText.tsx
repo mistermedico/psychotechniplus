@@ -73,4 +73,3 @@ export const TextInput = forwardRef<NativeTextInput, TextInputProps & DirectionP
     {...(Platform.OS === 'web' ? { dir } : {})}
     style={[style, { writingDirection: dir, textAlign: alignment === 'center' ? 'center' : dir === 'rtl' ? 'right' : 'left' }, Platform.OS !== 'web' && { direction: 'ltr' }]} />;
 });
-

@@ -385,18 +385,20 @@ function ActiveUserCard({ label, value, color, icon }: { label: string; value: n
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
-  loadingWrap: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  loadingWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   loadingText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary },
 
   content: { padding: 16, paddingBottom: 40 },
 
-  header: { direction: 'ltr', 
+  header: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     marginBottom: 20,
     gap: 12,
   },
-  backBtn: { direction: 'ltr', 
+  backBtn: {
+    direction: 'ltr',
     width: 44,
     height: 44,
     borderRadius: Radius.lg,
@@ -438,12 +440,14 @@ const styles = StyleSheet.create({
   },
 
   // KPI Grid
-  kpiGrid: { direction: 'ltr', 
+  kpiGrid: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 10,
   },
-  kpiCard: { direction: 'ltr', 
+  kpiCard: {
+    direction: 'ltr',
     width: '47%',
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
@@ -459,7 +463,7 @@ const styles = StyleSheet.create({
 
   // Topic bars
   barRow: { marginBottom: 14 },
-  barLabelRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 5 },
+  barLabelRow: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 5 },
   barLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text },
   barValue: { fontFamily: FontFamily.bold, fontSize: FontSize.sm },
   barTrack: { height: 10, backgroundColor: Colors.surfaceSecondary, borderRadius: 5, overflow: 'hidden' },
@@ -467,8 +471,9 @@ const styles = StyleSheet.create({
   barMeta: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'right', marginTop: 3 },
 
   // Mode pills
-  modeRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  modePill: { direction: 'ltr', 
+  modeRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  modePill: {
+    direction: 'ltr',
     borderRadius: Radius.xl,
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -482,7 +487,8 @@ const styles = StyleSheet.create({
   modePillPct: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary },
 
   // Hardest questions
-  hardQRow: { direction: 'ltr', 
+  hardQRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'flex-start',
     gap: 12,
@@ -491,7 +497,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  hardQRank: { direction: 'ltr', 
+  hardQRank: {
+    direction: 'ltr',
     width: 28,
     height: 28,
     borderRadius: 14,
@@ -504,7 +511,7 @@ const styles = StyleSheet.create({
   },
   hardQRankText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.primary },
   hardQText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right', lineHeight: 20 },
-  hardQMeta: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 6 },
+  hardQMeta: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 6 },
   hardQTopic: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary },
   diffBadge: {
     borderRadius: Radius.full,
@@ -515,8 +522,9 @@ const styles = StyleSheet.create({
   diffBadgeText: { fontFamily: FontFamily.bold, fontSize: 10 },
 
   // Active users
-  activeGrid: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10 },
-  activeCard: { direction: 'ltr', 
+  activeGrid: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10 },
+  activeCard: {
+    direction: 'ltr',
     flex: 1,
     borderRadius: Radius.xl,
     padding: 14,

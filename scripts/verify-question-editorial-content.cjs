@@ -7,6 +7,21 @@ const cache=new Map();
 function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInThisContext('(function(require,module,exports){'+out+'\n})',{filename:file})(id=>load(path.resolve(path.dirname(file),id+'.ts')),m,m.exports);return m.exports;}
 const questions=load(path.join(__dirname,'../data/mockData.ts')).QUESTIONS;
 const correct=q=>q.options.find(o=>o.isCorrect).text;
+const {EDITORIAL_QUESTION_OVERRIDES,applyEditorialQuestionOverride}=load(path.join(__dirname,'../data/editorialQuestionOverrides.ts'));
+
+test('reviewed offline corrections apply only to matching originals and preserve access and eligibility',()=>{
+ assert.equal(EDITORIAL_QUESTION_OVERRIDES.length,67);
+ for(const edit of EDITORIAL_QUESTION_OVERRIDES){
+  const original={...edit.before,id:edit.id,accessLevel:'premium',validationStatus:'pending',smartPracticeEligible:false,generalPracticeEligible:false};
+  const fixed=applyEditorialQuestionOverride(original);
+  for(const [field,value] of Object.entries(edit.after))assert.deepEqual(fixed[field],value,edit.id+'.'+field);
+  for(const field of ['accessLevel','validationStatus','smartPracticeEligible','generalPracticeEligible'])assert.equal(fixed[field],original[field]);
+  const divergent={...original,explanation:'New independently reviewed explanation'};
+  assert.equal(applyEditorialQuestionOverride(divergent),divergent,edit.id+' must not overwrite divergent content');
+  const liveFallback=questions.find(q=>q.id===edit.id);
+  for(const [field,value] of Object.entries(edit.after))assert.deepEqual(liveFallback[field],value,edit.id+' integrated fallback');
+ }
+});
 test('every generated percentage uses the exact numerical answer, including pending seeds',()=>{
  const rows=questions.filter(q=>/q_exp_(?:admin_pending_)?quant_percent_/.test(q.id));assert.equal(rows.length,44);
  for(const q of rows){const [,percent,total]=q.questionText.match(/(\d+)% מתוך (\d+)/);const expected=Number(percent)*Number(total)/100;assert.ok(Math.abs(Number(correct(q))-expected)<1e-9,q.id);assert.ok(q.explanation.includes(String(Number(expected.toFixed(2)))),q.id);}

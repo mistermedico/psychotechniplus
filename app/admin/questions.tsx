@@ -896,8 +896,8 @@ function QuestionAssetPreview({ question }: { question: Question }) {
 
 const styles = StyleSheet.create({
   editorialFilters: { margin: 16, padding: 12, gap: 10, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, minWidth: 0, maxWidth: '100%' },
-  editorialChoices: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  editorialButton: { direction: 'ltr',  minHeight: 44, padding: 10, backgroundColor: Colors.primaryLighter, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
+  editorialChoices: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  editorialButton: { direction: 'ltr', minHeight: 44, padding: 10, backgroundColor: Colors.primaryLighter, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   editorialButtonText: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: 14, lineHeight: 22, textAlign: 'center', writingDirection: 'rtl' },
   editorialLabel: { color: Colors.text, fontFamily: FontFamily.bold, fontSize: 14, textAlign: 'right', writingDirection: 'rtl' },
   editorialText: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 21, textAlign: 'right', writingDirection: 'rtl' },
@@ -906,8 +906,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background, writingDirection: 'rtl' },
 
   auditScroll: { maxHeight: 76, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  auditGrid: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  auditPill: { direction: 'ltr',  minWidth: 96, borderRadius: Radius.lg, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'flex-end' },
+  auditGrid: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
+  auditPill: { direction: 'ltr', minWidth: 96, borderRadius: Radius.lg, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'flex-end' },
   auditValue: { fontFamily: FontFamily.bold, fontSize: FontSize.base },
   auditLabel: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, marginTop: 2, textAlign: 'right', writingDirection: 'rtl' },
 
@@ -918,11 +918,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     writingDirection: 'rtl',
   },
-  topicAuditHeader: { direction: 'ltr',  paddingHorizontal: 14, marginBottom: 8, alignItems: 'flex-end' },
+  topicAuditHeader: { direction: 'ltr', paddingHorizontal: 14, marginBottom: 8, alignItems: 'flex-end' },
   topicAuditTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right', writingDirection: 'rtl' },
   topicAuditHint: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'right', marginTop: 2, writingDirection: 'rtl' },
-  topicAuditRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, paddingHorizontal: 12 },
-  topicAuditCard: { direction: 'ltr', 
+  topicAuditRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, paddingHorizontal: 12 },
+  topicAuditCard: {
+    direction: 'ltr',
     width: 168,
     borderRadius: Radius.lg,
     borderWidth: 1,
@@ -931,9 +932,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   topicAuditName: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, textAlign: 'right', writingDirection: 'rtl', marginBottom: 6 },
-  topicAuditStats: { direction: 'ltr',  alignItems: 'flex-end', gap: 2 },
+  topicAuditStats: { direction: 'ltr', alignItems: 'flex-end', gap: 2 },
   topicAuditStat: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl' },
-  topicAuditWarnings: { direction: 'ltr',  marginTop: 7, gap: 4, alignItems: 'flex-end' },
+  topicAuditWarnings: { direction: 'ltr', marginTop: 7, gap: 4, alignItems: 'flex-end' },
   topicAuditWarning: {
     fontFamily: FontFamily.bold,
     fontSize: 10,
@@ -961,7 +962,7 @@ const styles = StyleSheet.create({
   },
 
   filterScrollWrap: { maxHeight: 44 },
-  filterRow: { direction: 'ltr',  paddingHorizontal: 12, paddingVertical: 6, gap: 6, flexDirection: 'row-reverse' },
+  filterRow: { direction: 'ltr', paddingHorizontal: 12, paddingVertical: 6, gap: 6, flexDirection: 'row-reverse' },
 
   filterChip: {
     paddingHorizontal: 12,
@@ -984,7 +985,7 @@ const styles = StyleSheet.create({
   },
 
   bulkBarWrap: { backgroundColor: '#0F172A', maxHeight: 52 },
-  bulkBar: { direction: 'ltr',  paddingHorizontal: 10, paddingVertical: 10, gap: 8, flexDirection: 'row-reverse', alignItems: 'center' },
+  bulkBar: { direction: 'ltr', paddingHorizontal: 10, paddingVertical: 10, gap: 8, flexDirection: 'row-reverse', alignItems: 'center' },
   bulkCancel: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
   bulkCancelText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: '#94A3B8' },
   bulkCount: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff', paddingHorizontal: 6 },
@@ -996,7 +997,7 @@ const styles = StyleSheet.create({
   },
   bulkActionText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.primary },
 
-  summaryRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 4 },
+  summaryRow: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 4 },
   resultCount: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
   pendingIndicator: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.warning },
 
@@ -1012,14 +1013,15 @@ const styles = StyleSheet.create({
   },
   cardSelected: { borderColor: Colors.primary, borderWidth: 2, backgroundColor: Colors.primaryLighter },
 
-  cardHeader: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 },
+  cardHeader: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs },
   diffBadge: { borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 },
   diffText: { fontFamily: FontFamily.bold, fontSize: FontSize.xs },
   eloText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, flex: 1, textAlign: 'right' },
   accessBadge: { fontSize: 12 },
-  checkCircle: { direction: 'ltr', 
+  checkCircle: {
+    direction: 'ltr',
     width: 24, height: 24, borderRadius: 12,
     borderWidth: 2, borderColor: Colors.border,
     alignItems: 'center', justifyContent: 'center',
@@ -1027,10 +1029,10 @@ const styles = StyleSheet.create({
   checkCircleActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   checkMark: { fontFamily: FontFamily.bold, fontSize: 12, color: '#fff' },
 
-  questionTextRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'flex-start', marginBottom: 8, gap: 6 },
+  questionTextRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'flex-start', marginBottom: 8, gap: 6 },
   questionText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text, lineHeight: 20 },
   imageBadge: { fontSize: 14 },
-  qualityRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+  qualityRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   qualityBadge: { borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: Colors.warningLight, borderWidth: 1, borderColor: Colors.warning + '44' },
   qualityBadgeText: { fontFamily: FontFamily.bold, fontSize: 10, color: Colors.warning, textAlign: 'right' },
 
@@ -1045,7 +1047,7 @@ const styles = StyleSheet.create({
     gap: 12,
     writingDirection: 'rtl',
   },
-  previewHeader: { direction: 'ltr',  alignItems: 'flex-end', gap: 2 },
+  previewHeader: { direction: 'ltr', alignItems: 'flex-end', gap: 2 },
   previewTitle: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
@@ -1060,9 +1062,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  previewGrid: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 12, flexWrap: 'wrap' },
-  previewMain: { direction: 'ltr',  flexGrow: 1, flexBasis: 280, minWidth: 240, alignItems: 'flex-end', gap: 6 },
-  previewOptions: { direction: 'ltr',  flexGrow: 2, flexBasis: 420, minWidth: 280, alignItems: 'flex-end', gap: 6 },
+  previewGrid: { direction: 'ltr', flexDirection: 'row-reverse', gap: 12, flexWrap: 'wrap' },
+  previewMain: { direction: 'ltr', flexGrow: 1, flexBasis: 280, minWidth: 240, alignItems: 'flex-end', gap: 6 },
+  previewOptions: { direction: 'ltr', flexGrow: 2, flexBasis: 420, minWidth: 280, alignItems: 'flex-end', gap: 6 },
   previewLabel: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.xs,
@@ -1078,7 +1080,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.backgroundDark,
   },
-  optionPreviewGrid: { direction: 'ltr',  width: '100%', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  optionPreviewGrid: { direction: 'ltr', width: '100%', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   optionPreviewCard: {
     flexGrow: 1,
     flexBasis: 145,
@@ -1092,7 +1094,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   optionPreviewCorrect: { borderColor: Colors.success, backgroundColor: Colors.successLight },
-  optionPreviewTop: { direction: 'ltr', 
+  optionPreviewTop: {
+    direction: 'ltr',
     minHeight: 20,
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -1122,8 +1125,8 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     minHeight: 18,
   },
-  explanationPreview: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' },
-  explanationPreviewTextWrap: { direction: 'ltr',  flex: 2, minWidth: 260, alignItems: 'flex-end', gap: 6 },
+  explanationPreview: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' },
+  explanationPreviewTextWrap: { direction: 'ltr', flex: 2, minWidth: 260, alignItems: 'flex-end', gap: 6 },
   explanationPreviewText: {
     width: '100%',
     fontFamily: FontFamily.regular,
@@ -1141,11 +1144,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.backgroundDark,
   },
 
-  cardFooter: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  cardFooter: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   footerMeta: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary },
   topicPill: { borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1 },
   topicPillText: { fontFamily: FontFamily.medium, fontSize: 11 },
-  visibilityPanel: { direction: 'ltr', 
+  visibilityPanel: {
+    direction: 'ltr',
     marginTop: 10,
     borderRadius: Radius.lg,
     borderWidth: 1,
@@ -1161,7 +1165,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  performanceRow: { direction: 'ltr', 
+  performanceRow: {
+    direction: 'ltr',
     marginTop: 6,
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
@@ -1180,11 +1185,12 @@ const styles = StyleSheet.create({
   },
 
   quickActionsScroll: { marginTop: 8, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 8 },
-  quickActionsContent: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 6 },
+  quickActionsContent: { direction: 'ltr', flexDirection: 'row-reverse', gap: 6 },
   qaBtn: { borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 7 },
   qaBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs },
 
-  fab: { direction: 'ltr', 
+  fab: {
+    direction: 'ltr',
     position: 'absolute',
     left: 20,
     width: 56,

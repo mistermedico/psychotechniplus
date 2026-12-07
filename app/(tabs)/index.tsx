@@ -258,4 +258,3 @@ const styles=StyleSheet.create({
  badgesRow:{...physicalRow,flexWrap:'wrap',gap:8},badge:{...physicalRow,alignItems:'center',gap:7,paddingVertical:9,paddingHorizontal:13,borderRadius:13,backgroundColor:'#191D2D',borderWidth:1,borderColor:'#2E3347'},
  badgeLabel:{...hebrew,fontFamily:FontFamily.medium,fontSize:12,color:'#C2C7DA'},
 });
-

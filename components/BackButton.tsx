@@ -65,7 +65,8 @@ export function HomeButton({ style }: { style?: StyleProp<ViewStyle> }) {
 
 const styles = StyleSheet.create({
   btn: {},
-  inner: { direction: 'ltr', 
+  inner: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,

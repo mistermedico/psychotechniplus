@@ -65,7 +65,8 @@ export default function AuthCallbackScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { direction: 'ltr', 
+  container: {
+    direction: 'ltr',
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

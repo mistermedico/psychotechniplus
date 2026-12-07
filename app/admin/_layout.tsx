@@ -176,7 +176,8 @@ export default function AdminLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  errorBanner: { direction: 'ltr', 
+  errorBanner: {
+    direction: 'ltr',
     backgroundColor: '#7F1D1D',
     paddingHorizontal: 12,
     paddingVertical: 8,

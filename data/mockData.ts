@@ -1,5 +1,6 @@
 import { Target, Topic, Question } from './types';
 import { EXPANDED_PSYCHOTECHNIC_QUESTIONS } from './expandedPsychotechnicQuestions';
+import { applyEditorialQuestionOverride } from './editorialQuestionOverrides';
 
 // ── Targets ────────────────────────────────────────────────────────────────
 
@@ -6499,7 +6500,7 @@ const REVIEWED_BASE_QUESTIONS: Question[] = BASE_QUESTIONS.map(reviewBaseQuestio
 export const QUESTIONS: Question[] = [
   ...REVIEWED_BASE_QUESTIONS,
   ...EXPANDED_PSYCHOTECHNIC_QUESTIONS,
-];
+].map(applyEditorialQuestionOverride);
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 

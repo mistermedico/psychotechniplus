@@ -31,8 +31,9 @@ export default function NotFoundScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  safe: { direction: 'ltr',  flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { direction: 'ltr', 
+  safe: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  card: {
+    direction: 'ltr',
     width: '100%',
     maxWidth: 460,
     backgroundColor: 'rgba(15,23,42,0.82)',
@@ -45,8 +46,8 @@ const styles = StyleSheet.create({
   code: { fontFamily: FontFamily.heading, fontSize: 52, color: Colors.primaryLight },
   title: { fontFamily: FontFamily.bold, fontSize: FontSize['2xl'], color: Colors.text, marginTop: 8, textAlign: 'center' },
   body: { fontFamily: FontFamily.regular, fontSize: FontSize.base, color: Colors.textSecondary, lineHeight: 24, textAlign: 'center', marginTop: 10, marginBottom: 22 },
-  primary: { direction: 'ltr',  width: '100%', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingVertical: 13, alignItems: 'center' },
+  primary: { direction: 'ltr', width: '100%', backgroundColor: Colors.primary, borderRadius: Radius.lg, paddingVertical: 13, alignItems: 'center' },
   primaryText: { fontFamily: FontFamily.bold, color: '#fff', fontSize: FontSize.base },
-  secondary: { direction: 'ltr',  width: '100%', paddingVertical: 13, alignItems: 'center', marginTop: 8 },
+  secondary: { direction: 'ltr', width: '100%', paddingVertical: 13, alignItems: 'center', marginTop: 8 },
   secondaryText: { fontFamily: FontFamily.medium, color: Colors.primaryLight, fontSize: FontSize.sm },
 });

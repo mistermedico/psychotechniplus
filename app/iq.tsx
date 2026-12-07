@@ -429,10 +429,20 @@ export default function IQScreen() {
   const isAdmin = useAdminStore((state) => state.isAdmin);
   const store = useIQPurchaseStore();
   useEffect(() => {
-    void store.loadProducts();
-    void store.refreshEntitlements();
+    const refresh = () => {
+      const purchases = useIQPurchaseStore.getState();
+      if (!purchases.isPurchasing && !purchases.isRestoring) {
+        void purchases.loadProducts();
+        void purchases.refreshEntitlements();
+      }
+    };
+    refresh();
     setRestoreMessage('');
     setSelected(null);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => subscription.remove();
   }, [userId, isGuest]);
   const owns = (form: IQForm) =>
     isPremium || isAdmin || (!!userId && store.ownerId === userId && store.ownedTests.includes(form.id));
@@ -532,8 +542,13 @@ export default function IQScreen() {
               return;
             }
             const result = await store.restore();
-            if (result.success && useUserStore.getState().userId === userId)
-              setRestoreMessage('בדיקת הרכישות הסתיימה. הגישה למבחנים מוצגת למעלה.');
+            if (useUserStore.getState().userId === userId) {
+              setRestoreMessage(
+                result.success
+                  ? 'בדיקת הרכישות הסתיימה. הגישה למבחנים מוצגת למעלה.'
+                  : result.error || 'לא הצלחנו לשחזר את הרכישות. אפשר לנסות שוב.',
+              );
+            }
           }}
         />
         {store.error && ((!isPremium && !isAdmin) || store.isRestoring) && (
@@ -541,7 +556,7 @@ export default function IQScreen() {
             {store.error}
           </Text>
         )}
-        {!!restoreMessage && !store.error && (
+        {!!restoreMessage && (!store.error || isPremium || isAdmin) && (
           <Text accessibilityLiveRegion="polite" style={s.body}>
             {restoreMessage}
           </Text>

@@ -95,6 +95,20 @@ test('native Text/TextInput imports are centralized across every app screen and 
  }
  assert.deepEqual(offenders,[]);
 });
+test('actual native initialization block tolerates RNWeb without swapLeftAndRightInRTL',()=>{
+ const source=readFileSync(join(root,'app/_layout.tsx'),'utf8');
+ const parsed=ts.createSourceFile('root.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ const blocks=parsed.statements.filter(node=>ts.isIfStatement(node)&&node.getText(parsed).includes('I18nManager.swapLeftAndRightInRTL'));
+ assert.equal(blocks.length,1);
+ const run=new Function('Platform','I18nManager',blocks[0].getText(parsed));
+ // Match RNWeb's smaller I18nManager API: there is deliberately no swap method.
+ const webCalls=[];
+ run({OS:'web'},{allowRTL:x=>webCalls.push(x),forceRTL:x=>webCalls.push(x)});
+ assert.deepEqual(webCalls,[]);
+ const nativeCalls=[];
+ run({OS:'ios'},Object.fromEntries(['allowRTL','forceRTL','swapLeftAndRightInRTL'].map(name=>[name,value=>nativeCalls.push([name,value])])));
+ assert.deepEqual(nativeCalls,[['allowRTL',false],['forceRTL',false],['swapLeftAndRightInRTL',false]]);
+});
 test('native launch no longer relies on a persisted forceRTL(true) and the navigation canvas is deterministic',()=>{
  const source=readFileSync(join(root,'app/_layout.tsx'),'utf8');
  assert.doesNotMatch(source,/forceRTL\(true\)/);
@@ -103,4 +117,3 @@ test('native launch no longer relies on a persisted forceRTL(true) and the navig
  const tabs=readFileSync(join(root,'app/(tabs)/_layout.tsx'),'utf8');
  assert.match(tabs,/tabBarStyle:\s*\{\s*direction:\s*'rtl'/);
 });
-

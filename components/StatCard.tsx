@@ -27,7 +27,8 @@ export function StatCard({ label, value, icon, color = Colors.primary, small }: 
 }
 
 const styles = StyleSheet.create({
-  card: { direction: 'ltr', 
+  card: {
+    direction: 'ltr',
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
     padding: 16,

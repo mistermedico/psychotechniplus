@@ -564,7 +564,7 @@ function QuestionEditorForm() {
           <Section title="🎯 סוג ורמת קושי">
             <Text style={styles.fieldLabel}>סוג שאלה</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-              <View style={{ direction: 'ltr',  flexDirection: 'row-reverse', gap: 8 }}>
+              <View style={{ direction: 'ltr', flexDirection: 'row-reverse', gap: 8 }}>
                 {QUESTION_TYPES.map(t => (
                   <Pressable
                     key={t}
@@ -635,7 +635,7 @@ function QuestionEditorForm() {
           <Section title="📚 נושא ומסלולים">
             <Text style={styles.fieldLabel}>נושא (בחירה אחת — המסלול יוגדר אוטומטית)</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-              <View style={{ direction: 'ltr',  flexDirection: 'row-reverse', gap: 8 }}>
+              <View style={{ direction: 'ltr', flexDirection: 'row-reverse', gap: 8 }}>
                 {topics.map(t => (
                   <Pressable
                     key={t.id}
@@ -1028,7 +1028,7 @@ const styles = StyleSheet.create({
   backBtn: { paddingVertical: 12, marginBottom: 4, alignSelf: 'flex-end' },
   backBtnText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.primary, textAlign: 'right' },
 
-  pageHeader: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  pageHeader: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   pageTitle: { fontFamily: FontFamily.heading, fontSize: FontSize.xl, color: Colors.text },
   dirtyBadge: {
     fontFamily: FontFamily.medium,
@@ -1049,15 +1049,16 @@ const styles = StyleSheet.create({
     gap: 12,
     ...Shadow.sm,
   },
-  workflowInfo: { direction: 'ltr',  alignItems: 'flex-end', gap: 3 },
+  workflowInfo: { direction: 'ltr', alignItems: 'flex-end', gap: 3 },
   workflowTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text, textAlign: 'right' },
   workflowSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl' },
-  workflowStats: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  workflowPill: { direction: 'ltr',  flexGrow: 1, minWidth: 86, borderRadius: Radius.lg, borderWidth: 1, padding: 8, alignItems: 'flex-end' },
+  workflowStats: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  workflowPill: { direction: 'ltr', flexGrow: 1, minWidth: 86, borderRadius: Radius.lg, borderWidth: 1, padding: 8, alignItems: 'flex-end' },
   workflowPillValue: { fontFamily: FontFamily.heading, fontSize: FontSize.base, textAlign: 'right' },
   workflowPillLabel: { fontFamily: FontFamily.medium, fontSize: 10, color: Colors.textTertiary, textAlign: 'right', marginTop: 2 },
-  workflowActions: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  workflowAction: { direction: 'ltr', 
+  workflowActions: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  workflowAction: {
+    direction: 'ltr',
     flexGrow: 1,
     minHeight: 40,
     borderRadius: Radius.lg,
@@ -1068,7 +1069,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  workflowActionPrimary: { direction: 'ltr', 
+  workflowActionPrimary: {
+    direction: 'ltr',
     flexGrow: 1,
     minHeight: 40,
     borderRadius: Radius.lg,
@@ -1128,7 +1130,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.backgroundDark,
   },
-  livePreviewOptions: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  livePreviewOptions: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   livePreviewOption: {
     flexGrow: 1,
     flexBasis: 150,
@@ -1141,7 +1143,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   livePreviewOptionCorrect: { borderColor: Colors.success, backgroundColor: Colors.successLight },
-  livePreviewOptionHeader: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  livePreviewOptionHeader: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   livePreviewOptionId: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.textSecondary },
   livePreviewCorrectBadge: { fontFamily: FontFamily.bold, fontSize: 10, color: Colors.success, textAlign: 'right' },
   livePreviewOptionImage: {
@@ -1153,7 +1155,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.backgroundDark,
   },
   livePreviewOptionText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary, minHeight: 18 },
-  livePreviewExplanation: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' },
+  livePreviewExplanation: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' },
   livePreviewExplanationTextBox: { flex: 2, minWidth: 240, gap: 6 },
   previewMiniTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, color: Colors.primary, textAlign: 'right' },
   livePreviewExplanationText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 21 },
@@ -1166,23 +1168,24 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.backgroundDark,
   },
-  usageLoading: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18 },
+  usageLoading: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18 },
   usageLoadingText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'right' },
   usageEmpty: { backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.lg, padding: 14, borderWidth: 1, borderColor: Colors.border },
   usageEmptyTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right', marginBottom: 4 },
   usageEmptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right', lineHeight: 18 },
   usageWrap: { gap: 12 },
-  usageStatsGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  usageChip: { direction: 'ltr',  flexGrow: 1, minWidth: 100, borderRadius: Radius.lg, borderWidth: 1, padding: 10, alignItems: 'flex-end' },
+  usageStatsGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  usageChip: { direction: 'ltr', flexGrow: 1, minWidth: 100, borderRadius: Radius.lg, borderWidth: 1, padding: 10, alignItems: 'flex-end' },
   usageChipValue: { fontFamily: FontFamily.heading, fontSize: FontSize.lg, textAlign: 'right' },
   usageChipLabel: { fontFamily: FontFamily.medium, fontSize: 10, color: Colors.textTertiary, textAlign: 'right', marginTop: 2 },
   usageHistoryTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: Colors.text, textAlign: 'right' },
-  usageEventRow: { direction: 'ltr',  backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.md, padding: 10, borderWidth: 1, borderColor: Colors.border, alignItems: 'flex-end', gap: 2 },
+  usageEventRow: { direction: 'ltr', backgroundColor: Colors.surfaceSecondary, borderRadius: Radius.md, padding: 10, borderWidth: 1, borderColor: Colors.border, alignItems: 'flex-end', gap: 2 },
   usageEventResult: { fontFamily: FontFamily.bold, fontSize: FontSize.xs, textAlign: 'right' },
   usageEventText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'right', writingDirection: 'rtl' },
   usageEventDate: { fontFamily: FontFamily.regular, fontSize: 10, color: Colors.textTertiary, textAlign: 'right' },
   qualityWrap: { gap: 8 },
-  qualityRow: { direction: 'ltr', 
+  qualityRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1204,11 +1207,12 @@ const styles = StyleSheet.create({
   qualityIssueText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.warning, textAlign: 'right', lineHeight: 19 },
 
   // Difficulty
-  diffHeader: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  diffHeader: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   diffValueBadge: { borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 3 },
   diffValueText: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff' },
-  diffRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 6, paddingHorizontal: 2, paddingBottom: 4 },
-  diffBtn: { direction: 'ltr', 
+  diffRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 6, paddingHorizontal: 2, paddingBottom: 4 },
+  diffBtn: {
+    direction: 'ltr',
     width: 38,
     height: 38,
     borderRadius: 19,
@@ -1219,8 +1223,9 @@ const styles = StyleSheet.create({
   diffHint: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textTertiary, textAlign: 'right', marginTop: 4 },
 
   // Chips
-  chipRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  chip: { direction: 'ltr', 
+  chipRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 4,
@@ -1236,7 +1241,8 @@ const styles = StyleSheet.create({
   chipCheck: { fontFamily: FontFamily.bold, fontSize: 10, color: '#fff' },
 
   // Topic chip (wider, shows icon prominently)
-  topicChip: { direction: 'ltr', 
+  topicChip: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,
@@ -1251,9 +1257,10 @@ const styles = StyleSheet.create({
 
   // Options
   optionBlock: { marginBottom: 14 },
-  optionRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 8 },
+  optionRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 8 },
   radioWrap: { padding: 6 },
-  radio: { direction: 'ltr', 
+  radio: {
+    direction: 'ltr',
     width: 24, height: 24, borderRadius: 12,
     borderWidth: 2, borderColor: Colors.border,
     alignItems: 'center', justifyContent: 'center',
@@ -1274,7 +1281,8 @@ const styles = StyleSheet.create({
   },
   removeOptBtn: { padding: 6 },
 
-  addOptionBtn: { direction: 'ltr', 
+  addOptionBtn: {
+    direction: 'ltr',
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     borderColor: Colors.primary,
@@ -1286,10 +1294,11 @@ const styles = StyleSheet.create({
   addOptionText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.primary },
 
   // Access row
-  accessRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  accessToggle: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  accessRow: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  accessToggle: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   accessHint: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
-  switchRow: { direction: 'ltr', 
+  switchRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1308,7 +1317,8 @@ const styles = StyleSheet.create({
     padding: 8,
   },
 
-  saveBtn: { direction: 'ltr', 
+  saveBtn: {
+    direction: 'ltr',
     backgroundColor: Colors.primary,
     borderRadius: Radius.xl,
     padding: 18,
@@ -1318,7 +1328,8 @@ const styles = StyleSheet.create({
   },
   saveBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
 
-  previewBtn: { direction: 'ltr', 
+  previewBtn: {
+    direction: 'ltr',
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.xl,
     padding: 14,

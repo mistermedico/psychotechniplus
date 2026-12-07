@@ -125,3 +125,68 @@ test('missing readiness blocks charge at store boundary and refresh failure clea
   f.store.setState({ownedTests:['logic']});f.service.refreshVerifiedIQEntitlements=async()=>{throw Error('offline');};
   await f.store.getState().refreshEntitlements();assert.deepEqual(f.store.getState().ownedTests,[]);
 });
+
+function handlerFixture(options={}) {
+  const requests=[],writes=[];
+  const createClient=(_url,key)=>key==='anon'?{auth:{getUser:async()=>({data:{user:options.user===undefined?{id:'alice'}:options.user},error:null})}}:{from:table=>{
+    if(table==='purchase_entitlements')return{upsert:async rows=>{writes.push(rows);return{error:options.writeFailure?{}:null};}};
+    assert.equal(table,'user_profiles');return{select:()=>({eq:()=>({maybeSingle:async()=>({data:{is_premium:options.manualPremium??false},error:null})})})};
+  }};
+  const handler=load('supabase/functions/_shared/verifiedPurchaseHandler.ts',{
+    'https://esm.sh/@supabase/supabase-js@2.105.4':{createClient},'./purchaseEntitlements.ts':rules,'./purchaseReadiness.ts':ready,'./revenuecatProject.ts':{PINNED_REVENUECAT_IOS_KEY:'appl_expected_project'},
+  },{Deno:{env:{get:key=>({SUPABASE_URL:'https://project.supabase.co',SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'service'}[key])}},fetch:async(url,config)=>{
+    requests.push({url,authorization:config.headers.Authorization});
+    if(url.includes('product_entitlement_mapping')){
+      if(options.catalogFailure)throw Error('catalog down');
+      return Response.json(options.mapping??{product_entitlement_mapping:{logic:{product_identifier:catalog.IQ_PRODUCT_IDS.logic,entitlements:['iq_logic']}}});
+    }
+    if(options.storeFailure)return new Response('',{status:503});
+    return Response.json(options.payload??payload({iq_logic:entitlement(catalog.IQ_PRODUCT_IDS.logic)}));
+  }}).verifiedPurchaseHandler;
+  const invoke=(headers={Authorization:'Bearer valid'},body={})=>handler(new Request('https://example.test',{method:'POST',headers,body:JSON.stringify(body)}));
+  return{invoke,requests,writes};
+}
+test('server requires real authenticated user and rejects anonymous accounts before store or database writes',async()=>{
+  for(const options of [{user:null},{user:{id:'anon',is_anonymous:true}}]){
+    const f=handlerFixture(options);assert.equal((await f.invoke()).status,401);assert.equal(f.writes.length,0);assert.equal(f.requests.length,0);
+  }
+  const f=handlerFixture();assert.equal((await f.invoke({})).status,401);
+});
+test('server ignores client key/user/premium claims and persists exact current grants under authenticated owner',async()=>{
+  const f=handlerFixture();const response=await f.invoke(undefined,{userId:'bob',apiKey:'appl_attacker',isPremium:true});const data=await response.json();
+  assert.equal(response.status,200);assert.equal(data.userId,'alice');assert.equal(data.isPremium,false);assert.deepEqual(data.ownedTests,['logic']);assert.deepEqual(data.purchasableTests,['logic']);
+  assert.ok(f.requests.every(x=>x.authorization==='Bearer appl_expected_project'));assert.ok(f.requests[0].url.endsWith('/alice'));
+  assert.equal(f.writes[0].length,4);assert.ok(f.writes[0].every(x=>x.user_id==='alice'));assert.equal(f.writes[0].find(x=>x.entitlement_key==='premium').active,false);
+});
+test('server restores ownership with catalog failure, but never marks a new charge ready',async()=>{
+  const f=handlerFixture({catalogFailure:true});const response=await f.invoke();const data=await response.json();
+  assert.equal(response.status,200);assert.deepEqual(data.ownedTests,['logic']);assert.deepEqual(data.purchasableTests,[]);
+});
+test('server fails closed on verification/persistence failure without claiming verified ownership',async()=>{
+  for(const options of [{storeFailure:true},{writeFailure:true},{payload:{subscriber:{}}}]){
+    const f=handlerFixture(options), response=await f.invoke();assert.ok(response.status>=500);assert.equal((await response.json()).verified,undefined);
+    if(!options.writeFailure)assert.equal(f.writes.length,0);
+  }
+});
+test('server clears refunded ownership while preserving separate legacy/manual premium grant',async()=>{
+  const f=handlerFixture({payload:payload({}),manualPremium:true});const data=await(await f.invoke()).json();
+  assert.deepEqual(data.ownedTests,[]);assert.equal(data.isPremium,true);assert.ok(f.writes[0].every(x=>x.active===false));
+});
+
+function premiumFixture(customerInfo) {
+  let user='alice', loginAttempts=0, failLogin=false;
+  const sdk={setLogLevel(){},configure(config){user=config.appUserID??user;},addCustomerInfoUpdateListener(){},getAppUserID:async()=>user,getCustomerInfo:async()=>customerInfo,logIn:async id=>{loginAttempts++;if(failLogin)throw Error('login failed');user=id;return{customerInfo};}};
+  const api=load('lib/purchases.ts',{'react-native':{Platform:{OS:'ios'}},'react-native-purchases':{__esModule:true,default:sdk,LOG_LEVEL:{ERROR:0,VERBOSE:1}},'react-native-purchases-ui':{__esModule:true,default:{},PAYWALL_RESULT:{}},'./supabase':{supabase:{functions:{invoke:async()=>({data:{isPremium:false}})}}},'./purchaseOperation':load('lib/purchaseOperation.ts')},{__DEV__:false,process:{env:{EXPO_PUBLIC_REVENUECAT_IOS_API_KEY:'appl_fixture'}}});
+  return{api,get loginAttempts(){return loginAttempts;},set failLogin(v){failLogin=v;}};
+}
+test('shared premium detector rejects an IQ product accidentally attached to premium entitlement',async()=>{
+  const f=premiumFixture({entitlements:{active:{'psychotechniplus Pro':{productIdentifier:catalog.IQ_PRODUCT_IDS.logic}}},activeSubscriptions:[],allPurchasedProductIdentifiers:['com.psychotechniplus.premium.lifetime']});
+  assert.equal(await f.api.checkPremiumStatus(),false);
+  const premium=premiumFixture({entitlements:{active:{'psychotechniplus Pro':{productIdentifier:'com.psychotechniplus.premium.lifetime'}}},activeSubscriptions:[]});
+  assert.equal(await premium.api.checkPremiumStatus(),true);
+});
+test('failed RevenueCat identity switch is retryable and never marks unsuccessful login as current',async()=>{
+  const f=premiumFixture({entitlements:{active:{}},activeSubscriptions:[]});
+  await f.api.initializePurchases('alice');f.failLogin=true;await assert.rejects(f.api.initializePurchases('bob'),/login failed/);
+  f.failLogin=false;await f.api.initializePurchases('bob');await f.api.initializePurchases('bob');assert.equal(f.loginAttempts,2);
+});

@@ -349,7 +349,8 @@ function StatChip({ label, value, color }: { label: string; value: number | stri
 }
 
 const statStyles = StyleSheet.create({
-  chip: { direction: 'ltr', 
+  chip: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: '#1E293B',
     borderRadius: Radius.md,
@@ -365,7 +366,8 @@ const statStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0F172A' },
 
-  header: { direction: 'ltr', 
+  header: {
+    direction: 'ltr',
     padding: 20,
     paddingTop: 16,
     paddingBottom: 20,
@@ -399,9 +401,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     lineHeight: 19,
   },
-  statsRow: { direction: 'ltr',  flexDirection: 'row-reverse', paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  statsRow: { direction: 'ltr', flexDirection: 'row-reverse', paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
 
-  tabsRow: { direction: 'ltr',  paddingHorizontal: 12, paddingBottom: 10, gap: 8, flexDirection: 'row-reverse' },
+  tabsRow: { direction: 'ltr', paddingHorizontal: 12, paddingBottom: 10, gap: 8, flexDirection: 'row-reverse' },
   tab: {
     paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: Radius.full,
@@ -428,14 +430,14 @@ const styles = StyleSheet.create({
     ...Shadow.md,
     gap: 8,
   },
-  cardHeader: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10, alignItems: 'flex-start' },
+  cardHeader: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10, alignItems: 'flex-start' },
   cardTitleWrap: { flex: 1 },
   cardTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff', textAlign: 'right' },
   cardBody: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#94A3B8', marginTop: 2, textAlign: 'right' },
   deleteBtn: { padding: 6 },
   deleteBtnText: { fontSize: 18 },
 
-  cardMeta: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 8, alignItems: 'center' },
+  cardMeta: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8, alignItems: 'center' },
   statusBadge: {
     borderRadius: Radius.full,
     paddingHorizontal: 10, paddingVertical: 4,
@@ -451,7 +453,8 @@ const styles = StyleSheet.create({
   segmentText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#94A3B8' },
   cardSubInfo: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#64748B', textAlign: 'right' },
 
-  sendNowBtn: { direction: 'ltr', 
+  sendNowBtn: {
+    direction: 'ltr',
     backgroundColor: Colors.primary + '20',
     borderRadius: Radius.md,
     padding: 8,
@@ -467,7 +470,8 @@ const styles = StyleSheet.create({
     left: 24,
     ...Shadow.primary,
   },
-  fabGrad: { direction: 'ltr', 
+  fabGrad: {
+    direction: 'ltr',
     width: 56, height: 56,
     borderRadius: 28,
     alignItems: 'center', justifyContent: 'center',
@@ -510,7 +514,7 @@ const styles = StyleSheet.create({
   },
   inputMulti: { minHeight: 80, textAlignVertical: 'top' },
 
-  segmentPicker: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  segmentPicker: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   segmentOption: {
     paddingHorizontal: 12, paddingVertical: 6,
     borderRadius: Radius.full,
@@ -521,7 +525,7 @@ const styles = StyleSheet.create({
   segmentOptionText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: '#94A3B8' },
   segmentOptionTextActive: { color: '#fff' },
 
-  scheduleRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  scheduleRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   toggle: { padding: 4 },
   toggleTrack: {
     width: 44, height: 24, borderRadius: 12,
@@ -545,8 +549,9 @@ const styles = StyleSheet.create({
   previewTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#fff', textAlign: 'right' },
   previewBody: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#94A3B8', marginTop: 4, textAlign: 'right' },
 
-  modalActions: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 12, marginTop: 20 },
-  cancelBtn: { direction: 'ltr', 
+  modalActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 12, marginTop: 20 },
+  cancelBtn: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: '#0F172A',
     borderRadius: Radius.xl,
@@ -557,6 +562,6 @@ const styles = StyleSheet.create({
   },
   cancelText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: '#94A3B8' },
   sendBtn: { flex: 2, borderRadius: Radius.xl, overflow: 'hidden' },
-  sendBtnGrad: { direction: 'ltr',  padding: 16, alignItems: 'center' },
+  sendBtnGrad: { direction: 'ltr', padding: 16, alignItems: 'center' },
   sendBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 });

@@ -334,7 +334,8 @@ function PreviewCard({ settings }: { settings: DisplaySettings }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
-  header: { direction: 'ltr', 
+  header: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     padding: 16,
@@ -353,7 +354,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: '#fff',
   },
-  headerTextWrap: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  headerTextWrap: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   headerTitle: {
     fontFamily: FontFamily.heading,
     fontSize: FontSize['2xl'],
@@ -384,7 +385,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
 
-  settingRow: { direction: 'ltr', 
+  settingRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     backgroundColor: Colors.surface,
@@ -409,9 +411,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 2,
   },
-  settingControl: { direction: 'ltr',  alignItems: 'flex-end' },
+  settingControl: { direction: 'ltr', alignItems: 'flex-end' },
 
-  chipRow: { direction: 'ltr', 
+  chipRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 6,
@@ -456,7 +459,8 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
     borderRightColor: Colors.primary,
   },
-  previewPassageHeader: { direction: 'ltr', 
+  previewPassageHeader: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -491,7 +495,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  previewBadgeRow: { direction: 'ltr', 
+  previewBadgeRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     gap: 6,
     marginBottom: 8,
@@ -556,7 +561,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
 
-  resetBtn: { direction: 'ltr', 
+  resetBtn: {
+    direction: 'ltr',
     margin: 16,
     marginTop: 8,
     backgroundColor: Colors.dangerLight,

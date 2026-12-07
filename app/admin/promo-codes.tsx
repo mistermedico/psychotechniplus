@@ -309,7 +309,8 @@ function StatChip({ label, value, color }: { label: string; value: number | stri
 }
 
 const statStyles = StyleSheet.create({
-  chip: { direction: 'ltr', 
+  chip: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: '#1E293B',
     borderRadius: Radius.md,
@@ -325,7 +326,8 @@ const statStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0F172A' },
 
-  header: { direction: 'ltr', 
+  header: {
+    direction: 'ltr',
     padding: 20,
     paddingTop: 16,
     paddingBottom: 20,
@@ -359,7 +361,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     lineHeight: 19,
   },
-  statsRow: { direction: 'ltr',  flexDirection: 'row-reverse', paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  statsRow: { direction: 'ltr', flexDirection: 'row-reverse', paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
 
   list: { paddingHorizontal: 12, paddingTop: 4, gap: 12 },
 
@@ -374,9 +376,9 @@ const styles = StyleSheet.create({
   },
   cardInactive: { opacity: 0.6 },
 
-  cardTop: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10 },
+  cardTop: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10 },
   cardTitleWrap: { flex: 1 },
-  cardActions: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 4 },
+  cardActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 4 },
   actionBtn: { padding: 6 },
   actionBtnText: { fontSize: 18 },
 
@@ -395,7 +397,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  badgeRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  badgeRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   typeBadge: {
     borderRadius: Radius.full,
     paddingHorizontal: 12, paddingVertical: 4,
@@ -411,7 +413,8 @@ const styles = StyleSheet.create({
   expiryText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#64748B', textAlign: 'right' },
 
   fab: { position: 'absolute', bottom: 24, left: 24 },
-  fabGrad: { direction: 'ltr', 
+  fabGrad: {
+    direction: 'ltr',
     width: 56, height: 56,
     borderRadius: 28,
     alignItems: 'center', justifyContent: 'center',
@@ -453,7 +456,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  typePicker: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  typePicker: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   typeOption: {
     paddingHorizontal: 12, paddingVertical: 6,
     borderRadius: Radius.full,
@@ -464,8 +467,9 @@ const styles = StyleSheet.create({
   typeOptionText: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: '#94A3B8' },
   typeOptionTextActive: { color: '#fff' },
 
-  modalActions: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 12, marginTop: 20 },
-  cancelBtn: { direction: 'ltr', 
+  modalActions: { direction: 'ltr', flexDirection: 'row-reverse', gap: 12, marginTop: 20 },
+  cancelBtn: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: '#0F172A',
     borderRadius: Radius.xl,
@@ -476,6 +480,6 @@ const styles = StyleSheet.create({
   },
   cancelText: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: '#94A3B8' },
   createBtn: { flex: 2, borderRadius: Radius.xl, overflow: 'hidden' },
-  createBtnGrad: { direction: 'ltr',  padding: 16, alignItems: 'center' },
+  createBtnGrad: { direction: 'ltr', padding: 16, alignItems: 'center' },
   createBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.base, color: '#fff' },
 });

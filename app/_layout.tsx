@@ -27,9 +27,11 @@ import { initializeAds } from '../lib/ads';
 // Layouts use explicit physical rows; HebrewText supplies native text direction.
 // Avoid depending on forceRTL's next-launch behavior (including an old persisted
 // true value). Root/row directions also apply on the very first launch.
-I18nManager.allowRTL(false);
-I18nManager.forceRTL(false);
-I18nManager.swapLeftAndRightInRTL(false);
+if (Platform.OS !== 'web') {
+  I18nManager.allowRTL(false);
+  I18nManager.forceRTL(false);
+  I18nManager.swapLeftAndRightInRTL(false);
+}
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   document.documentElement.setAttribute('lang', 'he');
@@ -144,14 +146,16 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 const errorStyles = StyleSheet.create({
-  root: { direction: 'ltr', 
+  root: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: '#080A12',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
   },
-  card: { direction: 'ltr', 
+  card: {
+    direction: 'ltr',
     width: '100%',
     maxWidth: 520,
     borderRadius: 22,
@@ -177,7 +181,8 @@ const errorStyles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
   },
-  primaryBtn: { direction: 'ltr', 
+  primaryBtn: {
+    direction: 'ltr',
     width: '100%',
     minHeight: 48,
     borderRadius: 14,
@@ -191,7 +196,8 @@ const errorStyles = StyleSheet.create({
     fontFamily: 'Heebo_700Bold',
     fontSize: 16,
   },
-  secondaryBtn: { direction: 'ltr', 
+  secondaryBtn: {
+    direction: 'ltr',
     minHeight: 44,
     paddingHorizontal: 16,
     alignItems: 'center',

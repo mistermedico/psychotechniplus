@@ -114,7 +114,10 @@ function normalizePackageIdentifier(pkg: PurchasesPackage): PurchasePackageId | 
 function hasPremiumEntitlement(customerInfo: RevenueCatCustomerInfo | null | undefined): boolean {
   if (!customerInfo) return false;
   const hasEntitlement = [PREMIUM_ENTITLEMENT, ...LEGACY_PREMIUM_ENTITLEMENTS].some(
-    entitlement => !!customerInfo.entitlements.active[entitlement],
+    entitlement => {
+      const active = customerInfo.entitlements.active[entitlement];
+      return !!active && (Object.values(PRODUCT_IDS) as string[]).includes(active.productIdentifier);
+    },
   );
   if (hasEntitlement) return true;
 

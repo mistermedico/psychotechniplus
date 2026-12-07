@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     textAlign: 'right', marginBottom: 10, marginTop: 8,
   },
 
-  filterRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  filterRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   filterChip: {
     paddingHorizontal: 14, paddingVertical: 8,
     borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.border,
@@ -195,20 +195,22 @@ const styles = StyleSheet.create({
   },
   filterChipText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.textSecondary },
 
-  optionRow: { direction: 'ltr', 
+  optionRow: {
+    direction: 'ltr',
     flexDirection: 'row-reverse', alignItems: 'center', gap: 12,
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
     padding: 16, borderWidth: 1, borderColor: Colors.border,
     marginBottom: 16, ...Shadow.sm,
   },
-  checkbox: { direction: 'ltr', 
+  checkbox: {
+    direction: 'ltr',
     width: 22, height: 22, borderRadius: 6,
     borderWidth: 2, borderColor: Colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
   checkboxOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   checkmark: { color: '#fff', fontSize: 14, fontFamily: FontFamily.bold },
-  optionText: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  optionText: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   optionLabel: { fontFamily: FontFamily.medium, fontSize: FontSize.base, color: Colors.text },
   optionDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary, marginTop: 2 },
 
@@ -221,7 +223,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold, fontSize: FontSize.base, color: Colors.text,
     textAlign: 'right', marginBottom: 10,
   },
-  summaryRow: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 6 },
+  summaryRow: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', marginBottom: 6 },
   summaryLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: Colors.textSecondary },
   summaryValue: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.text },
 
@@ -234,6 +236,6 @@ const styles = StyleSheet.create({
   },
 
   exportBtn: { borderRadius: Radius.xl, overflow: 'hidden', ...Shadow.primary },
-  exportBtnGrad: { direction: 'ltr',  paddingVertical: 18, alignItems: 'center' },
+  exportBtnGrad: { direction: 'ltr', paddingVertical: 18, alignItems: 'center' },
   exportBtnText: { fontFamily: FontFamily.bold, fontSize: FontSize.lg, color: '#fff' },
 });

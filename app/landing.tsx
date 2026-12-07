@@ -639,7 +639,8 @@ const styles = StyleSheet.create({
     direction: 'ltr',
     writingDirection: 'rtl',
   },
-  navBrand: { direction: 'ltr', 
+  navBrand: {
+    direction: 'ltr',
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 8,
@@ -707,8 +708,9 @@ const styles = StyleSheet.create({
     color: Colors.primaryLight, letterSpacing: 0.5, textAlign: 'right', writingDirection: 'rtl',
   },
 
-  logoWrap: { direction: 'ltr',  marginBottom: 22, position: 'relative', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  logoGrad: { direction: 'ltr', 
+  logoWrap: { direction: 'ltr', marginBottom: 22, position: 'relative', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  logoGrad: {
+    direction: 'ltr',
     width: 92, height: 92, borderRadius: 28,
     alignItems: 'center', justifyContent: 'center',
     ...Shadow.primary,
@@ -754,7 +756,7 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: 'rgba(15,23,42,0.42)',
   },
-  previewHeader: { direction: 'ltr',  flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  previewHeader: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   previewTitle: { fontFamily: FontFamily.bold, fontSize: FontSize.sm, color: '#F8FAFC', textAlign: 'right' },
   previewPill: {
     fontFamily: FontFamily.bold,
@@ -766,9 +768,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     overflow: 'hidden',
   },
-  previewScoreRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 16 },
+  previewScoreRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 16 },
   previewScore: { fontFamily: FontFamily.heading, fontSize: 46, color: Colors.success },
-  previewGraph: { direction: 'ltr',  flex: 1, flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 7, height: 96 },
+  previewGraph: { direction: 'ltr', flex: 1, flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 7, height: 96 },
   previewBar: {
     flex: 1,
     borderRadius: Radius.full,
@@ -776,7 +778,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
   },
-  previewFooter: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14 },
+  previewFooter: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14 },
   previewFooterText: { flex: 1, fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: '#CBD5E1', textAlign: 'right' },
   previewFooterBadge: {
     fontFamily: FontFamily.bold,
@@ -792,7 +794,8 @@ const styles = StyleSheet.create({
   // CTA in hero
   ctaPrimaryWrap: { width: '100%', marginBottom: 12, position: 'relative' },
   ctaPrimary: { borderRadius: Radius.xl, overflow: 'hidden' },
-  ctaPrimaryGrad: { direction: 'ltr', 
+  ctaPrimaryGrad: {
+    direction: 'ltr',
     paddingVertical: 17, paddingHorizontal: 24,
     alignItems: 'flex-end', justifyContent: 'center',
   },
@@ -804,7 +807,8 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: -10, left: '10%', right: '10%', height: 28,
     backgroundColor: Colors.primaryGlow, borderRadius: 20, opacity: 0.45,
   },
-  ctaSecondary: { direction: 'ltr', 
+  ctaSecondary: {
+    direction: 'ltr',
     paddingVertical: 13, paddingHorizontal: 24,
     borderRadius: Radius.xl, alignItems: 'flex-end',
     width: '100%',
@@ -827,7 +831,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     ...Shadow.md,
   },
-  statItem: { direction: 'ltr',  flex: 1, alignItems: 'flex-end' },
+  statItem: { direction: 'ltr', flex: 1, alignItems: 'flex-end' },
   statValue: {
     fontFamily: FontFamily.bold, fontSize: 22,
     color: Colors.primaryLight, textAlign: 'right',
@@ -860,15 +864,17 @@ const styles = StyleSheet.create({
 
   // How It Works
   howSection: { paddingHorizontal: 20, marginBottom: 36, direction: 'rtl', writingDirection: 'rtl' },
-  howSteps: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 10 },
-  howStep: { direction: 'ltr', 
+  howSteps: { direction: 'ltr', flexDirection: 'row-reverse', gap: 10 },
+  howStep: {
+    direction: 'ltr',
     flex: 1,
     backgroundColor: 'rgba(15,23,42,0.66)',
     borderRadius: Radius.xl, padding: 14,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.11)',
     alignItems: 'flex-end',
   },
-  howIconWrap: { direction: 'ltr', 
+  howIconWrap: {
+    direction: 'ltr',
     width: 46, height: 46, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
     marginBottom: 10,
@@ -890,8 +896,9 @@ const styles = StyleSheet.create({
 
   // Features
   featuresSection: { paddingHorizontal: 20, marginBottom: 36, direction: 'rtl', writingDirection: 'rtl' },
-  featuresGrid: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  featureCard: { direction: 'ltr', 
+  featuresGrid: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  featureCard: {
+    direction: 'ltr',
     flexBasis: '48%',
     flexGrow: 1,
     minWidth: 0,
@@ -900,7 +907,8 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.11)',
     alignItems: 'flex-end',
   },
-  featureIconWrap: { direction: 'ltr', 
+  featureIconWrap: {
+    direction: 'ltr',
     width: 46, height: 46, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
     marginBottom: 10, flexShrink: 0,
@@ -917,7 +925,7 @@ const styles = StyleSheet.create({
 
   // Testimonials
   testimonialsSection: { marginBottom: 36, direction: 'rtl', writingDirection: 'rtl' },
-  testimonialsRow: { direction: 'ltr',  paddingHorizontal: 20, gap: 12, flexDirection: 'row-reverse' },
+  testimonialsRow: { direction: 'ltr', paddingHorizontal: 20, gap: 12, flexDirection: 'row-reverse' },
   testimonialCard: {
     width: 300,
     maxWidth: 360,
@@ -941,7 +949,7 @@ const styles = StyleSheet.create({
 
   // Pricing
   pricingSection: { paddingHorizontal: 20, marginBottom: 36, direction: 'rtl', writingDirection: 'rtl' },
-  pricingRow: { direction: 'ltr',  flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12 },
+  pricingRow: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12 },
   pricingCard: {
     flexBasis: '47%',
     flexGrow: 1,
@@ -955,7 +963,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(124,111,247,0.55)',
     ...Shadow.primary,
   },
-  pricingHeader: { direction: 'ltr', 
+  pricingHeader: {
+    direction: 'ltr',
     padding: 16, alignItems: 'flex-end',
     borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
@@ -967,7 +976,8 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular, fontSize: FontSize.xs,
     color: Colors.textTertiary, textAlign: 'right', marginTop: 2,
   },
-  pricingPremiumHeader: { direction: 'ltr', 
+  pricingPremiumHeader: {
+    direction: 'ltr',
     padding: 16, alignItems: 'flex-end',
   },
   pricingPremiumName: {
@@ -993,8 +1003,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginBottom: 10,
   },
-  pricingFeatures: { direction: 'ltr',  padding: 14, gap: 8, alignItems: 'flex-end' },
-  pricingFeatureRow: { direction: 'ltr',  flexDirection: 'row-reverse', gap: 6, alignItems: 'center' },
+  pricingFeatures: { direction: 'ltr', padding: 14, gap: 8, alignItems: 'flex-end' },
+  pricingFeatureRow: { direction: 'ltr', flexDirection: 'row-reverse', gap: 6, alignItems: 'center' },
   pricingFeatureDot: {
     fontFamily: FontFamily.bold, fontSize: FontSize.sm,
     color: Colors.textTertiary, width: 14,
@@ -1006,7 +1016,8 @@ const styles = StyleSheet.create({
 
   // Final CTA
   finalCtaSection: { paddingHorizontal: 20, marginBottom: 28, direction: 'rtl', writingDirection: 'rtl' },
-  finalCtaBanner: { direction: 'ltr', 
+  finalCtaBanner: {
+    direction: 'ltr',
     borderRadius: Radius['2xl'], padding: 28,
     borderWidth: 1, borderColor: Colors.borderGlow,
     alignItems: 'flex-end', overflow: 'hidden',
@@ -1027,7 +1038,8 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   finalCtaBtn: { borderRadius: Radius.xl, overflow: 'hidden' },
-  finalCtaBtnGrad: { direction: 'ltr', 
+  finalCtaBtnGrad: {
+    direction: 'ltr',
     paddingVertical: 16, paddingHorizontal: 32,
     alignItems: 'flex-end',
   },
@@ -1037,7 +1049,7 @@ const styles = StyleSheet.create({
   },
 
   // Footer
-  footerLinksRow: { direction: 'ltr',  flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', marginTop: 6 },
+  footerLinksRow: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', marginTop: 6 },
   footer: { paddingHorizontal: 32, alignItems: 'flex-start', direction: 'rtl', writingDirection: 'rtl' },
   footerText: {
     fontFamily: FontFamily.regular, fontSize: FontSize.xs,
