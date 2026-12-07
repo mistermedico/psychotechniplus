@@ -1,0 +1,62 @@
+{
+  "identifier": "DA8D55E5-C11F-4931-B93B-237755AFBD9F",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "49.90",
+      "familyShareable": false,
+      "internalID": "1000",
+      "localizations": [
+        {
+          "description": "Isolated StoreKit lifecycle test",
+          "displayName": "IQ logic",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.psychotechniplus.iq.logic",
+      "referenceName": "IQ logic",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "59.90",
+      "familyShareable": false,
+      "internalID": "1001",
+      "localizations": [
+        {
+          "description": "Isolated StoreKit lifecycle test",
+          "displayName": "IQ sequences",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.psychotechniplus.iq.sequences",
+      "referenceName": "IQ sequences",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "69.90",
+      "familyShareable": false,
+      "internalID": "1002",
+      "localizations": [
+        {
+          "description": "Isolated StoreKit lifecycle test",
+          "displayName": "IQ spatial",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.psychotechniplus.iq.spatial",
+      "referenceName": "IQ spatial",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "ISR",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
