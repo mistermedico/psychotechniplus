@@ -279,47 +279,11 @@ export default function RootLayout() {
         SplashScreen.hideAsync().catch(() => null);
       }
     }, 5000);
+    // Verification-only fixture: no server initialization, analytics or purchases.
     const bootstrap = async () => {
-      try {
-        await initialize();
-        const { email, userId, isGuest } = useUserStore.getState();
-
-        await ensureDbSeeded();
-        await loadPublicData(true);
-        startPublicRealtimeSync();
-
-        if (userId && !isGuest) {
-          startUserRealtimeSync();
-        } else {
-          stopUserRealtimeSync();
-        }
-
-        if (userId && !isGuest && await checkIsAppAdmin()) {
-          setIsAdmin(true);
-          await loadAdminData();
-          startRealtimeSync();
-        } else {
-          setIsAdmin(false);
-          stopRealtimeSync();
-        }
-
-        notifyFirstOpenOnce(userId, isGuest ? null : email).catch(() => null);
-
-        // Premium entitlement affects routing/gating, so authenticated native
-        // users must finish RevenueCat identification before the UI is released.
-        if (userId && !isGuest) {
-          await initializePurchases(userId).catch(() => null);
-        } else {
-          initializePurchases(undefined).catch(() => null);
-        }
-        initializeAds().catch(() => null);
-      } finally {
-        clearTimeout(releaseTimer);
-        if (!cancelled) {
-          setBootstrapReady(true);
-          SplashScreen.hideAsync().catch(() => null);
-        }
-      }
+      useUserStore.setState({isLoaded:true,isAuthenticated:false,isGuest:true,userId:null,name:'משתמש לבדיקה',hasCompletedOnboarding:true,isPremium:false});
+      setBootstrapReady(true);
+      await SplashScreen.hideAsync().catch(() => null);
     };
 
     bootstrap();

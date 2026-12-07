@@ -1,0 +1,1 @@
+Temporary visual verification snapshot. Source commit: a26f0e30a2b21e832022eb40aa3300a9466a89ff. Exact frozen tree with native HebrewText correction. Backend URL is localhost:1, bootstrap is a local fixture, ads disabled/test ID, no RevenueCat keys. Never merge this branch. No release job is triggered by this branch.
