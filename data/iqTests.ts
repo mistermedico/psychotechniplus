@@ -2,9 +2,12 @@ export type IQFormId = 'logic' | 'sequences' | 'spatial';
 
 export interface IQItem {
   skill: string;
+  kind?: string;
+  difficulty?: 'foundation' | 'intermediate' | 'advanced';
   prompt: string;
   stimulus?: string;
   board?: number[];
+  diagrams?: { label: string; cells: number[] }[];
   optionBoards?: number[][];
   options: string[];
   answer: number;
@@ -13,6 +16,7 @@ export interface IQItem {
 
 export interface IQForm {
   id: IQFormId;
+  edition?: 2;
   title: string;
   description: string;
   minutes: number;

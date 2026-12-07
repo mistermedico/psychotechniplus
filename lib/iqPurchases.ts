@@ -2,21 +2,31 @@ import { Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 import { initializePurchases, canSyncPremiumWithPurchases } from './purchases';
 import { supabase } from './supabase';
+import { hasAppleIQStore, setAppleIQOwner, fetchAppleIQProducts, refreshAppleIQEntitlements, purchaseAppleIQTest, restoreAppleIQTests } from './appleIQStore';
 import { IQ_PRODUCT_IDS, IQ_TEST_IDS, isIQTestId, type IQTestId, type IQStoreProduct, type VerifiedPurchaseEntitlements } from './iqPurchaseCatalog';
 
 function requireStore() {
   if (!canSyncPremiumWithPurchases()) throw new Error('הרכישה זמינה באפליקציה כאשר חנות הרכישות מחוברת.');
 }
-export async function verifyPurchaseIdentity(userId: string): Promise<void> {
+async function verifySession(userId: string): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user || session.user.id !== userId || session.user.is_anonymous) {
     throw new Error('יש להתחבר לחשבון כדי לרכוש או לשחזר מבחן.');
+  }
+}
+export async function verifyPurchaseIdentity(userId: string): Promise<void> {
+  await verifySession(userId);
+  if (hasAppleIQStore()) {
+    await setAppleIQOwner(userId);
+    await verifySession(userId);
+    return;
   }
   requireStore();
   await initializePurchases(userId);
   if (await Purchases.getAppUserID() !== userId) throw new Error('זהות חשבון הרכישות השתנתה. נסה שוב.');
 }
 export async function fetchIQProducts(): Promise<Partial<Record<IQTestId, IQStoreProduct>>> {
+  if (hasAppleIQStore()) return fetchAppleIQProducts();
   requireStore();
   await initializePurchases();
   const products = await Purchases.getProducts(Object.values(IQ_PRODUCT_IDS), Purchases.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
@@ -32,6 +42,12 @@ export async function fetchIQProducts(): Promise<Partial<Record<IQTestId, IQStor
   return result;
 }
 export async function refreshVerifiedIQEntitlements(userId: string): Promise<VerifiedPurchaseEntitlements> {
+  if (hasAppleIQStore()) {
+    await verifyPurchaseIdentity(userId);
+    const result = await refreshAppleIQEntitlements(userId);
+    await verifySession(userId);
+    return result;
+  }
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.user.id !== userId || session.user.is_anonymous) throw new Error('יש להתחבר לחשבון כדי לבדוק רכישות.');
   const { data, error } = await supabase.functions.invoke('iq-purchase-entitlements', { body: { platform: Platform.OS } });
@@ -47,7 +63,14 @@ export async function buyIQTest(userId: string, testId: IQTestId): Promise<Verif
   await verifyPurchaseIdentity(userId);
   const before = await refreshVerifiedIQEntitlements(userId);
   if (before.isPremium || before.ownedTests.includes(testId)) return before;
+  if (before.blockedTests?.includes(testId)) throw new Error('הרכישה בחשבון Apple זה משויכת לחשבון אחר באפליקציה. יש להתחבר לחשבון שבו נרכשה.');
   if (!before.purchasableTests.includes(testId)) throw new Error('הרכישה עדיין אינה זמינה. לא בוצע חיוב.');
+  if (hasAppleIQStore()) {
+    await verifyPurchaseIdentity(userId);
+    const result = await purchaseAppleIQTest(userId, testId);
+    await verifySession(userId);
+    return result;
+  }
   // Re-fetch the exact native product immediately before handing it to StoreKit.
   const products = await Purchases.getProducts([IQ_PRODUCT_IDS[testId]], Purchases.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
   const exact = products.filter(item => item.identifier === IQ_PRODUCT_IDS[testId]);
@@ -64,6 +87,11 @@ export async function buyIQTest(userId: string, testId: IQTestId): Promise<Verif
 }
 export async function restoreIQTests(userId: string): Promise<VerifiedPurchaseEntitlements> {
   await verifyPurchaseIdentity(userId);
+  if (hasAppleIQStore()) {
+    const result = await restoreAppleIQTests(userId);
+    await verifySession(userId);
+    return result;
+  }
   await Purchases.restorePurchases();
   await verifyPurchaseIdentity(userId);
   return refreshVerifiedIQEntitlements(userId);

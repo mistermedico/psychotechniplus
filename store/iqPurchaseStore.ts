@@ -3,6 +3,7 @@ import { buyIQTest, fetchIQProducts, refreshVerifiedIQEntitlements, restoreIQTes
 import { withPurchaseOperation } from '../lib/purchaseOperation';
 import { isIQTestId, type IQTestId, type IQStoreProduct, type VerifiedPurchaseEntitlements } from '../lib/iqPurchaseCatalog';
 import { useUserStore } from './userStore';
+import { observeAppleIQChanges, setAppleIQOwner } from '../lib/appleIQStore';
 export type { IQTestId, IQStoreProduct } from '../lib/iqPurchaseCatalog';
 
 type Result = { success: boolean; cancelled?: boolean; error?: string };
@@ -25,6 +26,7 @@ const errorText = (e: unknown) => e instanceof Error ? e.message : 'לא נית�
 const changed = 'החשבון השתנה במהלך הפעולה. יש לבדוק את הרכישה בחשבון הנוכחי.';
 const cancelled = (e: unknown) => typeof e === 'object' && e !== null && 'userCancelled' in e && e.userCancelled === true;
 let refreshNumber = 0;
+let refreshPending = false;
 
 export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
   function apply(info: VerifiedPurchaseEntitlements, expected: string) {
@@ -32,7 +34,7 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
     set({ ownerId: expected, ownedTests: info.ownedTests, purchasableTests: info.purchasableTests, error: null });
     // The server's premium result includes only premium/manual grants; an
     // individual IQ test never changes this flag to true.
-    useUserStore.getState().setPremium(info.isPremium);
+    if (info.premiumVerified !== false) useUserStore.getState().setPremium(info.isPremium);
   }
   return {
     ownerId: null, ownedTests: [], purchasableTests: [], products: {}, isLoading: false, isPurchasing: false, isRestoring: false, error: null,
@@ -46,7 +48,8 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
       finally { set({ isLoading: false }); }
     },
     refreshEntitlements: async () => {
-      if (get().isPurchasing || get().isRestoring) return;
+      if (get().isPurchasing || get().isRestoring) { refreshPending = true; return; }
+      refreshPending = false;
       const expected = owner(), request = ++refreshNumber;
       if (!expected) { set({ ownerId: null, ownedTests: [], purchasableTests: [] }); return; }
       if (get().ownerId !== expected) set({ ownerId: expected, ownedTests: [], purchasableTests: [] });
@@ -67,7 +70,8 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
           const current = await refreshVerifiedIQEntitlements(expected);
           if (owner() !== expected) throw new Error(changed);
           apply(current, expected);
-          if (current.isPremium || current.ownedTests.includes(testId)) return { success: true };
+          if (useUserStore.getState().isPremium || current.isPremium || current.ownedTests.includes(testId)) return { success: true };
+          if (current.blockedTests?.includes(testId)) throw new Error('הרכישה בחשבון Apple זה משויכת לחשבון אחר באפליקציה. יש להתחבר לחשבון שבו נרכשה.');
           if (!current.purchasableTests.includes(testId)) throw new Error('הרכישה עדיין אינה זמינה. לא בוצע חיוב.');
           const info = await buyIQTest(expected, testId);
           apply(info, expected);
@@ -79,7 +83,7 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
         const message = owner() === expected ? errorText(error) : changed;
         if (owner() === expected) set({ error: message });
         return { success: false, error: message };
-      } finally { set({ isPurchasing: false }); }
+      } finally { set({ isPurchasing: false }); if (refreshPending) void get().refreshEntitlements(); }
     },
     restore: async () => {
       const expected = owner();
@@ -90,12 +94,13 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
       try {
         const info = await withPurchaseOperation(() => restoreIQTests(expected));
         apply(info, expected);
-        return { success: true, ownedTests: info.ownedTests, isPremium: info.isPremium };
+        return { success: true, ownedTests: info.ownedTests, isPremium: useUserStore.getState().isPremium };
       } catch (error) {
+        if (cancelled(error)) return { success: false, cancelled: true, ownedTests: [], isPremium: useUserStore.getState().isPremium };
         const message = owner() === expected ? errorText(error) : changed;
         if (owner() === expected) set({ error: message });
         return { success: false, ownedTests: [], isPremium: false, error: message };
-      } finally { set({ isRestoring: false }); }
+      } finally { set({ isRestoring: false }); if (refreshPending) void get().refreshEntitlements(); }
     },
   };
 });
@@ -105,5 +110,7 @@ useUserStore.subscribe((state, previous) => {
   if (state.userId !== previous.userId || state.isGuest !== previous.isGuest) {
     ++refreshNumber;
     useIQPurchaseStore.setState({ ownerId: null, ownedTests: [], purchasableTests: [], error: null });
+    void setAppleIQOwner(owner()).catch(() => {});
   }
 });
+observeAppleIQChanges(() => { void useIQPurchaseStore.getState().refreshEntitlements(); });

@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { boardDescription, iqForms, type IQForm, type IQItem } from '../data/iqTests';
+import { boardDescription, iqForms as originalForms, type IQForm, type IQItem } from '../data/iqTests';
+import { advancedIQForms } from '../data/iqAdvancedForms';
 import { advanceClock, readAttempt, scoreIQ, startAttempt, type IQAttempt } from '../data/iqAttempt';
 import { useIQPurchaseStore } from '../store/iqPurchaseStore';
 import { useUserStore } from '../store/userStore';
@@ -68,16 +69,29 @@ function Board({ cells }: { cells: number[] }) {
   );
 }
 
+const difficultyNames = { foundation: 'בסיס', intermediate: 'ביניים', advanced: 'מתקדם' };
+
 function Prompt({ item }: { item: IQItem }) {
   return (
     <View style={s.group}>
+      {item.difficulty && (
+        <Text style={s.tag}>
+          {item.kind && /[א-ת]/.test(item.kind) ? item.kind : item.skill} · {difficultyNames[item.difficulty]}
+        </Text>
+      )}
       <Text style={s.question}>{formatQuestionText(item.prompt)}</Text>
       {item.stimulus && (
-        <Text accessibilityLabel={'הסדרה משמאל לימין: ' + item.stimulus} style={s.series}>
-          {'\u2066' + item.stimulus + '\u2069'}
+        <Text accessibilityLabel={'נתונים משמאל לימין. ' + item.stimulus} style={s.series}>
+          {item.stimulus.split('\n').map((row) => '\u2066' + row + '\u2069').join('\n')}
         </Text>
       )}
       {item.board && <Board cells={item.board} />}
+      {item.diagrams?.map(({ label, cells }) => (
+        <View key={label} style={s.group}>
+          <Text style={s.tag}>{label}</Text>
+          <Board cells={cells} />
+        </View>
+      ))}
     </View>
   );
 }
@@ -147,7 +161,7 @@ function useAttempt(key: string, form: IQForm) {
 }
 
 function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; leave: () => void }) {
-  const storageKey = 'iq-practice:v1:' + owner + ':' + form.id;
+  const storageKey = 'iq-practice:v' + (form.edition ?? 1) + ':' + owner + ':' + form.id;
   const { attempt, current, ready, save, saveError } = useAttempt(storageKey, form);
   const [now, setNow] = useState(Date.now);
   const [view, setView] = useState<'intro' | 'run' | 'finish' | 'result' | 'review'>('intro');
@@ -224,6 +238,7 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
         <Text accessibilityRole="header" style={s.title}>
           {form.title}
         </Text>
+        <Text style={s.tag}>{form.edition === 2 ? 'המבחן המדורג' : 'המבחן המקורי'}</Text>
         {saveError && (
           <Text accessibilityRole="alert" style={s.warning}>
             לא הצלחנו לגשת לשמירה במכשיר. יציאה מהמסך עלולה לאבד את ההתקדמות האחרונה.
@@ -450,7 +465,7 @@ export default function IQScreen() {
   if (selected && owns(selected))
     return (
       <AttemptScreen
-        key={userId + ':' + selected.id}
+        key={userId + ':' + selected.id + ':' + (selected.edition ?? 1)}
         owner={userId || 'guest'}
         form={selected}
         leave={() => setSelected(null)}
@@ -470,13 +485,13 @@ export default function IQScreen() {
           מבחני אייקיו לתרגול
         </Text>
         <Text style={s.body}>
-          שלושה מבחנים עצמאיים בתנאי זמן קבועים. כל מבחן כולל דוגמה פתורה, תוצאה אישית והסברים. כל
-          המבחנים כלולים בפרימיום, ואפשר גם לרכוש מבחן אחד לצמיתות.
+          בוחרים תחום ומתרגלים בשתי מהדורות. במבחן המדורג יש 24 שאלות בשלוש רמות קושי ובמבחן המקורי
+          יש 18 שאלות נוספות. רכישה חד־פעמית פותחת את שתי המהדורות באותו תחום. בפרימיום כל התחומים פתוחים.
         </Text>
         <Text style={s.small}>
           הציון משקף את מספר התשובות הנכונות. למבחנים טרם נקבעו נורמות אוכלוסייה.
         </Text>
-        {iqForms.map((form, i) => {
+        {advancedIQForms.map((form, i) => {
           const unlocked = owns(form);
           const product = store.products[form.id];
           const needsLogin = !userId || isGuest;
@@ -503,7 +518,10 @@ export default function IQScreen() {
                 </View>
               )}
               {unlocked ? (
-                <Action label="להוראות ולדוגמה" onPress={() => setSelected(form)} />
+                <>
+                  <Action label="להוראות ולדוגמה" onPress={() => setSelected(form)} />
+                  <Action secondary label="למבחן המקורי · 18 שאלות" onPress={() => setSelected(originalForms.find((original) => original.id === form.id)!)} />
+                </>
               ) : (
                 <Action
                   label={
@@ -543,7 +561,7 @@ export default function IQScreen() {
               return;
             }
             const result = await store.restore();
-            if (useUserStore.getState().userId === userId) {
+            if (!result.cancelled && useUserStore.getState().userId === userId) {
               setRestoreMessage(
                 result.success
                   ? 'בדיקת הרכישות הסתיימה. הגישה למבחנים מוצגת למעלה.'
