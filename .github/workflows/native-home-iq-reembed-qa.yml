@@ -1,0 +1,100 @@
+name: Native Final Home IQ Re-embed (temporary)
+on:
+  push:
+    branches: ['codex/ios-home-iq-reembed-20261207']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/codex/ios-home-iq-reembed-20261207'
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_ADMOB_ENABLED: 'false'
+      EXPO_PUBLIC_ADMOB_ALLOW_TEST_ADS: 'true'
+      EXPO_PUBLIC_ADMOB_IOS_APP_ID: 'ca-app-pub-3940256099942544~1458002511'
+      EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: ''
+      EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-ios-visual-verification
+          path: retained
+          run-id: 47861693380
+          github-token: ${{ github.token }}
+      - name: Prepare retained app and exact-source evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          mkdir -p qa-artifacts retained-app
+          ditto -x -k retained/simulator-app.zip retained-app
+          shasum -a 256 retained/simulator-app.zip > qa-artifacts/native-app-sha256.txt
+          cp retained/commit.txt qa-artifacts/native-binary-commit.txt
+          echo 9a2a5deaf022b6760b401f1e7a989832990a9838 > qa-artifacts/product-source.txt
+          git rev-parse HEAD > qa-artifacts/verification-commit.txt
+          xcodebuild -version > qa-artifacts/xcode.txt
+          uname -m > qa-artifacts/architecture.txt
+      - name: Install exact JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Replace only embedded JavaScript and assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=$(find retained-app -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          test "$bundle" = com.psychotechniplus.app
+          shasum -a 256 "$app/main.jsbundle" > qa-artifacts/original-jsbundle-sha256.txt
+          npx expo export:embed --platform ios --dev false --minify true --entry-file node_modules/expo-router/entry.js --bundle-output "$app/main.jsbundle" --assets-dest "$app" --reset-cache 2>&1 | tee qa-artifacts/reembed.log
+          test -s "$app/main.jsbundle"
+          shasum -a 256 "$app/main.jsbundle" > qa-artifacts/new-jsbundle-sha256.txt
+          codesign --force --deep --sign - "$app"
+          echo "SIMULATOR_APP=$app" >> "$GITHUB_ENV"
+      - name: Boot English-locale simulator and install
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available -j > qa-artifacts/devices.json
+          udid=$(node -e 'const x=require("./qa-artifacts/devices.json");const a=Object.entries(x.devices).filter(([k])=>k.includes("iOS-18-5")).flatMap(([,v])=>v).filter(d=>d.name.includes("iPhone"));process.stdout.write((a.find(d=>d.name.includes("Pro Max"))||a[0]).udid)')
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" defaults write NSGlobalDomain AppleLanguages -array en
+          xcrun simctl spawn "$udid" defaults write NSGlobalDomain AppleLocale en_US
+          xcrun simctl spawn "$udid" defaults read NSGlobalDomain > qa-artifacts/locale.txt
+          xcrun simctl status_bar "$udid" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$udid" "$SIMULATOR_APP"
+      - name: Launch actual screens directly and capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          for page in home iq logic sequences spatial; do
+            echo "Capturing direct initial screen: $page"
+            xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" com.psychotechniplus.app -AppleLanguages '(en)' -AppleLocale en_US -NativeQARoute "$page"
+            sleep 18
+            xcrun simctl io "$SIMULATOR_UDID" screenshot "qa-artifacts/$page.png"
+          done
+      - name: Retain final diagnostic screenshot
+        if: always()
+        shell: bash
+        run: |
+          xcrun simctl io "$SIMULATOR_UDID" screenshot qa-artifacts/final-screen.png || true
+          xcrun simctl shutdown "$SIMULATOR_UDID" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ios-final-home-iq
+          path: qa-artifacts/
+          retention-days: 5
+          if-no-files-found: warn
