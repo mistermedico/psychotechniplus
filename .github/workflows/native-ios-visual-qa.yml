@@ -66,11 +66,15 @@ jobs:
         run: |
           set -euo pipefail
           maestro --version | tee qa-artifacts/maestro-version.txt
-          maestro --device "$SIMULATOR_UDID" test -e SCREENSHOT_DIR="$PWD/qa-artifacts" --debug-output qa-artifacts/maestro qa-native-flow.yaml 2>&1 | tee qa-artifacts/capture.log
+          maestro --device "$SIMULATOR_UDID" test --debug-output qa-artifacts/maestro qa-native-flow.yaml 2>&1 | tee qa-artifacts/capture.log
       - name: Final diagnostic screenshot
         if: always()
         run: |
           xcrun simctl io "$SIMULATOR_UDID" screenshot qa-artifacts/final-screen.png || true
+          for name in landing home iq logic-run sequences-run spatial-run logic sequences spatial; do
+            capture=$(find qa-artifacts/maestro -type f -name "$name.png" -print -quit)
+            if [[ -n "$capture" ]]; then cp "$capture" "qa-artifacts/$name.png"; fi
+          done
           xcrun simctl shutdown "$SIMULATOR_UDID" || true
       - name: Upload actual screenshots and diagnostics
         if: always()

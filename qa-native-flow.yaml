@@ -4,7 +4,7 @@ appId: com.psychotechniplus.app
 - extendedWaitUntil:
     visible: "המשך חינמי כאורח.*"
     timeout: 30000
-- takeScreenshot: "${SCREENSHOT_DIR}/landing"
+- takeScreenshot: landing
 - openLink: "psychotechniplus://native-qa?screen=home"
 - extendedWaitUntil:
     visible: "Open"
@@ -15,7 +15,7 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/home"
+- takeScreenshot: home
 - openLink: "psychotechniplus://iq"
 - tapOn:
     text: "Open"
@@ -25,7 +25,7 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/iq"
+- takeScreenshot: iq
 - openLink: "psychotechniplus://native-qa?screen=logic&phase=run"
 - tapOn:
     text: "Open"
@@ -38,7 +38,7 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/logic-run"
+- takeScreenshot: logic-run
 - openLink: "psychotechniplus://native-qa?screen=sequences&phase=run"
 - tapOn:
     text: "Open"
@@ -51,7 +51,7 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/sequences-run"
+- takeScreenshot: sequences-run
 - openLink: "psychotechniplus://native-qa?screen=spatial&phase=run"
 - tapOn:
     text: "Open"
@@ -64,7 +64,7 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/spatial-run"
+- takeScreenshot: spatial-run
 - openLink: "psychotechniplus://native-qa?screen=logic"
 - tapOn:
     text: "Open"
@@ -74,7 +74,7 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/logic"
+- takeScreenshot: logic
 - openLink: "psychotechniplus://native-qa?screen=sequences"
 - tapOn:
     text: "Open"
@@ -84,7 +84,7 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/sequences"
+- takeScreenshot: sequences
 - openLink: "psychotechniplus://native-qa?screen=spatial"
 - tapOn:
     text: "Open"
@@ -94,4 +94,4 @@ appId: com.psychotechniplus.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: "${SCREENSHOT_DIR}/spatial"
+- takeScreenshot: spatial
