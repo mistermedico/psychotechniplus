@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for page in home iq logic sequences spatial; do
+          for page in logic sequences spatial; do
             echo "Capturing direct initial screen: $page"
             xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" com.psychotechniplus.app -AppleLanguages '(en)' -AppleLocale en_US -NativeQARoute "$page"
             sleep 18

@@ -8,6 +8,6 @@ export default function Index(){
  const route=Settings.get('NativeQARoute');
  if(route==='home')return <Redirect href="/(tabs)"/>;
  if(route==='iq')return <Redirect href="/iq"/>;
- if(['logic','sequences','spatial'].includes(route))return <Redirect href={{pathname:'/native-qa' as any,params:{screen:route,phase:'run'}}}/>;
+ if(['logic','sequences','spatial'].includes(route))return <Redirect href={'/native-qa' as any}/>;
  return <Redirect href="/landing"/>;
 }
