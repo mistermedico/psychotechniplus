@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           maestro --version | tee qa-artifacts/maestro-version.txt
-          maestro --device "$SIMULATOR_UDID" test --debug-output qa-artifacts/maestro qa-native-flow.yaml 2>&1 | tee qa-artifacts/capture.log
+          maestro --device "$SIMULATOR_UDID" test -e SCREENSHOT_DIR="$PWD/qa-artifacts" --debug-output qa-artifacts/maestro qa-native-flow.yaml 2>&1 | tee qa-artifacts/capture.log
       - name: Final diagnostic screenshot
         if: always()
         run: |
@@ -80,3 +80,4 @@ jobs:
           path: qa-artifacts/
           retention-days: 5
           if-no-files-found: warn
+          include-hidden-files: true
