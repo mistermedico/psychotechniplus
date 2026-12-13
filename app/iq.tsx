@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { boardDescription, iqForms as originalForms, type IQForm, type IQItem } from '../data/iqTests';
 import { advancedIQForms } from '../data/iqAdvancedForms';
+import { editionB } from '../data/iqEditionB';
 import { advanceClock, readAttempt, scoreIQ, startAttempt, type IQAttempt } from '../data/iqAttempt';
 import { useIQPurchaseStore } from '../store/iqPurchaseStore';
 import { useUserStore } from '../store/userStore';
@@ -50,18 +51,20 @@ function Action({
   );
 }
 
-function Board({ cells }: { cells: number[] }) {
+function Board({ cells, item }: { cells: number[]; item: IQItem }) {
+  const size = item.boardSize ?? 3;
+  const axis = Array.from({length:size}, (_,i) => i);
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={'לוח. מסומנות ' + boardDescription(cells)}
-      style={s.board}
+      accessibilityLabel={'לוח. מסומנות ' + boardDescription(cells, size)}
+      style={[s.board, item.silhouette && {gap:0}]}
     >
-      {[0, 1, 2].map((row) => (
-        <View key={row} style={s.boardRow}>
-          {[0, 1, 2].map((col) => (
-            <View key={col} style={[s.cell, cells.includes(row * 3 + col) && s.filled]} />
+      {axis.map((row) => (
+        <View key={row} style={[s.boardRow, item.silhouette && {gap:0}]}>
+          {axis.map((col) => (
+            <View key={col} style={[s.cell, item.silhouette && {borderWidth:0,backgroundColor:'transparent'}, cells.includes(row * size + col) && s.filled]} />
           ))}
         </View>
       ))}
@@ -85,11 +88,11 @@ function Prompt({ item }: { item: IQItem }) {
           {item.stimulus.split('\n').map((row) => '\u2066' + row + '\u2069').join('\n')}
         </Text>
       )}
-      {item.board && <Board cells={item.board} />}
+      {item.board && <Board item={item} cells={item.board} />}
       {item.diagrams?.map(({ label, cells }) => (
         <View key={label} style={s.group}>
           <Text style={s.tag}>{label}</Text>
-          <Board cells={cells} />
+          <Board item={item} cells={cells} />
         </View>
       ))}
     </View>
@@ -238,7 +241,7 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
         <Text accessibilityRole="header" style={s.title}>
           {form.title}
         </Text>
-        <Text style={s.tag}>{form.edition === 2 ? 'המבחן המדורג' : 'המבחן המקורי'}</Text>
+        <Text style={s.tag}>{form.edition === 3 ? 'מדורג ב׳' : form.edition === 2 ? 'מדורג א׳' : 'המבחן המקורי'}</Text>
         {saveError && (
           <Text accessibilityRole="alert" style={s.warning}>
             לא הצלחנו לגשת לשמירה במכשיר. יציאה מהמסך עלולה לאבד את ההתקדמות האחרונה.
@@ -302,7 +305,7 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
                   accessibilityRole="radio"
                   accessibilityLabel={
                     item.optionBoards
-                      ? option + '. מסומנות ' + boardDescription(item.optionBoards[n])
+                      ? option + '. מסומנות ' + boardDescription(item.optionBoards[n], item.boardSize)
                       : option
                   }
                   accessibilityState={{ checked: attempt.answers[idx] === n }}
@@ -316,7 +319,7 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
                   }
                 >
                   <Text style={s.answer}>{formatQuestionText(option)}</Text>
-                  {item.optionBoards && <Board cells={item.optionBoards[n]} />}
+                  {item.optionBoards && <Board item={item} cells={item.optionBoards[n]} />}
                 </Pressable>
               ))}
             </View>
@@ -416,10 +419,10 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
               התשובה שלך · {reviewed.options[attempt.answers[review] ?? -1] ?? 'לא נענתה'}
             </Text>
             {reviewed.optionBoards && attempt.answers[review] != null && (
-              <Board cells={reviewed.optionBoards[attempt.answers[review]!]} />
+              <Board item={reviewed} cells={reviewed.optionBoards[attempt.answers[review]!]} />
             )}
             <Text style={s.answer}>התשובה הנכונה · {reviewed.options[reviewed.answer]}</Text>
-            {reviewed.optionBoards && <Board cells={reviewed.optionBoards[reviewed.answer]} />}
+            {reviewed.optionBoards && <Board item={reviewed} cells={reviewed.optionBoards[reviewed.answer]} />}
             <Text style={s.body}>{formatQuestionText(reviewed.explanation)}</Text>
             <Action
               label={review === form.items.length - 1 ? 'חזרה לתוצאה' : 'לפתרון הבא'}
@@ -485,13 +488,14 @@ export default function IQScreen() {
           מבחני אייקיו לתרגול
         </Text>
         <Text style={s.body}>
-          בוחרים תחום ומתרגלים בשתי מהדורות. במבחן המדורג יש 24 שאלות בשלוש רמות קושי ובמבחן המקורי
-          יש 18 שאלות נוספות. רכישה חד־פעמית פותחת את שתי המהדורות באותו תחום. בפרימיום כל התחומים פתוחים.
+          בכל תחום שני מבחנים מדורגים בני 24 שאלות בשלוש רמות קושי ומבחן מקורי בן 18 שאלות.
+          רכישה חד־פעמית פותחת את שלוש המהדורות באותו תחום. בפרימיום כל התחומים פתוחים.
         </Text>
         <Text style={s.small}>
           הציון משקף את מספר התשובות הנכונות. למבחנים טרם נקבעו נורמות אוכלוסייה.
         </Text>
         {advancedIQForms.map((form, i) => {
+          const nextForm = editionB.find((entry) => entry.id === form.id)!;
           const unlocked = owns(form);
           const product = store.products[form.id];
           const needsLogin = !userId || isGuest;
@@ -500,9 +504,9 @@ export default function IQScreen() {
             <View key={form.id} style={[s.panel, { borderTopColor: colors[i], borderTopWidth: 3 }]}>
               <Ionicons name={icons[i]} size={28} color={colors[i]} importantForAccessibility="no" />
               <Text style={s.sub}>{form.title}</Text>
-              <Text style={s.body}>{form.description}</Text>
+              <Text style={s.body}>{nextForm.description}</Text>
               <Text style={s.tag}>
-                {form.items.length} שאלות · {form.minutes} דקות
+                66 שאלות בשלוש מהדורות · {form.minutes} דקות לכל מבחן
               </Text>
               {!unlocked && (
                 <Action
@@ -519,7 +523,8 @@ export default function IQScreen() {
               )}
               {unlocked ? (
                 <>
-                  <Action label="להוראות ולדוגמה" onPress={() => setSelected(form)} />
+                  <Action label="מדורג ב׳ · 24 שאלות חדשות" onPress={() => setSelected(nextForm)} />
+                  <Action secondary label="מדורג א׳ · 24 שאלות" onPress={() => setSelected(form)} />
                   <Action secondary label="למבחן המקורי · 18 שאלות" onPress={() => setSelected(originalForms.find((original) => original.id === form.id)!)} />
                 </>
               ) : (
