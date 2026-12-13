@@ -17,8 +17,10 @@ import { secondsLeft } from '../utils/trainingEngine';
 import { useSpecialTrainingReport } from '../hooks/useSpecialTrainingReport';
 import { makeAdaptiveSequence, nextSequenceProgress, type SequenceProgress } from '../data/cognitiveSequence';
 import { LAB_SYMBOLS, LAB_COLORS, generateMemory, generateSpatial, generatePressure, generateScanning, generateSwitch, generateCoding, generateReaction, generateInhibition, generateDual } from '../data/cognitiveGenerators';
+import {AdvancedLabGame} from '../components/AdvancedLabGame';
+import {ADVANCED_LAB_IDS,type AdvancedLabId} from '../data/advancedLab';
 
-type GameId = 'memory' | 'reaction' | 'pressure' | 'switching' | 'coding' | 'sequence' | 'scanning' | 'spatial' | 'inhibition' | 'dual';
+type GameId = 'memory' | 'reaction' | 'pressure' | 'switching' | 'coding' | 'sequence' | 'scanning' | 'spatial' | 'inhibition' | 'dual' | AdvancedLabId;
 type Phase = 'menu' | 'intro' | 'memorize' | 'play' | 'result';
 
 const GAMES: Record<GameId, { title: string; subtitle: string; icon: string; color: string; seconds: number }> = {
@@ -32,6 +34,9 @@ const GAMES: Record<GameId, { title: string; subtitle: string; icon: string; col
   spatial: { title: 'זיכרון מרחבי', subtitle: 'זכור את מיקום המשבצות המוארות ושחזר אותו', icon: '🧩', color: '#47D7AC', seconds: 45 },
   inhibition: { title: 'בקרת קשב', subtitle: 'פעל לפי משמעות המילה והתעלם מהצבע המטעה', icon: '🎯', color: '#FF78A8', seconds: 40 },
   dual: { title: 'קשב מפוצל', subtitle: 'עקוב אחר מספר וסמל במקביל תחת מגבלת זמן', icon: '🛰️', color: '#58B8FF', seconds: 50 },
+  'reverse-memory':{title:'זיכרון הפוך',subtitle:'שחזור רצף ספרות, צבעים או מיקומים מהסוף להתחלה',icon:'↩',color:'#81D8BF',seconds:0},
+  'n-back':{title:'N-Back',subtitle:'השוואת הסמל הנוכחי לסמל שהופיע קודם, בארבע רמות',icon:'↶',color:'#B8A0FF',seconds:0},
+  'go-no-go':{title:'Go/No-Go',subtitle:'תגובה למטרה ועצירת תגובה למסיח, עם כללים מתחלפים',icon:'◉',color:'#FFB884',seconds:0},
 };
 const SYMBOLS = LAB_SYMBOLS;
 const COLORS = LAB_COLORS;
@@ -46,6 +51,9 @@ const INSTRUCTIONS: Record<GameId, string> = {
   spatial: 'זכור את המשבצות המוארות. כשהן יכבו, סמן את כולן; סדר הבחירה אינו משנה.',
   inhibition: 'בחר את שם הצבע שכתוב במילה, גם כשהדיו מופיע בצבע אחר.',
   dual: 'בחר כן רק כששני התנאים מתקיימים יחד: המספר לפחות 5, והסמל מלא ולא חלול.',
+  'reverse-memory':'שחזרו בסדר הפוך. בחרו רמה כדי להתחיל.',
+  'n-back':'השוו לסמל קודם לפי המרחק המוצג. בחרו רמה כדי להתחיל.',
+  'go-no-go':'הגיבו רק כשמתקיים הכלל. בחרו רמה כדי להתחיל.',
 };
 function makeMemorySequence(level=1) { return generateMemory(level); }
 const makeReactionRound = generateReaction;
@@ -345,6 +353,8 @@ export default function CognitiveLab() {
     } else if (phaseRef.current === 'menu') router.back(); else showMenu();
   };
 
+  if(phase!=='menu'&&ADVANCED_LAB_IDS.includes(game as AdvancedLabId))return <LinearGradient colors={['#080A12','#11152B']} style={styles.root}><SafeAreaView style={styles.safe}><AdvancedLabGame game={game as AdvancedLabId} onExit={showMenu}/></SafeAreaView></LinearGradient>;
+
   return (
     <LinearGradient colors={['#080A12', '#11152B']} style={styles.root}>
       <SafeAreaView style={styles.safe}>
@@ -365,7 +375,7 @@ export default function CognitiveLab() {
               const accessible = canAccessPerformanceModule('lab', id, isPremium, isAdmin);
               return <Pressable key={id} onPress={() => openGame(id)} style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}>
                 <View style={[styles.gameIcon, { backgroundColor: `${item.color}22`, borderColor: `${item.color}66` }]}><Text style={styles.gameIconText}>{item.icon}</Text></View>
-                <View style={styles.gameCopy}><Text style={styles.gameTitle}>{item.title}</Text><Text style={styles.gameSubtitle}>{item.subtitle}</Text><Text style={[styles.gameMeta, { color: item.color }]}>{item.seconds} שניות · {free ? 'חינמי' : 'למנויי פרימיום'}</Text></View>
+                <View style={styles.gameCopy}><Text style={styles.gameTitle}>{item.title}</Text><Text style={styles.gameSubtitle}>{item.subtitle}</Text><Text style={[styles.gameMeta, { color: item.color }]}>{item.seconds?`${item.seconds} שניות`:'4 רמות · מדדים נפרדים'} · {free ? 'חינמי' : 'למנויי פרימיום'}</Text></View>
                 {!accessible ? <View style={styles.lockBadge}><Text style={styles.lockText}>פרימיום</Text></View> : null}
                 <Text style={styles.chevron}>‹</Text>
               </Pressable>;

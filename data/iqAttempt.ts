@@ -1,7 +1,7 @@
 import type { IQForm } from './iqTests';
 
 export interface IQAttempt {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   formId: string;
   started: number;
   deadline: number;

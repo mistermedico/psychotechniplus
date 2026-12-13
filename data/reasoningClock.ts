@@ -1,4 +1,4 @@
-export const challengeMinutes = { a: 20, b: 18, c: 16, expert: 14 } as const;
+export const challengeMinutes = { a: 20, b: 18, c: 16, expert: 14, d:20, e:20, challenge:16 } as const;
 export type TimedFormId = keyof typeof challengeMinutes;
 export function minutesForForm(id: string): number | undefined {
   return Object.prototype.hasOwnProperty.call(challengeMinutes, id)

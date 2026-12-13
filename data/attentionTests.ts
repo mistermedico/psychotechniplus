@@ -76,9 +76,26 @@ function ruleQuestion(i: number): ReasoningQuestion {
   };
 }
 
+function expandedRuleQuestion(i:number):ReasoningQuestion {
+  const family=Math.floor(i/4),variant=i%4,pick=random(20261213+i*6971);
+  const definitions=family===0
+    ? [{cue:'זוגי',test:(n:number)=>n%2===0},{cue:'מעל 5',test:(n:number)=>n>5}]
+    : family===1
+      ? [{cue:'לא זוגי',test:(n:number)=>n%2!==0},{cue:'לא מעל 5',test:(n:number)=>!(n>5)}]
+      : [{cue:'בדיוק אחד',test:(n:number)=>(n%2===0)!==(n>5)},{cue:'שניהם',test:(n:number)=>n%2===0&&n>5}];
+  const schedules=[[0,1,0,1],[1,0,0,1],[0,0,1,1],[1,0,1,0]];
+  const board=schedules[variant].map(index=>({cue:definitions[index].cue,tokens:shuffle(['2','5','6','9',String(1+pick(9))],pick)}));
+  const counts=board.map((row,r)=>row.tokens.filter(token=>definitions[schedules[variant][r]].test(Number(token))).length);
+  const count=counts.reduce((a,b)=>a+b,0),answer=(i+1)%4;
+  const description=family===0?'בשורת ״זוגי״ ספרו מספרים זוגיים; בשורת ״מעל 5״ ספרו רק מספרים גדולים ממש מ־5.'
+    :family===1?'בשורת ״לא זוגי״ ספרו מספרים אי־זוגיים. בשורת ״לא מעל 5״ ספרו מספרים שקטנים מ־5 או שווים לו.'
+    :'שני התנאים הם: מספר זוגי; מספר גדול מ־5. בשורת ״בדיוק אחד״ ספרו מספר שמקיים רק אחד מהם; בשורת ״שניהם״ ספרו רק מספר המקיים את שניהם.';
+  return {id:`rules-dec13-${i+1}`,domain:'rules',board,answer,options:countOptions(count,answer,pick),prompt:`${description} בדקו את התווית בכל שורה מחדש. כמה תאים מתאימים בסך הכול?`,explanation:`המספר 5 אינו גדול מ־5. סופרים לפי התווית, גם כשהיא חוזרת בשורות סמוכות. מספר ההתאמות מלמעלה: ${counts.join(', ')}. הסכום הוא ${count}.`};
+}
+
 export const attentionForms: readonly ReasoningForm[] = [
   { id: 'scan', title: 'חיפוש חזותי', description: 'איתור צירופים מדויקים בין מסיחים דומים. הלוחות גדלים בהמשך.', items: targets.map(scanQuestion) },
-  { id: 'rules', title: 'החלפת כללים', description: 'הכלל משתנה משורה לשורה: עוברים בין חיפוש ספרות זוגיות לבין ספרות אי־זוגיות.', items: targets.map((_, i) => ruleQuestion(i)) },
+  { id: 'rules', title: 'החלפת כללים', description: 'הכלל משתנה משורה לשורה: זוגיות, גודל, שלילה ובדיוק תנאי אחד.', items: [...targets.map((_, i) => ruleQuestion(i)),...Array.from({length:12},(_,i)=>expandedRuleQuestion(i))] },
 ];
 
 export type VisualSearchItem = Readonly<{
@@ -148,7 +165,7 @@ function distribute(
   }));
 }
 
-const exactPairs = ['27', '63', '38', '94'];
+const exactPairs = ['27', '63', '38', '94', '46', '82'];
 function exactSearch(round: number) {
   const pair = exactPairs[round];
   return buildVisualItem(
@@ -160,7 +177,7 @@ function exactSearch(round: number) {
   );
 }
 
-const eitherPairs = [['37', '74'], ['16', '81'], ['24', '92'], ['53', '68']];
+const eitherPairs = [['37', '74'], ['16', '81'], ['24', '92'], ['53', '68'], ['26','62'], ['48','84']];
 function eitherSearch(round: number) {
   const [a, b] = eitherPairs[round];
   const distractors = [...new Set([...confusablePairs(a), ...confusablePairs(b)])]
@@ -179,6 +196,8 @@ const uniqueSets = [
   ['39', '93', '36', '96', '63'],
   ['46', '64', '49', '94', '69', '96'],
   ['57', '75', '59', '95', '79', '97'],
+  ['18', '81', '19', '91', '89', '98'],
+  ['34', '43', '38', '83', '48', '84'],
 ];
 function uniqueSearch(round: number) {
   const [unique, ...others] = uniqueSets[round];
@@ -198,7 +217,7 @@ function uniqueSearch(round: number) {
   );
 }
 
-const reversePairs = ['49', '26', '87', '18'];
+const reversePairs = ['49', '26', '87', '18', '53', '92'];
 function reverseSearch(round: number) {
   const clue = reversePairs[round];
   const target = reverse(clue);
@@ -239,7 +258,7 @@ function orderSearch(round: number) {
 }
 
 function visualDimensions(round: number) {
-  return { width: round === 0 ? 4 : 5, height: [3, 4, 4, 5][round] };
+  return { width: round === 0 ? 4 : 5, height: [3, 4, 4, 5, 5, 5][round] };
 }
 
 function visualBoard(round: number, seed: number) {
@@ -329,7 +348,7 @@ const visualShapes = [
 function featureSearch(round: number) {
   const pick = random(5743771 + round * 3917);
   const { width, height } = visualDimensions(round);
-  const shape = visualShapes[round];
+  const shape = visualShapes[round % visualShapes.length];
   const parity = round % 2 === 0 ? 0 : 1;
   const parityLabel = parity === 0 ? 'זוגית' : 'אי־זוגית';
   const digitList = searchDigits.filter(digit => Number(digit) % 2 === parity);
@@ -405,12 +424,17 @@ export const visualSearchItems: readonly VisualSearchItem[] = [
     twinSearch(round), mirrorPositionSearch(round), peakSearch(round), columnRepeatSearch(round),
     featureSearch(round), aboveReverseSearch(round), rowEndingSearch(round),
   ]).flat(),
+  ...[4,5].flatMap(round=>[
+    exactSearch(round),eitherSearch(round),uniqueSearch(round),reverseSearch(round),orderSearch(round),
+    twinSearch(round),mirrorPositionSearch(round),peakSearch(round),columnRepeatSearch(round),
+    featureSearch(round),aboveReverseSearch(round),rowEndingSearch(round),
+  ]),
 ];
 
 /** One board from each kind; the first six form the complete free introduction. */
 export const visualSearchMixedItems: readonly VisualSearchItem[] = [...new Set(visualSearchItems.map(q=>q.kind))].map((kind,i)=>{
   const group=visualSearchItems.filter(q=>q.kind===kind);
-  return group[i%group.length];
+  return group[i%4]; // Preserve the six free starter boards and existing mixed route.
 });
 export const visualSearchStarterItems = visualSearchMixedItems.slice(0,6);
 export function isVisualSearchStarter(items: readonly VisualSearchItem[]) {

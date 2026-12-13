@@ -7,6 +7,8 @@ export interface IQItem {
   prompt: string;
   stimulus?: string;
   board?: number[];
+  boardSize?: number;
+  silhouette?: boolean;
   diagrams?: { label: string; cells: number[] }[];
   optionBoards?: number[][];
   options: string[];
@@ -16,7 +18,7 @@ export interface IQItem {
 
 export interface IQForm {
   id: IQFormId;
-  edition?: 2;
+  edition?: 2 | 3;
   title: string;
   description: string;
   minutes: number;
@@ -435,7 +437,11 @@ function makeSpatial([board, steps]: (typeof boards)[number], index: number): IQ
   };
 }
 
-export function boardDescription(board: number[]): string {
+export function boardDescription(board: number[], size = 3): string {
+  if (size !== 3) {
+    return 'בלוח של ' + size + ' שורות ועמודות, בספירה מלמעלה ומשמאל. ' +
+      board.map(n => 'שורה ' + (Math.floor(n / size) + 1) + ' עמודה ' + (1 + n % size)).join(', ');
+  }
   const rows = ['העליונה', 'האמצעית', 'התחתונה'];
   const cols = ['השמאלית', 'האמצעית', 'הימנית'];
   return board.map((n) => 'המשבצת ' + cols[n % 3] + ' בשורה ' + rows[Math.floor(n / 3)]).join(', ');

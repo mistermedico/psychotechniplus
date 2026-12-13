@@ -7,16 +7,18 @@ const expected = [
   { exact: '63', either: ['16', '81'], reverse: '62' },
   { exact: '38', either: ['24', '92'], reverse: '78' },
   { exact: '94', either: ['53', '68'], reverse: '81' },
+  { exact:'46',either:['26','62'],reverse:'35'},
+  { exact:'82',either:['48','84'],reverse:'29'},
 ];
 
-const originalItems = visualSearchItems.slice(0, 20);
-const expansionItems = visualSearchItems.slice(20);
+const originalItems = visualSearchItems.filter(q=>['exact','either','unique','reverse','order'].includes(q.id.split('-')[1]));
+const expansionItems = visualSearchItems.filter(q=>!originalItems.includes(q));
 
-test('visual search has 48 unique boards, with four rounds of each of 12 mechanics', () => {
-  assert.deepEqual(attentionForms.map(form => form.items.length), [12, 12]);
-  assert.equal(visualSearchItems.length, 48);
-  assert.equal(new Set(visualSearchItems.map(item => item.id)).size, 48);
-  assert.equal(new Set(visualSearchItems.map(item => JSON.stringify(item.board))).size, 48);
+test('visual search has 72 unique boards, with six rounds of each of 12 mechanics', () => {
+  assert.deepEqual(attentionForms.map(form => form.items.length), [12, 24]);
+  assert.equal(visualSearchItems.length, 72);
+  assert.equal(new Set(visualSearchItems.map(item => item.id)).size, 72);
+  assert.equal(new Set(visualSearchItems.map(item => JSON.stringify(item.board))).size, 72);
   const counts = new Map();
   for (const item of visualSearchItems) {
     counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
@@ -26,13 +28,13 @@ test('visual search has 48 unique boards, with four rounds of each of 12 mechani
     assert.ok(item.board.flatMap(row => row.tokens).every(token => format.test(token)));
     const area = item.board.length * width;
     const round = Number(item.id.at(-1)) - 1;
-    assert.equal(area, (originalItems.includes(item) ? [12, 15, 20, 25] : [12, 20, 20, 25])[round]);
+    assert.equal(area, (originalItems.includes(item) ? [12, 15, 20, 25,25,25] : [12, 20, 20, 25,25,25])[round]);
     assert.ok(item.targets.length > 0 && item.targets.length < area);
     assert.deepEqual(item.targets, [...new Set(item.targets)].sort((a, b) => a - b));
     assert.ok(item.targets.every(index => Number.isInteger(index) && index >= 0 && index < area));
   }
   assert.equal(counts.size, 12);
-  assert.ok([...counts.values()].every(count => count === 4));
+  assert.ok([...counts.values()].every(count => count === 6));
 });
 
 test('original answer keys match their five rules and each row count', () => {
@@ -69,9 +71,9 @@ test('original answer keys match their five rules and each row count', () => {
   }
 });
 
-const shapeRules = [['○', 0], ['△', 1], ['□', 0], ['◇', 1]];
+const shapeRules = [['○', 0], ['△', 1], ['□', 0], ['◇', 1], ['○',0], ['△',1]];
 test('expansion answer keys are independently solved from board coordinates and clues', () => {
-  assert.equal(expansionItems.length, 28);
+  assert.equal(expansionItems.length, 42);
   for (const item of expansionItems) {
     const [, mechanic, round] = item.id.split('-');
     const rows = item.board.map(row => row.tokens);

@@ -18,10 +18,10 @@ const durations = { memory: 35, reaction: 30, pressure: 45, switching: 40, codin
 
 // Run the actual screen's handlers and effects with deterministic hooks and a
 // controllable clock. Native rendering, StoreKit and AdMob remain device tests.
-function lab({ premium = true, admin = false, native = false } = {}) {
+function lab({ premium = true, admin = false, native = false, advanced } = {}) {
   let now = 1000, cursor = 0, dirty = true, tree, live = true, timerId = 0, seed = 42;
   const slots = [], pending = [], layoutPending = [], timers = new Map(), listeners = new Set(), modules = new Map();
-  const user = { isPremium: premium }, administrator = { isAdmin: admin };
+  const user = { isPremium: premium, userId:'fixture-owner' }, administrator = { isAdmin: admin };
   const calls = { begins: 0, reports: [], ads: 0, routes: [], alerts: [], afterUnmount: 0 };
   let styles;
   const depsEqual = (a, b) => a && b && a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
@@ -73,7 +73,7 @@ function lab({ premium = true, admin = false, native = false } = {}) {
   const userHook = Object.assign(() => user, { getState: () => user });
   const adminHook = Object.assign(() => administrator, { getState: () => administrator });
   const nativeMocks = {
-    Alert: { alert(...args) { calls.alerts.push(args); } }, AppState: appState, Platform: { OS: native ? 'ios' : 'web' },
+    Alert: { alert(...args) { calls.alerts.push(args); } }, AppState: appState, Platform: { OS: native ? 'ios' : 'web' }, BackHandler:{addEventListener(){return {remove(){}};}},
     Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
     useWindowDimensions: () => ({ width: 320, height: 680 }),
     StyleSheet: { create(value) { styles = value; return value; }, flatten: value => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)) },
@@ -82,6 +82,7 @@ function lab({ premium = true, admin = false, native = false } = {}) {
     react: React, 'react-native': nativeMocks, 'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ bottom: 0 }) },
     'expo-router': { router: { push(route) { calls.routes.push(route); }, back() { calls.routes.push('back'); } } },
+    '@react-navigation/native':{usePreventRemove(){}},
   };
   const local = new Map([
     ['store/userStore.ts', { useUserStore: userHook }], ['store/adminStore.ts', { useAdminStore: adminHook }],
@@ -91,6 +92,7 @@ function lab({ premium = true, admin = false, native = false } = {}) {
     ['components/PerformanceAccessCard.tsx', { PerformanceAccessCard: 'PerformanceAccessCard' }],
     ['lib/ads.ts', { async showInterstitialAfterSession() { calls.ads++; } }],
   ].map(([key, value]) => [resolve(root, key), value]));
+  if(!advanced)local.set(resolve(root,'components/AdvancedLabGame.tsx'),{AdvancedLabGame:'AdvancedLabGame'});
   const FakeDate = class extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } };
   const fakeMath = Object.create(Math);
   fakeMath.random = () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -117,12 +119,12 @@ function lab({ premium = true, admin = false, native = false } = {}) {
     if (typeof node.type === 'function') return expand(node.type(node.props));
     return { ...node, props: { ...node.props, children: (node.props.children ?? []).map(expand) } };
   }
-  const Screen = load('app/cognitive-lab.tsx').default;
+  const Screen = advanced?load('components/AdvancedLabGame.tsx').AdvancedLabGame:load('app/cognitive-lab.tsx').default;
   function flush() {
     let renders = 0;
     while (dirty && live) {
       assert.ok(++renders < 30, 'render loop');
-      dirty = false; cursor = 0; tree = expand(Screen());
+      dirty = false; cursor = 0; tree = expand(Screen(advanced?{game:advanced,onExit(){calls.routes.push('advanced-exit');}}:undefined));
       while (layoutPending.length) layoutPending.shift()();
       while (pending.length) pending.shift()();
     }
@@ -152,13 +154,66 @@ function lab({ premium = true, admin = false, native = false } = {}) {
   function state(value) { appState.currentState = value; for (const callback of listeners) callback(value); flush(); }
   function unmount() { live = false; for (const slot of slots) slot?.cleanup?.(); }
   flush();
-  return { calls, report, user, administrator, load, styles, styled, text, nodes, press, button, pressText, open, advance, state, unmount, styleHas, refresh() { dirty = true; flush(); }, commitAfter(ms) { now += ms; flush(); }, start(id) { open(id); pressText('התחל אימון'); } };
+  return { calls, report, user, administrator, load, styles, styled, text, nodes, press, button, pressText, open, advance, state, unmount, styleHas, time:()=>now, run:()=>slots.find(s=>s?.current?.rounds)?.current, refresh() { dirty = true; flush(); }, commitAfter(ms) { now += ms; flush(); }, start(id) { open(id); pressText('התחל אימון'); } };
 }
 
 function correctReactionCell(f) {
   const cells = f.styled('reactionCell');
   return cells.find(node => cells.filter(other => f.text(other) === f.text(node)).length === 1);
 }
+
+for(const game of ['reverse-memory','n-back','go-no-go'])for(const level of [1,2,3,4])test(`new ${game} level ${level}: native handlers complete and persist split metrics; repeats cannot count`,()=>{
+ const f=lab({advanced:game,native:true});f.pressText(`רמה ${level}`);f.pressText('התחלת האימון');
+ for(let limit=0;!f.run().finished&&limit<35;limit++){
+  let r=f.run(),q=r.rounds[r.index];
+  if(r.stage==='show')f.advance(q.showMs+80);
+  r=f.run();q=r.rounds[r.index];
+  if(q.kind==='reverse'){
+   for(const v of [...q.values].reverse()){f.advance(110);f.press(q.mode==='positions'?f.styled('cell')[Number(v)]:f.styled('token').find(n=>f.text(n)===v));}
+   const submit=f.button('הגשת הרצף');f.press(submit);submit.props.onPress();f.refresh();
+  }else{
+   if(!q.warmup){
+    f.advance(120);
+    if(q.kind==='nback'||q.target){const button=f.button(q.kind==='gonogo'?'להגיב':q.target?'כן — תואם':'לא — שונה');f.press(button);button.props.onPress();f.refresh();}
+   }
+   f.advance(Math.max(0,f.run().deadline-f.time())+80);
+  }
+ }
+ assert.equal(f.run().finished,true);assert.equal(f.calls.reports.length,1);
+ const report=f.calls.reports[0];assert.equal(report.cognitiveMetrics.game,game);assert.equal(report.cognitiveMetrics.level,level);assert.equal(report.correct,report.total);assert.equal(report.score,100);
+ assert.equal(report.total,game==='reverse-memory'?8:game==='n-back'?27-(level===4?1:level):24);
+ assert.equal(f.calls.ads,0);f.advance(99999);assert.equal(f.calls.reports.length,1);
+ const previous=f.run().rounds.map(q=>JSON.stringify(q));f.pressText('אימון חדש');f.pressText('התחלת האימון');assert.notDeepEqual(f.run().rounds.map(q=>JSON.stringify(q)),previous);
+});
+test('new lab access uses latest entitlement and all levels are selectable',()=>{
+ for(const game of ['reverse-memory','n-back','go-no-go']){
+  const f=lab({advanced:game,premium:false,native:true});f.pressText('רמה 4');f.pressText('התחלת האימון');assert.equal(f.calls.begins,0);assert.equal(f.calls.routes[0].params.module,game);
+  f.user.isPremium=true;f.refresh();f.pressText('התחלת האימון');assert.equal(f.run().metrics.level,4);
+ }
+});
+test('new lab pause excludes background time from already accepted response latency and deadline',()=>{
+ const f=lab({advanced:'go-no-go',native:true});f.pressText('התחלת האימון');
+ while(!f.run().rounds[f.run().index].target)f.advance(2400);
+ f.advance(300);f.pressText('להגיב');const r=f.run(),elapsed=r.responseAt-r.stimulusAt,index=r.index;
+ f.state('background');f.advance(60000);assert.equal(f.run().index,index);f.state('active');f.pressText('המשך אימון');assert.equal(f.run().responseAt-f.run().stimulusAt,elapsed);
+ f.advance(2400);assert.equal(f.run().metrics.responseTimeMsTotal,elapsed);
+});
+test('new lab rejects stale round taps, saves no switched-account result, and retries report failure',()=>{
+ const f=lab({advanced:'n-back',native:true});f.pressText('התחלת האימון');f.advance(2900);
+ const old=f.button('כן — תואם');f.advance(2900);const before=f.run().response;old.props.onPress();f.refresh();assert.equal(f.run().response,before);
+ f.user.userId='different-owner';f.refresh();assert.equal(f.calls.reports.length,0);assert.ok(f.button('התחלת האימון'));
+ const g=lab({advanced:'go-no-go',native:true});g.report.fail=true;g.pressText('התחלת האימון');g.advance(100000);assert.equal(g.calls.reports.length,1);assert.ok(g.button('ניסיון שמירה נוסף'));g.pressText('ניסיון שמירה נוסף');assert.equal(g.calls.reports.length,1);assert.equal(g.report.status,'saved');
+});
+test('new reverse positions preserve a four-column LTR grid; native background blocks input',()=>{
+ const f=lab({advanced:'reverse-memory',native:true});f.pressText('רמה 3');f.pressText('התחלת האימון');assert.equal(f.styled('cell').length,16);assert.equal(f.styles.grid.direction,'ltr');
+ f.advance(3300);const cell=f.styled('cell')[0];f.state('background');cell.props.onPress();f.refresh();assert.deepEqual(f.run().response,[]);f.unmount();f.advance(99999);assert.equal(f.calls.afterUnmount,0);
+});
+test('all three advanced games are reachable from the normal menu and remain premium gated',()=>{
+ for(const [id,title] of [['reverse-memory','זיכרון הפוך'],['n-back','N-Back'],['go-no-go','Go/No-Go']]){
+  const f=lab();f.press(f.styled('gameCard').find(n=>f.text(n).includes(title)));assert.equal(f.nodes(n=>n.type==='AdvancedLabGame')[0]?.props.game,id);
+  const locked=lab({premium:false});locked.press(locked.styled('gameCard').find(n=>locked.text(n).includes(title)));assert.equal(locked.calls.routes[0].params.module,id);assert.equal(locked.nodes(n=>n.type==='AdvancedLabGame').length,0);
+ }
+});
 
 function assertReactionAverage(f, expected) {
   const summary = f.styled('instructions').map(f.text).find(value => value.startsWith('זמן תגובה ממוצע:'));

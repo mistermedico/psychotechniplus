@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { constructionItems as bank } from '../data/constructionTests.ts';
+import {loadLocalTs} from './lib/load-local-ts.mjs';
+const {constructionItems:bank}=loadLocalTs('data/constructionTests.ts');
 
-test('construction bank has 28 original, balanced, valid items with four interaction types', () => {
-  assert.equal(bank.length, 28);
+test('construction bank has 56 original, balanced, valid items with four interaction types', () => {
+  assert.equal(bank.length, 56);
   assert.equal(new Set(bank.map(x=>x.id)).size, bank.length);
   assert.equal(new Set(bank.map(x=>x.prompt)).size, bank.length);
   assert.deepEqual(new Set(bank.map(x=>x.type)),new Set(['order','set','grid','number']));
   assert.equal(new Set(bank.map(x=>x.label)).size,7);
-  for(const label of new Set(bank.map(x=>x.label))) assert.equal(bank.filter(x=>x.label===label).length,4);
+  for(const label of new Set(bank.map(x=>x.label))) assert.equal(bank.filter(x=>x.label===label).length,8);
   for(const x of bank){
     assert.ok(x.explanation.length>=30,x.id);
     if(x.type==='number'){assert.ok(Number.isFinite(x.correct),x.id);continue;}
