@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {constructionItems} from '../data/constructionTests.ts';
+import {loadLocalTs} from './lib/load-local-ts.mjs';
+const {constructionItems}=loadLocalTs('data/constructionTests.ts');
 import {visualSearchItems} from '../data/attentionTests.ts';
-import {reasoningForms} from '../data/reasoningTests.ts';
+const {reasoningForms}=loadLocalTs('data/reasoningTests.ts');
 import {hitScore,scoreVisual,parsePracticeNumber,constructionGrade,constructionGradeCategory,scoreConstruction,multipleChoiceDetail,percent} from '../data/practiceScoring.ts';
 
 test('visual index separates over-marking from missing targets and deduplicates marks',()=>{
@@ -12,10 +13,10 @@ test('visual index separates over-marking from missing targets and deduplicates 
   const under=hitScore([1],[1,3]); assert.equal(under.coverage,0.5); assert.equal(under.precision,1); assert.equal(under.fraction,2/3);
   const wrong=hitScore([2,4],[1,3]); assert.equal(wrong.fraction,0); assert.equal(wrong.falseMarks,2);
   const blank=scoreVisual(visualSearchItems,[]);
-  assert.equal(blank.skipped,48);assert.equal(blank.coverage,0);assert.equal(blank.precision,null);assert.equal(blank.index,0);
+  assert.equal(blank.skipped,72);assert.equal(blank.coverage,0);assert.equal(blank.precision,null);assert.equal(blank.index,0);
   const all=scoreVisual(visualSearchItems,visualSearchItems.map(q=>q.targets));
-  assert.equal(all.exact,48);assert.equal(all.byKind.length,12);assert.equal(all.index,1);
-  assert.equal(all.byKind.reduce((n,k)=>n+k.total,0),48);
+  assert.equal(all.exact,72);assert.equal(all.byKind.length,12);assert.equal(all.index,1);
+  assert.equal(all.byKind.reduce((n,k)=>n+k.total,0),72);
 });
 test('numeric input accepts decimals and ordinary fractions, not units, zero divisions or truncated input',()=>{
   for(const [value,wanted] of [['3/4',.75],[' -3 / 4 ',-.75],['0,75',.75],['−2',-2],['.5',.5],['10',10],['0',0]])
@@ -40,11 +41,11 @@ test('construction gives transparent partial credit without counting a partial a
   assert.equal(constructionGrade(num,'bad input').complete,false);
   assert.equal(constructionGrade(num,'bad input').skipped,false);
   const result=scoreConstruction(constructionItems,constructionItems.map(q=>q.correct));
-  assert.equal(result.correct,28);
+  assert.equal(result.correct,56);
   assert.equal(result.byType.length,7);
   assert.equal(result.byDomain.length,4);
   assert.equal(result.index,1);
-  assert.equal(scoreConstruction(constructionItems,[]).skipped,28);
+  assert.equal(scoreConstruction(constructionItems,[]).skipped,56);
   const mixed=scoreConstruction([order,grid,num],[order.correct.slice(0,1),null,'bad']);
   assert.deepEqual([mixed.correct,mixed.partial,mixed.skipped,mixed.wrong],[0,1,1,1]);
 });

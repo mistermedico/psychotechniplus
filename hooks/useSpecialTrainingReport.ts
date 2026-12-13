@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUserStore } from '../store/userStore';
 import { makeTrainingId, saveTrainingReport, type ReportKind, type TrainingReport } from '../lib/trainingReports';
 
-type Summary = Pick<TrainingReport, 'title' | 'total' | 'correct' | 'skipped' | 'score'> & { durationMs?: number };
+type Summary = Pick<TrainingReport, 'title' | 'total' | 'correct' | 'skipped' | 'score' | 'cognitiveMetrics'> & { durationMs?: number };
 type Attempt = { id: string; userId: string; startedAt: string; saved: boolean; report?: TrainingReport; pending?: Promise<boolean> };
 export type ReportSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reasoningForms, scoreReasoning } from '../data/reasoningTests.ts';
+import {loadLocalTs} from './lib/load-local-ts.mjs';
+const {reasoningForms,scoreReasoning}=loadLocalTs('data/reasoningTests.ts');
 import { minutesForForm, remainingMs, timerText } from '../data/reasoningClock.ts';
 
 test('only IQ forms have time limits; the absolute deadline survives delayed ticks',()=>{
-  assert.deepEqual(reasoningForms.map(f=>minutesForForm(f.id)),[20,18,16,14]);
+  assert.deepEqual(reasoningForms.map(f=>minutesForForm(f.id)),[20,18,16,14,20,20,16]);
   assert.equal(minutesForForm('scan'),undefined);
   assert.equal(minutesForForm('rules'),undefined);
   assert.equal(minutesForForm('toString'),undefined);
@@ -19,7 +20,7 @@ test('advanced challenge has 16 new items with equal domain and option coverage'
   const f=reasoningForms.find(f=>f.id==='expert');
   assert.equal(f.items.length,16);
   const all=reasoningForms.flatMap(f=>f.items);
-  assert.equal(new Set(all.map(q=>q.id)).size,88);
+  assert.equal(new Set(all.map(q=>q.id)).size,152);
   assert.deepEqual([0,1,2,3].map(n=>f.items.filter(q=>q.answer===n).length),[4,4,4,4]);
   for(const q of f.items){
     assert.equal(new Set(q.options).size,4,q.id);

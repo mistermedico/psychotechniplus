@@ -4,6 +4,7 @@ import { saveSessionRecord, type SessionRecord } from './db';
 import type { TrainingAnswer } from '../utils/trainingEngine';
 import { mergeReportEntry,retainReportEntries,validReportMetrics } from '../utils/trainingSafety';
 import {decodeStoredArray,pendingOldestFirst,withDeadline} from '../utils/trainingReliability';
+import {validCognitiveMetrics,type CognitiveMetrics} from '../data/advancedLab';
 
 export type ReportKind = 'practice' | 'cognitive' | 'reasoning' | 'visual' | 'construction';
 export type TrainingReport = {
@@ -11,6 +12,7 @@ export type TrainingReport = {
   startedAt: string; completedAt: string; total: number; correct: number; skipped: number;
   score: number | null; durationMs: number; answers?: TrainingAnswer[];
   canonicalSaved?: boolean;
+  cognitiveMetrics?: CognitiveMetrics;
 };
 type LocalEntry = { report: TrainingReport; remoteSaved: boolean; pendingSession?: SessionRecord };
 const keyFor = (userId:string) => '@psychotechniplus/trainingReports:v1:' + encodeURIComponent(userId);
@@ -27,6 +29,7 @@ function isValidReport(value:unknown,userId:string):value is TrainingReport {
     && typeof r.startedAt==='string'&&typeof r.completedAt==='string'
     && [r.total,r.correct,r.skipped,r.durationMs].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0)
     && validReportMetrics(r)
+    && (r.cognitiveMetrics===undefined||validCognitiveMetrics(r.cognitiveMetrics))
     && (!r.answers||(Array.isArray(r.answers)&&r.answers.length<=500&&r.answers.every(a=>a&&typeof a.questionId==='string'&&typeof a.isCorrect==='boolean'&&Number.isFinite(a.questionDifficulty)&&Number.isFinite(a.timeSpent))));
 }
 async function readEntries(userId:string,strict=false):Promise<LocalEntry[]> {

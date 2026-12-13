@@ -6,8 +6,8 @@ export const FREE_LAB_MODULES = ['memory', 'reaction', 'pressure', 'switching', 
 export const FREE_REASONING_MODULES = ['a', 'rules', 'visual'] as const;
 export const FREE_VISUAL_SEARCH_LIMIT = 6;
 
-const LAB_MODULES = [...FREE_LAB_MODULES, 'spatial', 'inhibition', 'dual'];
-const REASONING_MODULES = [...FREE_REASONING_MODULES, 'b', 'c', 'expert', 'construction', 'visual-advanced'];
+const LAB_MODULES = [...FREE_LAB_MODULES, 'spatial', 'inhibition', 'dual', 'reverse-memory', 'n-back', 'go-no-go'];
+const REASONING_MODULES = [...FREE_REASONING_MODULES, 'b', 'c', 'expert', 'd', 'e', 'challenge', 'construction', 'visual-advanced'];
 
 export function canAccessPerformanceModule(
   area: PerformanceArea,

@@ -1,3 +1,4 @@
+import { expandedConstructionItems } from './constructionExpansion';
 type ConstructionDomain = 'verbal' | 'logic' | 'numeric' | 'spatial';
 type Common = Readonly<{
   id: string;
@@ -138,6 +139,6 @@ const numbers: readonly ConstructionItem[]=[
     explanation:'32 דוברים לפחות שפה אחת. בסכום 27 ועוד 29 הדוברים את שתיהן נספרו פעמיים; מחסרים 32 מ־56 ומקבלים 24.'},
 ];
 
-export const constructionItems: readonly ConstructionItem[] = Array.from({length:4},(_,i)=>[
+export const constructionItems: readonly ConstructionItem[] = [...Array.from({length:4},(_,i)=>[
   procedures[i], precedence[i], rotations[i], matches[i], comprehension[i], numbers[i], paths[i],
-]).flat();
+]).flat(), ...expandedConstructionItems];

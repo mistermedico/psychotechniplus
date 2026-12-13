@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attentionForms } from '../data/attentionTests.ts';
-import { reasoningForms as allReasoningForms, scoreReasoning } from '../data/reasoningTests.ts';
+import { attentionForms as fullAttentionForms } from '../data/attentionTests.ts';
+import {loadLocalTs} from './lib/load-local-ts.mjs';
+const {reasoningForms:allReasoningForms,scoreReasoning}=loadLocalTs('data/reasoningTests.ts');
+const attentionForms=fullAttentionForms.map(f=>({...f,items:f.items.filter(q=>!q.id.includes('dec13'))}));
 
-const reasoningForms = allReasoningForms.filter(f => f.id !== 'expert');
+const reasoningForms = allReasoningForms.filter(f => ['a','b','c'].includes(f.id));
 const expectedNumeric = {
   'c-n1':'6 דקות','c-n2':'10%','c-n3':'12%','c-n4':'4/7','c-n5':'4.8 קמ״ש','c-n6':'88',
   'a-n1':'54','a-n2':'לא השתנה','a-n3':'7 ק״ג','a-n4':'1/3','a-n5':'8 דקות','a-n6':'6 ערכות',

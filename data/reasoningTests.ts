@@ -1,3 +1,4 @@
+import { expandedReasoningForms } from './reasoningExpansion';
 export const reasoningDomains = {
   verbal: 'חשיבה מילולית',
   logic: 'הסקה לוגית',
@@ -23,7 +24,7 @@ export type ReasoningQuestion = {
   optionGrids?: readonly Grid[];
   gridSize?: 3 | 4;
 };
-export type ReasoningForm = { id: 'a' | 'b' | 'c' | 'expert' | 'scan' | 'rules'; title: string; description?: string; items: ReasoningQuestion[] };
+export type ReasoningForm = { id: 'a' | 'b' | 'c' | 'expert' | 'd' | 'e' | 'challenge' | 'scan' | 'rules'; title: string; description?: string; items: ReasoningQuestion[] };
 const letters = ['א', 'ב', 'ג', 'ד'] as const;
 const moves: Record<Move, { label: string; tip: string; map: (r: number, c: number) => number }> = {
   cw: { label: 'סיבוב של 90° בכיוון השעון', tip: 'כל תא עובר לעמודה הנספרת מימין לפי השורה המקורית שלו; העמודה המקורית (משמאל) קובעת את השורה החדשה מלמעלה.', map: (r,c) => c * 3 + 2-r },
@@ -187,6 +188,7 @@ export const reasoningForms: readonly ReasoningForm[] = [
   layered('x-s4',2,[0,2,4,5,9,11,14],'turn'),
  ]},
 
+ ...expandedReasoningForms,
 ];
 
 export function scoreReasoning(form: ReasoningForm, answers: ReadonlyArray<number | null>) {

@@ -65,6 +65,13 @@ export function TrainingHistory(){
         {open&&<View style={{gap:8,paddingTop:8}}>
           <Text style={styles.note}>{report.kind==='practice'?'נכונות':'נכונות מלאות'}: {report.correct} · ללא תשובה: {report.skipped}</Text>
           <Text style={styles.note}>זמן כולל: {Math.round(report.durationMs/1000)} שניות</Text>
+          {report.cognitiveMetrics&&<>
+            <Text style={styles.title}>מדדי המשחק · רמה {report.cognitiveMetrics.level}</Text>
+            {report.cognitiveMetrics.game==='reverse-memory'
+              ? <Text style={styles.note}>רצפים נכונים: {report.cognitiveMetrics.sequenceCorrect} · שגויים: {report.cognitiveMetrics.sequenceWrong} · לא הושלמו: {report.cognitiveMetrics.omissions}{'\n'}מיקומים נכונים: {report.cognitiveMetrics.positionCorrect} מתוך {report.cognitiveMetrics.positionTotal}</Text>
+              : <Text style={styles.note}>פגיעות: {report.cognitiveMetrics.hits} · לחיצות שווא: {report.cognitiveMetrics.falseAlarms} · דחיות נכונות: {report.cognitiveMetrics.correctRejections}{'\n'}תשובת ״לא״ למטרה: {report.cognitiveMetrics.misses} · {report.cognitiveMetrics.game==='go-no-go'?'מטרות ללא לחיצה':'סבבים ללא תשובה'}: {report.cognitiveMetrics.omissions}</Text>}
+            <Text style={styles.note}>{report.cognitiveMetrics.timedHits?`זמן ממוצע לתגובה נכונה: ${Math.round(report.cognitiveMetrics.responseTimeMsTotal/report.cognitiveMetrics.timedHits)} מילישניות`:'אין תגובות נכונות למדידת זמן.'} · השוו רק לאותו משחק ולאותה רמה.</Text>
+          </>}
           {report.kind==='practice'&&report.canonicalSaved===false&&<Text style={styles.note}>נשמר במכשיר, ממתין לאימות שמירה בחשבון.</Text>}
           {!!report.answers?.length&&<>
             <Text style={styles.title}>מדדי פתרון</Text>
