@@ -3,7 +3,7 @@
 The bounded positive-integer domains are part of each visible question, rather
 than an arbitrary computational cutoff. Explanations exhibit countermodels.
 """
-from quantitative_common import q
+from quantitative_common import ROWS, q
 
 LABELS={
     'first':'נתון (1) לבדו מספיק; נתון (2) לבדו אינו מספיק',
@@ -15,9 +15,18 @@ LABELS={
 
 
 def ds(sub,slug,band,prompt,s1,s2,result,why,domain,target,pred1,pred2,base='True',skill='algebra_linear'):
-    keys=['first','second','joint', 'both' if result=='both' else 'neither']
+    keys=list(LABELS)
     if result not in keys:
         raise AssertionError(result)
+    # Four choices cannot contain all five outcomes. Rotate the omitted wrong
+    # outcome independently of the key, so merely seeing "both" does not reveal
+    # the answer. Count the current rows rather than retaining mutable state,
+    # since authored_rows() can rebuild the complete bank in the same process.
+    index=sum(row['group']=='sufficiency' for row in ROWS)
+    omitted=index % len(keys)
+    if keys[omitted]==result:
+        omitted=(omitted+1) % len(keys)
+    keys.pop(omitted)
     q('sufficiency',sub,slug,skill,band,
       prompt+'\n(1) '+s1+'\n(2) '+s2+'\nאיזו טענה נכונה לגבי היכולת לקבוע תשובה יחידה לשאלה?',
       LABELS[result],[LABELS[k] for k in keys if k!=result],why,
