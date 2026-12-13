@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const {TAXONOMY_SKILLS:skills,TAXONOMY_SUBSKILLS:subs}=loadLocalTs('data/questionTaxonomy.ts');
 const {auditPsychotechnicQuestion}=loadLocalTs('utils/questionQuality.ts');
+const {ensureSpatialVisualAssets}=loadLocalTs('utils/spatialVisualAssets.ts');
 const [dir,digest,deletedJson]=process.argv.slice(2);
 const fixtureOnly=digest==='--verify-only';
 const deleted=fixtureOnly?[]:JSON.parse(deletedJson);
@@ -41,7 +42,7 @@ for(const [subject,quota] of Object.entries(quotas)){
    assert.equal(options.length,4,id);
    assert.ok(options.every(o=>!!o.imageUrl) || options.every(o=>!o.imageUrl),id);
    assert.equal(options.find(o=>o.isCorrect)?.id,correct_answer,id);
-   const question_type=subject==='spatial'?(options.every(o=>o.imageUrl)?'shapes':'multiple_choice'):
+   const question_type=subject==='spatial'?'shapes':
      subject==='verbal'&&reading_passage?'reading_comprehension':subject;
    const taxonomy={method:'authoring_blueprint',skillId:skill.id,version:1,domainId:topic_id,
      evidence:sub.label,familyId:subskillId+':'+family,confidence:1,subskillId,
@@ -51,8 +52,13 @@ for(const [subject,quota] of Object.entries(quotas)){
      question_text,reading_passage,media_url,media_type,options,correct_answer,explanation,difficulty,
      access_level,validation_status:'validated',smart_practice_eligible:true,general_practice_eligible:true,
      explanation_image_url,taxonomy};
-   const issues=auditPsychotechnicQuestion({questionText:question_text,targetIds:row.target_ids,topicId:topic_id,
-     questionType:question_type,options,correctAnswer:correct_answer,explanation,difficulty,mediaUrl:media_url});
+   // Exercise the same normalization as rowToQuestion before filtering the bank.
+   const normalized=ensureSpatialVisualAssets({id,questionText:question_text,targetIds:row.target_ids,topicId:topic_id,
+     subtopicId:subskillId,questionType:question_type,options,correctAnswer:correct_answer,explanation,difficulty,
+     mediaUrl:media_url,mediaType:media_type,explanationImageUrl:explanation_image_url});
+   assert.equal(normalized.correctAnswer,correct_answer,id);
+   assert.deepEqual(normalized.options,options,id);
+   const issues=auditPsychotechnicQuestion(normalized);
    assert.deepEqual(issues,[],id);
    counts[difficulty<4?0:difficulty<8?1:2]++;
    if(access_level==='free')counts[3]++;
@@ -77,6 +83,6 @@ for(const [id,r] of report.results)for(const message of r.warnings??[]){
 const payload=JSON.stringify(checked);
 // This snapshot includes answer images and all solution stages. Static verification
 // does not create an import artifact or supply any live database credentials.
-assert.equal(createHash('sha256').update(payload).digest('hex'),'f1a83489443017815bf621c5dfa919fff4e9b963d51a29af16c6c466c4515f1d');
+assert.equal(createHash('sha256').update(payload).digest('hex'),'f3293dae6b60314264e535e88dc9f1418488bfbf1bbe909f30020d9ffe7f9c62');
 if(!fixtureOnly)fs.writeFileSync(path.join(dir,'reviewed.json'),payload);
 console.log('600 questions pass production readiness checks and import guard.');

@@ -13,7 +13,7 @@ The question bank and the app have separate release paths. The bank contains 600
 
 The CI step “Verify the 1.2.0 question bank, training content and interactive games” runs all four generators into a temporary directory followed by independent solution, SVG and app-readiness tests. The final --verify-only command checks the SHA-256 of the canonical 600 records without producing an import file. The digest includes explanation images and answer options. Difficulty labels are editorial estimates. The app reports IQ practice scores as raw scores.
 
-For the spatial set, 146 records have illustrated options with text. The corresponding combined text and image advisory is expected and covered by the spatial solver and diagram comparison. The other 54 use text choices alongside the central figure.
+All 200 spatial records have illustrated options with text. The combined text and image advisory is expected and covered by the spatial solver and diagram comparison. Preparation includes the app's spatial normalization step before checking each row for practice eligibility.
 
 ## Preparing an import
 
