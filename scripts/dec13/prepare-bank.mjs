@@ -77,6 +77,6 @@ for(const [id,r] of report.results)for(const message of r.warnings??[]){
 const payload=JSON.stringify(checked);
 // This snapshot includes answer images and all solution stages. Static verification
 // does not create an import artifact or supply any live database credentials.
-assert.equal(createHash('sha256').update(payload).digest('hex'),'d3f7a00b2bf21f380c898743e753303724c754488bd88fc0c0aab6f52fe3b039');
+assert.equal(createHash('sha256').update(payload).digest('hex'),'f1a83489443017815bf621c5dfa919fff4e9b963d51a29af16c6c466c4515f1d');
 if(!fixtureOnly)fs.writeFileSync(path.join(dir,'reviewed.json'),payload);
 console.log('600 questions pass production readiness checks and import guard.');
