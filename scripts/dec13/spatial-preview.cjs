@@ -20,4 +20,9 @@ for (let j = 0; j < rows.length; j += 20) {
     const chunk = rows.slice(j, j + 20);
     fs.writeFileSync(path.join(out, `contact-${String(j / 20 + 1).padStart(2, '0')}.html`), page('תרשימי שאלות ופתרונות', `<div class="contact">${chunk.map(q => `<article><div class="meta">${q.id}</div><p>${esc(q.family)}</p><img alt="שאלה" src="${q.media_url}"><img alt="פתרון" src="${q.explanation_image_url}"><a href="${q.id}.html">שאלה מלאה</a></article>`).join('')}</div>`).replace('max-width:800px', 'max-width:1500px'));
 }
-console.log(JSON.stringify({ directory: path.resolve(out), individualPages: rows.length, familyPages: families.length, contactSheets: 10 }));
+const numericOrNamed = rows.filter(q=>['hidden_cubes','opposite_faces','cube_roll','required_station','reflected_ray','rotation_or_reflection'].includes(q.family));
+for (let j=0;j<numericOrNamed.length;j+=9) {
+    const body=numericOrNamed.slice(j,j+9).map(q=>`<article><div class="meta">${q.id} · ${q.family} · answer ${q.correct_answer}</div><div class="options" style="grid-template-columns:repeat(4,1fr)">${q.options.map(o=>`<div class="option ${o.isCorrect?'correct':''}"><p>${esc(o.id)} · ${esc(o.text)}</p><img alt="איור תשובה" style="height:170px;object-fit:contain" src="${o.imageUrl}"></div>`).join('')}</div></article>`).join('');
+    fs.writeFileSync(path.join(out,`answer-contact-${String(j/9+1).padStart(2,'0')}.html`),page('חלופות מצוירות — ביקורת',body).replace('max-width:800px','max-width:1400px'));
+}
+console.log(JSON.stringify({ directory: path.resolve(out), individualPages: rows.length, familyPages: families.length, contactSheets: 10, answerContactSheets:6 }));

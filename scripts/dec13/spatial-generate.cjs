@@ -345,6 +345,21 @@ function exampleSpec(r, i, family) {
     return { model, prompt: `בשתי דוגמאות מופעלת אותה פעולה סביב מרכז מסגרת 5×5: 1 הופך ל־2, ו־3 הופך ל־4. ${prompt} ${GRID_NOTE}`, panels: [BOARD(a, n, '1'), BOARD(aa, n, '2'), BOARD(b, n, '3'), BOARD(bb, n, '4'), ...extra], choices, steps, explanation: `שתי הדוגמאות מזהות את הפעולה: ${opText[op]}. ${family === 'inverse_examples' ? 'כדי לשחזר את המקור צריך להפעיל את הפעולה ההפוכה, ולא לחזור אוטומטית על אותה פעולה.' : 'מפעילים תחילה רק את הפעולה שנלמדה; הפעולה השנייה עדיין לא בוצעה במצב הביניים.'} התאים המבוקשים הם ${coords(correct, n)}. תרשימי הפתרון מראים את הסדר ומאפשרים להפעיל שוב את הפעולה קדימה כדי לבדוק שמתקבלת התוצאה הנתונה.` };
 }
 const BUILD = { views: heightSpec, hidden_cubes: extremumSpec, sections: sectionSpec, opposite_faces: oppositeSpec, folded_orientation: orientationSpec, cube_roll: rollSpec, double_fold: foldSpec, diagonal_fold: foldSpec, overlapping_layers: foldSpec, required_station: routeSpec, viewpoint: viewpointSpec, reflected_ray: raySpec, missing_piece: pieceSpec, tiling: tilingSpec, assembly: assemblySpec, silhouette: silhouetteSpec, hidden_shape: hiddenSpec, negative_mask: maskSpec, matrix_xor: (r, i) => xorMatrix(r, i, false), matrix_row_column: rowColumnSpec, matrix_two_missing: (r, i) => xorMatrix(r, i, true), inverse_examples: exampleSpec, intermediate_examples: exampleSpec, rotation_or_reflection: exampleSpec };
+function answerPanels(model, value) {
+    if (model.type === 'extremum' || model.type === 'route')
+        return [{ quantity: { unit: model.type === 'extremum' ? 'cubes' : 'steps', value } }];
+    if (model.type === 'opposite' || model.type === 'roll')
+        return [{ w: 1, h: 1, cells: [0], values: [value] }];
+    if (model.type === 'ray')
+        return [{ n: model.n, mirrors: model.mirrors, exitPort: value }];
+    if (model.type === 'infer_op') {
+        // Demonstrate the proposed operation on a separate asymmetric marker,
+        // not on either solved example from the question.
+        const marker = [0, 4, 8, 9];
+        return [BOARD(marker, 4, '1'), BOARD(transform(marker, 4, value), 4, '2')];
+    }
+    throw Error(`Missing visual answer representation: ${model.type}`);
+}
 function generate(seed = 20261213) {
     const r = rng(seed), rows = [], proof = [], seen = new Set, seenFigures = new Set;
     for (const [family, count, basic, mid, subskillId] of PLAN) {
@@ -371,10 +386,11 @@ function generate(seed = 20261213) {
                 throw Error(`Four options required: ${family}`);
             const choices = [...sourceChoices.slice(1)];
             choices.splice(answer, 0, sourceChoices[0]);
+            const renderedOptions = choices.map(c => c.panels || answerPanels(spec.model, c.value));
             const difficulty = i < basic ? 1 + i % 3 : i < basic + mid ? 4 + i % 4 : 8 + i % 3;
-            const row = { id: `exp26_spatial_${String(index + 1).padStart(3, '0')}`, subskillId, family, question_text: spec.prompt, options: choices.map((c, j) => ({ id: S.ids[j], text: c.panels ? `${c.text} ${['א׳', 'ב׳', 'ג׳', 'ד׳'][j]}` : c.text, isCorrect: j === answer, ...(c.panels ? { imageUrl: image(c.panels) } : {}) })), correct_answer: S.ids[answer], explanation: `התשובה היא אפשרות ${['א׳', 'ב׳', 'ג׳', 'ד׳'][answer]}. ${spec.explanation}`, media_url: image(spec.panels, { columns: spec.columns || Math.min(2, spec.panels.length) }), media_type: 'image', explanation_image_url: image(spec.steps), difficulty, access_level: index % 10 < 3 ? 'free' : 'premium' };
+            const row = { id: `exp26_spatial_${String(index + 1).padStart(3, '0')}`, subskillId, family, question_text: spec.prompt, options: choices.map((c, j) => ({ id: S.ids[j], text: c.panels ? `${c.text} ${['א׳', 'ב׳', 'ג׳', 'ד׳'][j]}` : c.text, isCorrect: j === answer, imageUrl: image(renderedOptions[j]) })), correct_answer: S.ids[answer], explanation: `התשובה היא אפשרות ${['א׳', 'ב׳', 'ג׳', 'ד׳'][answer]}. ${spec.explanation}`, media_url: image(spec.panels, { columns: spec.columns || Math.min(2, spec.panels.length) }), media_type: 'image', explanation_image_url: image(spec.steps), difficulty, access_level: index % 10 < 3 ? 'free' : 'premium' };
             rows.push(row);
-            proof.push({ id: row.id, model: spec.model, optionValues: choices.map(c => c.value), panels: spec.panels, optionPanels: choices.map(c => c.panels || null), steps: spec.steps });
+            proof.push({ id: row.id, model: spec.model, optionValues: choices.map(c => c.value), panels: spec.panels, optionPanels: renderedOptions, steps: spec.steps });
         }
     }
     return { rows, proof };

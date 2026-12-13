@@ -45,3 +45,21 @@ test('SVG audit rejects a shifted cell and a wrong puncture center', () => {
     text=text.replace(/(<circle data-hole="2" cx=")([\d.]+)/,(_,prefix,x)=>prefix+(Number(x)-5));
     assert.throws(()=>diagram('data:image/svg+xml;utf8,'+encodeURIComponent(text),[p]));
 });
+
+test('numeric spatial alternatives bind the visible multiplier to the unit graphic', () => {
+    for (const unit of ['cubes','steps']) {
+        const p={quantity:{unit,value:12}},uri=image([p]);
+        assert.doesNotThrow(()=>diagram(uri,[p]));
+        const changed=decodeURIComponent(uri.slice(uri.indexOf(',')+1)).replace('>× 12<','>× 21<');
+        assert.throws(()=>diagram('data:image/svg+xml;utf8,'+encodeURIComponent(changed),[p]));
+    }
+});
+
+test('ray alternatives mark the specified side and coordinate with an outward arrow', () => {
+    for (const exitPort of ['N2','S4','W1','E5']) {
+        const p={n:5,mirrors:{7:'/'},exitPort},uri=image([p]);
+        assert.doesNotThrow(()=>diagram(uri,[p]));
+        const changed=decodeURIComponent(uri.slice(uri.indexOf(',')+1)).replace(`data-exit="${exitPort}"`,`data-exit="N5"`);
+        assert.throws(()=>diagram('data:image/svg+xml;utf8,'+encodeURIComponent(changed),[p]));
+    }
+});

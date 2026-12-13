@@ -219,7 +219,31 @@ function solve(m, options) {
 function svg(uri) { assert(uri.startsWith('data:image/svg+xml;utf8,')); const s = decodeURIComponent(uri.slice(uri.indexOf(',') + 1)); assert(s.startsWith('<svg ') && s.endsWith('</svg>')); assert(!/NaN|Infinity|undefined|<script|https?:\/\//.test(s.replace('http://www.w3.org/2000/svg', ''))); return s; }
 function attrs(text) { return Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]])); }
 function diagram(uri, panels) { const s = svg(uri), groups = [...s.matchAll(/<g data-panel="(\d+)">([\s\S]*?)<\/g>/g)]; assert.equal(groups.length, panels.length); groups.forEach((g, j) => { const p = panels[j]; if (p.question)
-    return; if (p.iso) {
+    return; if (p.quantity) {
+    const label = g[2].match(/<text ([^>]*data-quantity[^>]*)>(.*?)<\/text>/);
+    assert(label, 'Quantity graphic has a visible multiplier');
+    assert.equal(Number(attrs(label[1])['data-quantity']), p.quantity.value);
+    assert.equal(label[2], `× ${p.quantity.value}`);
+    assert(Number.isInteger(p.quantity.value) && p.quantity.value > 0);
+    if (p.quantity.unit === 'cubes') {
+        const faces = [...g[2].matchAll(/<polygon ([^>]+)\/>/g)].map(m => attrs(m[1]));
+        assert.deepEqual(faces.map(a => a['data-unit']), ['cube-top','cube-left','cube-right']);
+        for (const a of faces) {
+            const pts = a.points.split(' ').map(s => s.split(',').map(Number));
+            assert.equal(pts.length, 4);
+            assert(pts.flat().every(Number.isFinite));
+            assert(Math.abs(pts.reduce((v,[x,y],i) => v+x*pts[(i+1)%4][1]-y*pts[(i+1)%4][0],0)) > 1);
+        }
+    } else {
+        assert.equal(p.quantity.unit, 'steps');
+        const edge = attrs(g[2].match(/<path ([^>]*data-unit="step"[^>]*)\/>/)[1]);
+        const [x1,y1,x2,y2] = edge.d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+        assert(x2 > x1 && y1 === y2);
+        const points = [...g[2].matchAll(/<circle ([^>]+)\/>/g)].map(m => attrs(m[1]));
+        assert.deepEqual(points.map(a=>[Number(a.cx),Number(a.cy)]),[[x1,y1],[x2,y2]]);
+    }
+    return;
+} if (p.iso) {
     const w = p.w, h = p.h, expected = [];
     p.iso.forEach((height, cell) => { for (let z = 0; z < height; z++) {
         if (Math.floor(cell / w) === h - 1 || p.iso[cell + w] <= z)
@@ -251,6 +275,15 @@ function diagram(uri, panels) { const s = svg(uri), groups = [...s.matchAll(/<g 
     const poly = attrs(g[2].match(/<polyline ([^>]+)\/>/)[1]), points = poly.points.split(' ').map(s => s.split(',').map(Number));
     assert.equal(points.length, p.path.length);
     points.forEach(([x, y], k) => { const at = p.path[k]; assert(Math.abs(x - x0 - (at % w + .5) * size) < 1e-6); assert(Math.abs(y - y0 - (Math.floor(at / w) + .5) * size) < 1e-6); });
+} if (p.exitPort) {
+    const exit = attrs(g[2].match(/<path ([^>]*data-exit[^>]*)\/>/)[1]);
+    assert.equal(exit['data-exit'], p.exitPort);
+    const [xa,ya,xb,yb] = exit.d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+    const k=Number(p.exitPort.slice(1))-.5;
+    if (p.exitPort[0]==='N') { assert(Math.abs(xa-x0-k*size)<1e-6&&xa===xb); assert(ya>y0&&yb<y0); }
+    if (p.exitPort[0]==='S') { assert(Math.abs(xa-x0-k*size)<1e-6&&xa===xb); assert(ya<y0+h*size&&yb>y0+h*size); }
+    if (p.exitPort[0]==='W') { assert(Math.abs(ya-y0-k*size)<1e-6&&ya===yb); assert(xa>x0&&xb<x0); }
+    if (p.exitPort[0]==='E') { assert(Math.abs(ya-y0-k*size)<1e-6&&ya===yb); assert(xa<x0+w*size&&xb>x0+w*size); }
 } }); }
 function bindFacts(m, p) { switch (m.type) {
     case 'view':
@@ -308,8 +341,23 @@ function bindFacts(m, p) { switch (m.type) {
         break;
 } }
 function bindOption(m, value, panels, text) {
+    if (typeof value === 'number' && (m.type==='extremum'||m.type==='route')) assert.equal(Number(text.match(/\d+/)[0]),value);
+    if (m.type==='opposite'||m.type==='roll') assert.equal(text,`פאה ${value}`);
     if (panels) {
-        if (m.type === 'view_match') assert.deepEqual(panels[0].values, value);
+        if (m.type==='extremum'||m.type==='route') assert.deepEqual(panels,[{quantity:{unit:m.type==='extremum'?'cubes':'steps',value}}]);
+        else if (m.type==='opposite'||m.type==='roll') { assert.deepEqual(panels[0].values,[value]); assert.deepEqual(panels[0].cells,[0]); assert.equal(panels[0].w,1); assert.equal(panels[0].h,1); }
+        else if (m.type==='ray') {
+            assert.equal(panels[0].exitPort,value); assert.deepEqual(panels[0].mirrors,m.mirrors); assert.equal(panels[0].n,m.n);
+            const names={N:'הצלע העליונה, עמודה',S:'הצלע התחתונה, עמודה',W:'הצלע השמאלית, שורה',E:'הצלע הימנית, שורה'};
+            assert.equal(text,`${names[value[0]]} ${value.slice(1)}`);
+        }
+        else if (m.type==='infer_op') {
+            assert.equal(panels.length,2); assert.deepEqual(panels[0].cells,[0,4,8,9]); assert.equal(panels[0].n,4); assert.equal(panels[1].n,4);
+            assert(eq(panels[1].cells,map(panels[0].cells,4,value)));
+            const names={I:'ללא שינוי',CW:'סיבוב של 90° בכיוון השעון',CCW:'סיבוב של 90° נגד כיוון השעון',HALF:'סיבוב של 180°',V:'שיקוף ביחס לציר אנכי',H:'שיקוף ביחס לציר אופקי',D:'שיקוף באלכסון מהפינה השמאלית העליונה לימנית התחתונה',A:'שיקוף באלכסון מהפינה הימנית העליונה לשמאלית התחתונה'};
+            assert.equal(text,names[value]);
+        }
+        else if (m.type === 'view_match') assert.deepEqual(panels[0].values, value);
         else if (m.type === 'paper') assert(eq(panels[0].holes, value));
         else if (m.type === 'viewpoint') assert.deepEqual(panels[0].cells, [value]);
         else if (m.type === 'tiling') assert(eq(panels[0].cells, value.cells));

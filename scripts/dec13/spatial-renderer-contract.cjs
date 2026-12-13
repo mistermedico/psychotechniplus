@@ -40,6 +40,22 @@ function check(uri) {
     return size;
 }
 const rows = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const spatial = compile(path.join(repo, 'utils/spatialVisualAssets.ts'));
+const title = compile(path.join(repo, 'utils/svgTitle.ts'));
+const quality = compile(path.join(repo, 'utils/questionQuality.ts'), { './svgTitle': title });
+for (const q of rows) {
+    // Match rowToQuestion before its real readiness gate. In particular,
+    // topic_spatial is normalized to shapes even if the database says otherwise.
+    const prepared = spatial.ensureSpatialVisualAssets({
+        id:q.id,topicId:'topic_spatial',targetIds:['target_psychometric'],
+        questionType:q.options.every(o=>o.imageUrl)?'shapes':'multiple_choice',
+        questionText:q.question_text,mediaUrl:q.media_url,mediaType:q.media_type,
+        explanationImageUrl:q.explanation_image_url,options:q.options,
+        correctAnswer:q.correct_answer,explanation:q.explanation,difficulty:q.difficulty,
+    });
+    assert.equal(prepared.questionType, 'shapes');
+    assert.equal(quality.auditPsychotechnicQuestion(prepared).length, 0, `${q.id}: ${quality.auditPsychotechnicQuestion(prepared).join('; ')}`);
+}
 let assets = 0;
 const sizes = new Set();
 for (const q of rows) for (const uri of [q.media_url, q.explanation_image_url, ...q.options.map(o => o.imageUrl)].filter(Boolean)) {
@@ -52,4 +68,4 @@ assert.equal(util.svgXmlFromUri('data:image/svg+xml;utf8,' + encodeURIComponent(
 check('data:image/svg+xml;utf8,' + encodeURIComponent(unicode));
 assert.equal(util.svgXmlFromUri('data:image/svg+xml;utf8,%3Csvg%bad'), null);
 assert.throws(() => parser.parse('<svg><rect></svg>'));
-console.log(JSON.stringify({ questions: rows.length, assets, nativeAndWebSharedDecoder: 'passed without Buffer/atob/TextDecoder globals', installedReactNativeSvgParser: 'passed', unicodeUtf8: 'passed', malformedInputsRejected: true, intrinsicSizes: [...sizes], limitation: 'Native host drawing and application layout require separate browser/simulator integration checks' }, null, 2));
+console.log(JSON.stringify({ questions: rows.length, assets, actualSpatialNormalizationAndReadiness: 'passed', nativeAndWebSharedDecoder: 'passed without Buffer/atob/TextDecoder globals', installedReactNativeSvgParser: 'passed', unicodeUtf8: 'passed', malformedInputsRejected: true, intrinsicSizes: [...sizes], limitation: 'Native host drawing and application layout require separate browser/simulator integration checks' }, null, 2));

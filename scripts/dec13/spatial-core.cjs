@@ -61,6 +61,15 @@ function board(p, x, y, width, height, index) {
     let out = `<g data-panel="${index}"><text x="${x + width - 15}" y="${y + 22}" font-family="Arial" font-size="20" font-weight="700" fill="${C.paper}" text-anchor="end">${esc(p.label || index + 1)}</text>`;
     if (p.question)
         return out + `<text x="${x + width / 2}" y="${y + height / 2 + 25}" text-anchor="middle" font-family="Arial" font-size="64" fill="${C.mark}">?</text></g>`;
+    if (p.quantity) {
+        const cx = x + width * .28, cy = y + height / 2, u = 36;
+        if (p.quantity.unit === 'cubes') {
+            out += `<polygon data-unit="cube-top" points="${cx},${cy-u} ${cx+u},${cy-u/2} ${cx},${cy} ${cx-u},${cy-u/2}" fill="#93C5FD" stroke="${C.paper}" stroke-width="2"/><polygon data-unit="cube-left" points="${cx-u},${cy-u/2} ${cx},${cy} ${cx},${cy+u} ${cx-u},${cy+u/2}" fill="#60A5FA" stroke="${C.paper}" stroke-width="2"/><polygon data-unit="cube-right" points="${cx},${cy} ${cx+u},${cy-u/2} ${cx+u},${cy+u/2} ${cx},${cy+u}" fill="#2563EB" stroke="${C.paper}" stroke-width="2"/>`;
+        } else {
+            out += `<path data-unit="step" d="M ${cx-u} ${cy} L ${cx+u} ${cy}" stroke="${C.mark}" stroke-width="5"/><circle cx="${cx-u}" cy="${cy}" r="7" fill="${C.paper}"/><circle cx="${cx+u}" cy="${cy}" r="7" fill="${C.paper}"/>`;
+        }
+        return out + `<text data-quantity="${p.quantity.value}" x="${x+width*.66}" y="${cy+20}" text-anchor="middle" font-family="Arial" font-size="62" font-weight="700" fill="${C.paper}">× ${p.quantity.value}</text></g>`;
+    }
     if (p.iso) {
         const max = Math.max(...p.iso, 1), unit = Math.min((width - 44) / (w + h), (height - 78) / (max + (w + h) / 2)), ox = x + width / 2 + (h - w) * unit / 2, oy = y + 35 + max * unit;
         const pt = ([a, b, c]) => [ox + (a - b) * unit, oy + (a + b) * unit / 2 - c * unit];
@@ -106,6 +115,12 @@ function board(p, x, y, width, height, index) {
     }
     if (p.front)
         out += arrow(x0 + w * s / 2, y0 + h * s + 19, 0, -16);
+    if (p.exitPort) {
+        const side = p.exitPort[0], at = Number(p.exitPort.slice(1)) - 1;
+        const [cx, cy, dx, dy] = side === 'N' ? [x0+(at+.5)*s,y0,0,-1] : side === 'S' ? [x0+(at+.5)*s,y0+h*s,0,1] : side === 'W' ? [x0,y0+(at+.5)*s,-1,0] : [x0+w*s,y0+(at+.5)*s,1,0];
+        out += `<path data-exit="${p.exitPort}" d="M ${cx-dx*16} ${cy-dy*16} L ${cx+dx*20} ${cy+dy*20}" stroke="${C.mark}" stroke-width="5" fill="none"/>`;
+        out += arrow(cx, cy, dx*20, dy*20);
+    }
     for (const f of p.folds || []) {
         let xa, ya, xb, yb;
         if (f.type === 'x') {

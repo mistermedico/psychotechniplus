@@ -26,7 +26,7 @@ async function main() {
             report.screenshots.push(file);
             console.log(`Captured ${name}`);
         }
-        const files = fs.readdirSync(directory).filter(f => f.endsWith('.html') && !/^(index|contact-|exp26_)/.test(f));
+        const files = fs.readdirSync(directory).filter(f => f.endsWith('.html') && !/^(index|contact-|answer-contact-|exp26_)/.test(f));
         for (const width of report.widths) {
             await page.setViewportSize({ width, height: 844 });
             for (const file of files) {
