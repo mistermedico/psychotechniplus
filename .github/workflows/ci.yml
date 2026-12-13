@@ -60,6 +60,20 @@ jobs:
       - name: Validate newly added question pack
         run: node --test scripts/verify-training-coverage.mjs
 
+      - name: Verify the 1.2.0 question bank, training content and interactive games
+        run: |
+          node --test scripts/verify-dec13-local-content.mjs scripts/dec13/spatial-test.cjs
+          output="$RUNNER_TEMP/expansion"
+          node scripts/dec13/logic.cjs "$output"
+          node scripts/dec13/verbal.cjs "$output"
+          python3 -B scripts/dec13/quantitative_generate.py --output "$output/quantitative.json"
+          python3 -B scripts/dec13/quantitative_verify.py --artifact "$output/quantitative.json"
+          node scripts/dec13/quantitative_media.mjs --artifact "$output/quantitative.json"
+          node scripts/dec13/spatial-generate.cjs "$output/spatial.json"
+          node scripts/dec13/spatial-verify.cjs "$output/spatial.json"
+          node scripts/dec13/spatial-renderer-contract.cjs "$output/spatial.json"
+          node scripts/dec13/prepare-bank.mjs "$output" --verify-only
+
       - name: Web build
         run: npm run build:web
 
