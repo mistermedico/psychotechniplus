@@ -22,6 +22,8 @@ import { canShowAdsForUser, showInterstitialAfterSession } from '../lib/ads';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { PremiumUpgradeCard } from '../components/PremiumUpgradeCard';
 import { summarizeBehavior } from '../utils/trainingEngine';
+import { personalResult } from '../utils/guidedPractice';
+import { trackGrowth } from '../lib/growth';
 import { ownerOfSource } from '../utils/trainingSafety';
 import { canAccessQuestion } from '../lib/accessControl';
 
@@ -89,6 +91,13 @@ export default function Results() {
   const total = reviewSession?.answers.length ?? 0;
   const correct = reviewSession?.answers.filter(answer => answer.isCorrect).length ?? 0;
   const timeSpent = reviewSession?.answers.reduce((sum, answer) => sum + answer.timeSpent, 0) ?? 0;
+  const guided=reviewSession?.guidedStarter===true;
+  const advice=personalResult(reviewSession?.answers??[],topic?.name??'הנושא הזה');
+  const scrollRef=useRef<ScrollView>(null);
+  const reviewY=useRef(0);
+  const statsY=useRef(0);
+  const resultTracked=useRef('');
+  useEffect(()=>{if(guided&&reviewSession&&resultTracked.current!==reviewSession.id){resultTracked.current=reviewSession.id;trackGrowth('starter_result');}},[guided,reviewSession?.id]);
   const isSimulationReview = reviewSession?.mode === 'simulation';
   const passingScore = isSimulationReview
     ? safeInt(String(reviewSession?.simulation?.passingScore ?? template?.passingScore ?? examSettings.defaultPassingScore), 60, 0, 100)
@@ -136,12 +145,12 @@ export default function Results() {
 
 
   useEffect(() => {
-    if (!reviewSession || !canShowAdsForUser(isPremium, isAdmin)) return;
+    if (!reviewSession || guided || !canShowAdsForUser(isPremium, isAdmin)) return;
     const timer = setTimeout(() => {
       showInterstitialAfterSession().catch(() => null);
     }, 1300);
     return () => clearTimeout(timer);
-  }, [isPremium, isAdmin, reviewSession?.id]);
+  }, [isPremium, isAdmin, reviewSession?.id,guided]);
 
   const avgTime = total > 0 ? Math.round(timeSpent / total) : 0;
 
@@ -181,6 +190,7 @@ export default function Results() {
     <LinearGradient colors={['#060912', '#0D1425', '#1A0F2E']} style={{ flex: 1 }}>
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]}
         showsVerticalScrollIndicator={false}
@@ -207,7 +217,7 @@ export default function Results() {
           </Animated.View>
 
           <View style={[styles.performanceBadge, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
-            <Text style={styles.performanceText}>{label}</Text>
+            <Text style={styles.performanceText}>{guided?'כל שאלה היא הזדמנות ללמוד':label}</Text>
           </View>
 
           {isSimulationReview && passingScore !== null && (
@@ -235,17 +245,25 @@ export default function Results() {
           )}
         </LinearGradient>
 
+        {!isSimulationReview&&<View style={styles.personalCard}>
+          <Text accessibilityRole="header" style={styles.personalTitle}>{guided?'התוצאה האישית הראשונה שלך':advice.title}</Text>
+          <Text style={styles.personalCopy}>{correct} מתוך {total} תשובות נכונות ב{topic?.name??'אימון הזה'}. {guided?'זו נקודת פתיחה לתרגול, ולא אבחון או ציון IQ.':''}</Text>
+          <Text style={styles.personalCopy}>{advice.focus}</Text>
+          <Pressable accessibilityRole="button" style={styles.personalButton} onPress={()=>scrollRef.current?.scrollTo({y:statsY.current+reviewY.current,animated:!reducedMotion})}><Text style={styles.personalButtonText}>{advice.mistakes||advice.skipped?'בואו נבין את התשובות':'לקריאת דרכי הפתרון'}</Text></Pressable>
+          <Text style={styles.personalCopy}>הצעד הבא: בחרו יעד יומי קטן במסך הבית. חמישה ימים של תרגול קצר מתחילים באימון אחד.</Text>
+          <Pressable accessibilityRole="button" style={styles.personalSecondary} onPress={()=>router.replace('/(tabs)')}><Text style={styles.personalLink}>לתוכנית האימון שלי ←</Text></Pressable>
+        </View>}
         {/* ── Main stats ── */}
-        <Animated.View style={{ opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }] }}>
+        <Animated.View onLayout={event=>{statsY.current=event.nativeEvent.layout.y;}} style={{ opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }] }}>
           <View style={styles.statsGrid}>
             <StatCard icon="✅" label="נכון" value={`${correct}/${total}`} color={Colors.success} />
             <StatCard icon="⏱️" label="זמן ממוצע" value={formatTime(avgTime)} color={Colors.primary} />
-            {(!isSimulationReview || examSettings.showPercentileRankInResults) && (
+            {!guided&&(!isSimulationReview || examSettings.showPercentileRankInResults) && (
               <StatCard icon="📊" label="מדד פנימי" value={`${percentile}%`} color={Colors.accent} />
             )}
           </View>
 
-          {(!isSimulationReview || examSettings.showDetailedScoreBreakdown) && (
+          {!guided&&(!isSimulationReview || examSettings.showDetailedScoreBreakdown) && (
             <>
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionSub}>BREAKDOWN</Text>
@@ -260,7 +278,7 @@ export default function Results() {
             </>
           )}
 
-          {(!isSimulationReview || examSettings.showPercentileRankInResults) && (
+          {!guided&&(!isSimulationReview || examSettings.showPercentileRankInResults) && (
             <View style={styles.percentileCard}>
               <Text style={styles.percentileTitle}>📊 מדד ביצוע פנימי</Text>
               <Text style={styles.percentileDesc}>
@@ -281,7 +299,7 @@ export default function Results() {
                 <Text style={styles.sectionSub}>REVIEW</Text>
                 <Text style={styles.sectionTitle}>פתרונות והסברים</Text>
               </View>
-              <View style={styles.reviewList}>
+              <View style={styles.reviewList} onLayout={event=>{reviewY.current=event.nativeEvent.layout.y;}}>
                 {reviewSession.questions.map((q, index) => (
                   <ReviewQuestionCard
                     key={q.id}
@@ -335,12 +353,12 @@ export default function Results() {
             />
           )}
 
-          <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="session" />
-          <SponsoredOfferCard
+          {!guided&&<AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="session" />}
+          {!guided&&<SponsoredOfferCard
             isPremium={isPremium}
             isAdmin={isAdmin}
             completedSessions={completedSessions}
-          />
+          />}
         </Animated.View>
       </ScrollView>
 
@@ -357,6 +375,7 @@ export default function Results() {
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            if(guided){router.replace('/(tabs)');return;}
             if (isSimulationReview && trustedTemplateId) {
               router.replace({
                 pathname: '/practice-session',
@@ -374,7 +393,7 @@ export default function Results() {
           style={({ pressed }) => [styles.againBtn, { opacity: pressed ? 0.75 : 1 }]}
         >
           <LinearGradient colors={Colors.gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.againBtnGrad}>
-            <Text style={styles.againBtnText}>{isSimulationReview ? 'נסה סימולציה חדשה ←' : 'שחק שוב ←'}</Text>
+            <Text style={styles.againBtnText}>{guided?'לתוכנית שלי ←':isSimulationReview ? 'נסה סימולציה חדשה ←' : 'תרגול נוסף ←'}</Text>
           </LinearGradient>
         </Pressable>
       </View>
@@ -476,6 +495,12 @@ const recStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  personalCard:{direction:'ltr',marginHorizontal:20,marginBottom:20,padding:18,gap:12,borderRadius:20,borderWidth:1,borderColor:'#35544D',backgroundColor:'#122822'},
+  personalTitle:{textAlign:'right',writingDirection:'rtl',fontFamily:FontFamily.bold,fontSize:22,lineHeight:30,color:'#E2FFF3'},
+  personalCopy:{textAlign:'right',writingDirection:'rtl',fontFamily:FontFamily.regular,fontSize:14,lineHeight:24,color:'#CBDED8'},
+  personalButton:{minHeight:48,justifyContent:'center',borderRadius:13,backgroundColor:'#A7E5CB',padding:12},
+  personalButtonText:{textAlign:'right',writingDirection:'rtl',fontFamily:FontFamily.bold,color:'#10251D',fontSize:15},
+  personalSecondary:{minHeight:44,justifyContent:'center'},personalLink:{textAlign:'right',writingDirection:'rtl',fontFamily:FontFamily.bold,color:'#A7E5CB',fontSize:15},
   safe: { flex: 1, backgroundColor: 'transparent' },
   scroll: { flex: 1 },
   content: {

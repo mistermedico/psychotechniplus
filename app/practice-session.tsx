@@ -10,6 +10,8 @@ import { useUserStore } from '../store/userStore';
 import { useAdminStore } from '../store/adminStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { fetchQuestionById, fetchQuestions, loadUserSessionHistory } from '../lib/db';
+import { starterQuestions } from '../utils/guidedPractice';
+import { trackGrowth } from '../lib/growth';
 import { buildTrainingPlan, difficultyPool, estimateAbility, prioritizeQuestions, summarizeBehavior, secondsLeft, elapsedMs } from '../utils/trainingEngine';
 import type { HistoryEntry } from '../utils/trainingEngine';
 import { routeParam, ownerOfSource, trainingLimit, advanceExamClock, endExamBreak, examExpired, validExamClock } from '../utils/trainingSafety';
@@ -52,6 +54,7 @@ export default function PracticeSession() {
     challengeId?: string;
     adminPreview?: string;
     resumeSessionId?: string;
+    starter?: string;
   }>();
   const topicId=routeParam(rawParams.topicId),targetId=routeParam(rawParams.targetId),mode=routeParam(rawParams.mode) as SessionMode|undefined;
   const templateId=routeParam(rawParams.templateId),questionLimit=routeParam(rawParams.questionLimit),difficulty=routeParam(rawParams.difficulty);
@@ -175,6 +178,11 @@ export default function PracticeSession() {
       ? requestedMode
       : (challengeQuestionId ? 'speed' : 'practice');
   const isSimulation = effectiveMode === 'simulation';
+  const starterRequested=rawParams.starter==='1'&&effectiveMode==='practice'&&questionLimit==='5'&&!templateId&&!questionId&&!challengeQuestionId;
+  const starterErrorAttempt=useRef(-1);
+  useEffect(()=>{
+    if(starterRequested&&loadError&&starterErrorAttempt.current!==loadAttempt){starterErrorAttempt.current=loadAttempt;trackGrowth('starter_error');}
+  },[starterRequested,loadError,loadAttempt]);
   const isAdminPreview = adminPreview === '1' && isAdmin;
   const hasPremiumAccess = isPremium || isAdminPreview;
   const sessionSourceKey = [
@@ -237,14 +245,15 @@ export default function PracticeSession() {
       const prepared=(practiceSettings.shuffleAnswerOptions||userShuffleOptions)?{...q,options:shuffleOptionsSafely(q.options,shuffleArray,q.explanation)}:q;
       orderById.set(q.id,prepared);return prepared;
     };
-    startSession({ ...config, questions:config.questions.map(stabilize),adaptiveCandidates:config.adaptiveCandidates?.map(stabilize),sourceKey: sessionSourceKey, speedSecondsPerQuestion: effectiveMode==='speed'?Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion)||60):undefined });
+    startSession({ ...config, guidedStarter:starterRequested, questions:config.questions.map(stabilize),adaptiveCandidates:config.adaptiveCandidates?.map(stabilize),sourceKey: sessionSourceKey, speedSecondsPerQuestion: effectiveMode==='speed'?Math.max(1, Number(practiceSettings.speedModeSecondsPerQuestion)||60):undefined });
     const current=usePracticeStore.getState().session;
     const id=current?.sourceKey===sessionSourceKey?current.id:null;
     if(!id){setLoadError(true);return;}
     ownSessionIdRef.current = id;
     setOwnSessionId(id);
+    if(starterRequested)trackGrowth('starter_start');
     setLoadError(false);
-  }, [sessionSourceKey, startSession, effectiveMode, practiceSettings.speedModeSecondsPerQuestion,practiceSettings.shuffleAnswerOptions,userShuffleOptions,userId]);
+  }, [sessionSourceKey, startSession, effectiveMode, practiceSettings.speedModeSecondsPerQuestion,practiceSettings.shuffleAnswerOptions,userShuffleOptions,userId,starterRequested]);
 
   // Fresh selection/reveal state for every new session.
   useEffect(() => {
@@ -716,7 +725,7 @@ export default function PracticeSession() {
       if (cancelled) return;
       const prior = estimateAbility(topicPerformance[topicId ?? '']?.history ?? []).value;
       const ordered = prioritizeQuestions(shuffleArray(questionPool), history, effectiveMode === 'review', Date.now());
-      const plan = buildTrainingPlan(ordered, effectiveLimit, effectiveMode === 'adaptive', prior);
+      const plan = starterRequested ? {questions:starterQuestions(ordered,effectiveLimit),candidates:[]} : buildTrainingPlan(ordered, effectiveLimit, effectiveMode === 'adaptive', prior);
       if (!plan.questions.length) {
         Alert.alert('אין שאלות זמינות', 'לא נמצאו שאלות מאושרות שמתאימות לבחירה. נסה נושא או רמה אחרים.');
         exitToPractice();
@@ -822,7 +831,7 @@ export default function PracticeSession() {
 
   // Auto-advance after answer is revealed — also drives the live countdown banner
   useEffect(() => {
-    if (!revealed || autoAdvanceDelay === 0 || session?.finalizedAt) return;
+    if (!revealed || autoAdvanceDelay === 0 || session?.finalizedAt || session?.guidedStarter) return;
     setAutoAdvanceCountdown(autoAdvanceDelay);
     if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
     autoAdvanceRef.current = setTimeout(() => {
@@ -835,7 +844,7 @@ export default function PracticeSession() {
       if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
       clearInterval(countId);
     };
-  }, [revealed, autoAdvanceDelay, currentQuestionId]);
+  }, [revealed, autoAdvanceDelay, currentQuestionId, session?.guidedStarter, session?.finalizedAt]);
 
   const handleSelect = (optId: string) => {
     const active=usePracticeStore.getState().session;
@@ -858,6 +867,7 @@ export default function PracticeSession() {
     if (!isSimulation && timerRef.current) clearInterval(timerRef.current);
 
     const { isCorrect } = submitAnswer(selectedId);
+    if(useUserStore.getState().totalAnswered===0&&usePracticeStore.getState().session?.answers.length===1)trackGrowth('first_answer');
 
     if (isSimulation) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -879,7 +889,7 @@ export default function PracticeSession() {
     setRevealed(true);
 
     // Only auto-show explanation if setting is on
-    if (showExplanationAuto) {
+    if (showExplanationAuto || session?.guidedStarter) {
       setShowExplanation(true);
       if (reducedMotion) {
         explanationAnim.setValue(1);
@@ -1400,6 +1410,7 @@ export default function PracticeSession() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {session?.guidedStarter&&<View style={{padding:14,marginBottom:12,borderRadius:16,backgroundColor:'#17312C',gap:6}}><Text style={{fontFamily:FontFamily.bold,color:'#C7F4E5',textAlign:'right',writingDirection:'rtl'}}>אימון פתיחה · {session.questions.length} שאלות בקצב שלכם</Text><Text style={{fontFamily:FontFamily.regular,color:'#CBDED8',textAlign:'right',writingDirection:'rtl',lineHeight:22}}>{revealed?'קראו את ההסבר לפני המעבר לשאלה הבאה. כך לומדים גם מתשובה נכונה.':'בחרו תשובה ואז לחצו על אישור. אין ספירה לאחור; אפשר גם לדלג ולחזור להסבר בסיום.'}</Text></View>}
         <QuestionCard
           key={`question-card-${question.id}`}
           question={question}
@@ -1486,12 +1497,12 @@ export default function PracticeSession() {
           </Animated.View>
         )}
 
-        {revealed && !isSimulation && (
+        {revealed && !isSimulation && !session?.guidedStarter && (
           <AdBanner isPremium={isPremium} isAdmin={isAdmin} placement="session" />
         )}
 
         {/* Auto-advance countdown indicator */}
-        {revealed && autoAdvanceDelay > 0 && (
+        {revealed && autoAdvanceDelay > 0 && !session?.guidedStarter && (
           <View style={styles.autoAdvanceBanner}>
             <Text style={styles.autoAdvanceText}>
               ממשיך אוטומטית עוד {autoAdvanceCountdown} שניות...

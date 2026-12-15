@@ -39,6 +39,7 @@ export interface ActiveSession {
   simulation?: SimulationSnapshot;
   speedSecondsPerQuestion?: number;
   finalizedAt?: string;
+  guidedStarter?: boolean;
 }
 
 interface PracticeState {
@@ -55,6 +56,7 @@ interface PracticeState {
     mode: SessionMode;
     questions: Question[];
     initialLevel?: PerformanceLevel;
+    guidedStarter?: boolean;
     sourceKey?: string;
     adaptiveCandidates?: Question[];
     abilityPrior?: number;
@@ -90,7 +92,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   hydratedOwner: null,
   hydrationFailed:false,
 
-  startSession: ({ targetId, topicId, mode, questions, initialLevel = 'beginner', sourceKey, adaptiveCandidates, abilityPrior, simulation, speedSecondsPerQuestion }) => {
+  startSession: ({ targetId, topicId, mode, questions, guidedStarter, initialLevel = 'beginner', sourceKey, adaptiveCandidates, abilityPrior, simulation, speedSecondsPerQuestion }) => {
     const owner=ownerOfSource(sourceKey);
     if(!owner||get().hydratedOwner!==owner||!get().hasHydratedSession||get().hydrationFailed||get().session||!questions.length)return;
     const now = new Date();
@@ -104,6 +106,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         targetId,
         topicId,
         mode,
+        guidedStarter:guidedStarter===true,
         questions: normalizedQuestions,
         currentIndex: 0,
         answers: [],
