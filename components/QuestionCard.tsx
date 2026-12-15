@@ -271,6 +271,9 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
           <View style={styles.optionsContainer} accessibilityRole="radiogroup" accessibilityLabel="אפשרויות תשובה">
             {displayOptions.map((opt, index) => {
               const optDir = detectDir(opt.text);
+              // Position answer controls on the prompt's reading edge. The
+              // direction inside a number or expression stays mathematical.
+              const rightEdge = questionDir === 'rtl' || optDir === 'rtl';
               return (
                 <View key={opt.id}>
                 <Pressable
@@ -283,14 +286,14 @@ export function QuestionCard({ question, selectedId, revealed, onSelect, stableO
                   style={({ pressed }) => [
                     styles.optionBase,
                     getOptionStyle(opt.id),
-                    { direction: 'ltr', flexDirection: optDir === 'rtl' ? 'row-reverse' : 'row' },
+                    { direction: 'ltr', flexDirection: rightEdge ? 'row-reverse' : 'row' },
                     pressed && !revealed && { transform: [{ scale: 0.98 }] },
                   ]}
                 >
                   <View style={[styles.optionIconBox, getOptionStyle(opt.id)]}>
                     <Text style={[getOptionTextStyle(opt.id), scaledText(FontSize.base, 22)]}>{getOptionIcon(opt.id)}</Text>
                   </View>
-                  <Text style={[styles.optionTextBase, getOptionTextStyle(opt.id), scaledText(FontSize.base, 22), { textAlign: textAlign(opt.text), writingDirection: optDir }]}>
+                  <Text style={[styles.optionTextBase, getOptionTextStyle(opt.id), scaledText(FontSize.base, 22), { textAlign: rightEdge ? 'right' : 'left', writingDirection: optDir }]}>
                     {formatQuestionText(opt.text)}
                   </Text>
                   {opt.imageUrl && (

@@ -41,6 +41,13 @@ test('real bank expressions in Hebrew prose have an isolated LTR boundary withou
   assert.equal(formatQuestionText('אנלוגיה: ספר : סופר = ציור : ___'), 'אנלוגיה: ספר : סופר = ציור : ___');
 });
 
+test('Hebrew numeric prefixes and sentence punctuation do not become part of the number', () => {
+  assert.equal(formatQuestionText('כמה הם 20% מ-350?'), 'כמה הם \u206620%\u2069 מ-\u2066350\u2069?');
+  assert.equal(formatQuestionText('האם -350 קטן מ-0?'), 'האם \u2066-350\u2069 קטן מ-\u20660\u2069?');
+  assert.equal(formatQuestionText('מהו x?'), 'מהו \u2066x\u2069?');
+  assert.ok(formatQuestionText('השלימו 1, 2, ?').includes('\u20661, 2, ?\u2069'));
+});
+
 test('answer values cannot reorder their surrounding Hebrew labels', () => {
   const formula = '2/3 - 1/6 = 1/2';
   assert.equal(isolateInlineText(formula), `\u2066${formula}\u2069`);
