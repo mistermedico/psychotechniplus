@@ -18,8 +18,10 @@ export function personalResult(answers: readonly {isCorrect:boolean;isSkipped?:b
   return {
     correct,skipped,mistakes,
     title: correct===answers.length&&answers.length>0?'פתיחה מדויקת. ממשיכים לבנות ביטחון.':'הצעד הראשון כבר מאחוריכם.',
-    focus: skipped>0?`חזרו ל־${skipped} שאלות שדילגתם עליהן וקראו את דרך הפתרון.`
-      :mistakes>0?`בחרו אחת מ־${mistakes} הטעויות ב${topicName}, קראו את ההסבר ונסו להסביר לעצמכם את הכלל.`
+    focus: skipped===1?'חזרו לשאלה שדילגתם עליה וקראו את דרך הפתרון.'
+      :skipped>1?`חזרו ל־${skipped} השאלות שדילגתם עליהן וקראו את דרכי הפתרון.`
+      :mistakes===1?'חזרו לשאלה שטעיתם בה. מה הייתם עושים אחרת אחרי קריאת ההסבר?'
+      :mistakes>1?`בחרו שאלה אחת מתוך ${mistakes} השאלות שטעיתם בהן, קראו את ההסבר ונסו לנסח את הכלל במילים שלכם.`
       :`באימון הבא המשיכו עם ${topicName}. המטרה היא לשמור על הדיוק לפני שמגבירים מהירות.`,
   };
 }

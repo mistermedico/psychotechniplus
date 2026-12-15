@@ -34,7 +34,8 @@ test('local pending report and its remote session are counted once; account swit
 test('result gives a concrete action from mistakes or skips and avoids unsupported ability claims',()=>{
   assert.equal(personalResult([{isCorrect:true},{isCorrect:false},{isCorrect:false,isSkipped:true}],'חשיבה כמותית').mistakes,1);
   assert.match(personalResult([{isCorrect:false,isSkipped:true}],'חשיבה כמותית').focus,/דילגתם/);
-  assert.match(personalResult([{isCorrect:false}],'חשיבה כמותית').focus,/אחת מ־1/);
+  assert.match(personalResult([{isCorrect:false}],'חשיבה כמותית').focus,/לשאלה שטעיתם בה/);
+  assert.match(personalResult([{isCorrect:false},{isCorrect:false}],'חשיבה כמותית').focus,/2 השאלות/);
   assert.match(personalResult([{isCorrect:true}],'חשיבה כמותית').focus,/לשמור על הדיוק/);
 });
 test('daily goals validate restored values and honor the available question cap',()=>{

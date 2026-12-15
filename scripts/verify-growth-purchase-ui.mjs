@@ -95,7 +95,7 @@ test('cancelling premium restore is silent and a retained purchase tap cannot ch
 });
 test('personalized context uses actual saved answers, not invented scores', () => {
   const f = setup('app/paywall.tsx', { user: { totalAnswered: 5, totalSessions: 1, topicPerformance: { topic_logic: { history: [true, false, false, true, false].map(isCorrect => ({ isCorrect })) } } } });
-  assert.match(f.text(), /2 מתוך 5/); assert.match(f.text(), /5 שאלות נענו · 1 אימונים/);
+  assert.match(f.text(), /2 מתוך 5/); assert.match(f.text(), /5 שאלות נענו · אימון אחד הושלם/);
 });
 test('registration needs one password, prevents repeated submit, and returns chosen plan with no automatic purchase', async () => {
   let release; const gate = new Promise(resolve => { release = resolve; });

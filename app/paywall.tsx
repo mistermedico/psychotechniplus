@@ -218,7 +218,7 @@ export default function PaywallScreen() {
               <Text style={styles.heroPremiumBadgeText}>פרימיום</Text>
             </View>
             <Text style={styles.heroSub}>{personalMessage}</Text>
-            {totalAnswered > 0 && <Text style={styles.progressNote}>{totalAnswered} שאלות נענו · {totalSessions} אימונים הושלמו</Text>}
+            {totalAnswered > 0 && <Text style={styles.progressNote}>{totalAnswered === 1 ? 'שאלה אחת נענתה' : `${totalAnswered} שאלות נענו`}{totalSessions === 1 ? ' · אימון אחד הושלם' : totalSessions > 1 ? ` · ${totalSessions} אימונים הושלמו` : ''}</Text>}
           </Animated.View>
 
           {params.returned === '1' && !needsAuth && <Text accessibilityLiveRegion="polite" style={styles.unlockNote}>החשבון מוכן והתוכנית שבחרת נשמרה. הרכישה דורשת אישור נפרד בחנות.</Text>}

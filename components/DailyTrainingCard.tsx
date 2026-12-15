@@ -37,7 +37,7 @@ export function DailyTrainingCard({owner,today,topicName,answered,streak,max,loa
     <View style={s.choices}>{[5,10,15].filter(n=>n<=max).map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={`יעד יומי: ${n} שאלות`} accessibilityState={{selected:goal===n,disabled:!ready||busy}} disabled={!ready||busy} onPress={()=>void choose(n)} style={[s.choice,goal===n&&s.selected]}><Text style={s.choiceText}>{n} שאלות</Text></Pressable>)}</View>
     <Text style={s.copy}>{loading?'טוען את ההתקדמות…':`${Math.min(answered,goal)} מתוך ${goal} תשובות היום${partial?' · לפי האימונים שנשמרו במכשיר':''}`}</Text>
     <View accessibilityRole="progressbar" accessibilityLabel="התקדמות ליעד היומי" accessibilityValue={{min:0,max:goal,now:loading?0:Math.min(answered,goal)}} style={s.track}><View style={[s.fill,{width:`${loading?0:Math.min(100,answered/goal*100)}%`}]}/></View>
-    <Text style={s.small}>{streak>0?`${streak} ימים ברצף. גם אימון קצר ממשיך את ההרגל.`:'אפשר להתחיל רצף חדש היום. כל אימון קצר נחשב.'}</Text>
+    <Text style={s.small}>{streak===1?'יום ראשון ברצף. עוד אימון מחר ימשיך את הרצף.':streak>1?`${streak} ימים ברצף. גם אימון קצר ממשיך את ההרגל.`:'אפשר להתחיל רצף חדש היום. כל אימון קצר נחשב.'}</Text>
     <Pressable accessibilityRole="button" disabled={!ready} accessibilityState={{disabled:!ready}} style={s.button} onPress={()=>{trackGrowth('day_plan_start');onStart(Math.max(1,Math.min(max,done?goal:goal-answered)));}}><Text style={s.buttonText}>{done?'אימון נוסף בקצב שלכם':'מתחילים את האימון היומי'}</Text></Pressable>
     {saved.error&&ready&&<Text accessibilityRole="alert" style={s.small}>לא הצלחנו לשמור את בחירת היעד. אפשר להמשיך להתאמן ולנסות לבחור שוב.</Text>}
   </View>;

@@ -1,5 +1,7 @@
 node_modules/
 .expo/
+supabase/.temp/
+supabase/.branches/
 .tmp-npm-cache/
 dist/
 dist-*/

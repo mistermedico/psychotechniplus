@@ -247,10 +247,10 @@ export default function Results() {
 
         {!isSimulationReview&&<View style={styles.personalCard}>
           <Text accessibilityRole="header" style={styles.personalTitle}>{guided?'התוצאה האישית הראשונה שלך':advice.title}</Text>
-          <Text style={styles.personalCopy}>{correct} מתוך {total} תשובות נכונות ב{topic?.name??'אימון הזה'}. {guided?'זו נקודת פתיחה לתרגול, ולא אבחון או ציון IQ.':''}</Text>
+          <Text style={styles.personalCopy}>{topic?.name ?? 'האימון הזה'} · {total === 1 ? (correct ? 'תשובה נכונה אחת' : 'לא נרשמה תשובה נכונה') : `${correct} מתוך ${total} תשובות נכונות`}. {guided?'התוצאה מתייחסת לתרגול הזה בלבד.':''}</Text>
           <Text style={styles.personalCopy}>{advice.focus}</Text>
           <Pressable accessibilityRole="button" style={styles.personalButton} onPress={()=>scrollRef.current?.scrollTo({y:statsY.current+reviewY.current,animated:!reducedMotion})}><Text style={styles.personalButtonText}>{advice.mistakes||advice.skipped?'בואו נבין את התשובות':'לקריאת דרכי הפתרון'}</Text></Pressable>
-          <Text style={styles.personalCopy}>הצעד הבא: בחרו יעד יומי קטן במסך הבית. חמישה ימים של תרגול קצר מתחילים באימון אחד.</Text>
+          <Text style={styles.personalCopy}>במסך הבית תוכלו לבחור יעד יומי ולעקוב אחרי רצף התרגול שלכם.</Text>
           <Pressable accessibilityRole="button" style={styles.personalSecondary} onPress={()=>router.replace('/(tabs)')}><Text style={styles.personalLink}>לתוכנית האימון שלי ←</Text></Pressable>
         </View>}
         {/* ── Main stats ── */}
