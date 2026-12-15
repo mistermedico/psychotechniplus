@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { loadAdminState } from '../../lib/db';
 import { supabase } from '../../lib/supabase';
 import { Colors } from '../../constants/colors';
+import { OfferResults } from '../../components/OfferResults';
 import { FontFamily, FontSize, Radius, Shadow } from '../../constants/theme';
 
 type AdminEventType = 'first_open' | 'signup' | 'purchase';
@@ -135,7 +136,7 @@ export default function AdminEventsScreen() {
         <LinearGradient colors={['#0F172A', '#1E293B']} style={styles.hero}>
           <Text style={styles.heroTitle}>התקנות ורכישות</Text>
           <Text style={styles.heroSub}>
-            כל פתיחה ראשונה, הרשמה ורכישה נשמרות בענן ומסתנכרנות כאן בזמן אמת.
+            אירועי שימוש ודיווחי רכישה מהאפליקציה. הסיכום לפי עסקה מופיע בהמשך.
           </Text>
           <Text style={styles.heroNote}>
             הערה: Apple אינה שולחת לאפליקציה אירוע הורדה ישיר, לכן התקנה נמדדת לפי פתיחה ראשונה במכשיר.
@@ -143,10 +144,11 @@ export default function AdminEventsScreen() {
           <View style={styles.statsRow}>
             <Stat label="פתיחות ראשונות" value={installs} color={Colors.primaryLight} />
             <Stat label="הרשמות" value={signups} color={Colors.success} />
-            <Stat label="רכישות" value={purchases} color={Colors.warning} />
+            <Stat label="דיווחי רכישה" value={purchases} color={Colors.warning} />
             <Stat label="אירוע אחרון" value={latest} color="#E0E7FF" small />
           </View>
         </LinearGradient>
+        <OfferResults />
 
         <View style={{ backgroundColor: '#151E32', borderRadius: 16, borderWidth: 1, borderColor: '#34415B', padding: 14, gap: 10, marginVertical: 14 }}>
           <Text style={[styles.heroTitle, { fontSize: 20, textAlign: 'right' }]}>משפך פרימיום · 30 ימים</Text>
@@ -157,7 +159,14 @@ export default function AdminEventsScreen() {
             <View key={platform} style={{ backgroundColor: '#202C42', padding: 12, borderRadius: 12, gap: 5 }}>
               <Text style={[styles.heroSub, { fontFamily: FontFamily.bold }]}>{platform === 'ios' ? 'iPhone' : platform === 'web' ? 'דפדפן' : platform === 'android' ? 'Android' : 'אחר'}</Text>
               {[
-                ['upgrade_click','לחיצה על שדרוג'], ['paywall_view','צפייה בפרימיום'], ['plan_select','בחירת תוכנית'], ['auth_required','מעבר להרשמה או כניסה'],
+                ['guest_entered','כניסה כאורח'], ['starter_view','צפייה בתרגול הפתיחה'], ['starter_start','התחלת תרגול פתיחה'],
+                ['first_answer','תשובה ראשונה'], ['starter_result','הגעה לתוצאה אישית'], ['starter_error','שגיאה בתרגול הפתיחה'],
+                ['day_plan_view','צפייה במסלול היומי'], ['day_plan_start','התחלה מהמסלול היומי'], ['day_goal_met','השלמת יעד יומי'],
+                ['upgrade_click','לחיצה על שדרוג'], ['paywall_view','צפייה בפרימיום'], ['iq_view','צפייה במבחני חשיבה'],
+                ['prices_ready','המחירים נטענו'], ['prices_failed','טעינת המחירים נכשלה'], ['plan_select','בחירת תוכנית'],
+                ['intro_monthly','הצגת הטבה חודשית'], ['intro_weekly','הצגת הטבה שבועית'],
+                ['auth_required','מעבר להרשמה או כניסה'], ['auth_start','שליחת טופס הזדהות'], ['auth_success','הזדהות מוצלחת'],
+                ['auth_error','שגיאה בהזדהות'], ['auth_return','חזרה למסך הרכישה'],
                 ['checkout_start','התחלת תשלום'], ['checkout_success','הצלחה לפי האפליקציה'], ['checkout_cancel','ביטול בחנות'],
                 ['checkout_error','שגיאה ברכישה'], ['checkout_unfinished','התחילו תשלום ללא הצלחה מדווחת (24 ש׳+)'], ['paywall_close','סגירת מסך פרימיום'], ['restore_success','שחזור רכישה']
               ].map(([stage,label]) => <View key={stage} style={{ direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

@@ -74,6 +74,9 @@ jobs:
           node scripts/dec13/spatial-renderer-contract.cjs "$output/spatial.json"
           node scripts/dec13/prepare-bank.mjs "$output" --verify-only
 
+      - name: Guided practice, daily goals, checkout, analytics and account changes
+        run: node --test scripts/verify-growth-*.mjs scripts/verify-guided-practice.mjs
+
       - name: Web build
         run: npm run build:web
 
