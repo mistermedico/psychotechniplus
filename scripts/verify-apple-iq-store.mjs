@@ -60,3 +60,9 @@ test('Apple restore user cancellation is distinct from verification failure',asy
   f.native.restore=async()=>{throw Error('offline');};
   await assert.rejects(f.service.restoreIQTests(alice),e=>e instanceof Error && !e.userCancelled);
 });
+
+test('transaction evidence includes only currently owned known products, with real IDs and optional sandbox',async()=>{
+ const f=fixture();f.value={...snapshot(alice,['logic']),transactions:[{productId:catalog.IQ_PRODUCT_IDS.logic,transactionId:'12345',sandbox:true},{productId:catalog.IQ_PRODUCT_IDS.spatial,transactionId:'67890'},{productId:catalog.IQ_PRODUCT_IDS.logic,transactionId:'fake-id'}]};
+ const info=await f.service.refreshVerifiedIQEntitlements(alice);assert.deepEqual(info.transactions,[{productId:catalog.IQ_PRODUCT_IDS.logic,transactionId:'12345',provider:'apple_storekit2',sandbox:true}]);
+ f.value={...snapshot(alice,[],['logic']),transactions:[{productId:catalog.IQ_PRODUCT_IDS.logic,transactionId:'12345',sandbox:true}]};assert.deepEqual((await f.service.refreshVerifiedIQEntitlements(alice)).transactions,[]);
+});

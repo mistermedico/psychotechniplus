@@ -14,6 +14,7 @@ import {
 } from '../lib/purchases';
 import { logger } from '../utils/logger';
 import { useUserStore } from './userStore';
+import { createFunnelJourney, reportPurchaseOutcome } from '../lib/premiumFunnel';
 import { notifyPurchase } from '../lib/adminEmail';
 
 interface PurchaseState {
@@ -27,10 +28,10 @@ interface PurchaseState {
   initialize: (userId?: string) => Promise<void>;
   fetchOfferings: () => Promise<void>;
   purchase: (pkg: PurchasePackage) => Promise<{ success: boolean; cancelled?: boolean; error?: string }>;
-  restore: () => Promise<{ isPremium: boolean; error?: string }>;
+  restore: () => Promise<{ isPremium: boolean; cancelled?: boolean; error?: string }>;
   checkStatus: () => Promise<boolean>;
   refreshCustomerInfo: () => Promise<CustomerInfo | null>;
-  showRevenueCatPaywall: () => Promise<{ purchased: boolean; restored: boolean; error?: string }>;
+  showRevenueCatPaywall: () => Promise<{ purchased: boolean; restored: boolean; cancelled?: boolean; error?: string }>;
   showCustomerCenter: () => Promise<{ success: boolean; error?: string }>;
   logOut: () => Promise<void>;
 }
@@ -95,32 +96,30 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   purchase: async (pkg) => {
     if (get().isPurchasing || get().isRestoring) return { success: false, error: 'פעולת רכישה או שחזור כבר בתהליך' };
     const owner = purchaseOwner();
+    const user = useUserStore.getState();
+    if (!user.userId || user.isGuest) return { success: false, error: 'יש להתחבר לחשבון כדי לרכוש.' };
+    const operationId = createFunnelJourney();
+    const report = (outcome: 'success' | 'cancelled' | 'error', transactionId?: string, sandbox?: boolean) => {
+      if (purchaseOwner() !== owner) return;
+      void Promise.resolve().then(() => reportPurchaseOutcome({ expectedUserId: user.userId, kind: 'premium', action: 'purchase', outcome, operationId, productId: pkg.productIdentifier,
+        evidence: { provider: 'revenuecat', ...(transactionId ? { transactionId } : {}), ...(typeof sandbox === 'boolean' ? { sandbox } : {}) }, ...(outcome === 'error' ? { errorCode: 'store_or_verification_error' } : {}) })).catch(() => {});
+    };
     set({ isPurchasing: true });
     try {
-      const result = await rcPurchase(pkg);
+      const result = await rcPurchase(pkg, user.userId);
       if (purchaseOwner() !== owner) return { success: false, error: accountChanged() };
       if (result.success) {
         syncUserPremium(true);
         set({ customerInfo: result.customerInfo ?? null });
-        const user = useUserStore.getState();
-        notifyPurchase({
-          userId: user.userId,
-          email: user.email,
-          name: user.name,
-          packageId: pkg.identifier,
-          productIdentifier: pkg.productIdentifier,
-          price: pkg.price,
-          priceString: pkg.priceString,
-          isSubscription: pkg.isSubscription,
-          source: 'direct_package_purchase',
-          customerInfo: result.customerInfo,
-        });
+        notifyPurchase({ packageId: pkg.identifier, productIdentifier: pkg.productIdentifier, transactionId: result.transactionId });
         logger.success('purchaseStore:purchase', `Purchase completed: ${pkg.identifier}`);
       }
+      report(result.success ? 'success' : result.cancelled ? 'cancelled' : 'error', result.transactionId, result.sandbox);
       return result;
     } catch (error: unknown) {
       const msg = messageFrom(error);
       logger.error('purchaseStore:purchase', 'Purchase failed', msg);
+      report('error');
       return { success: false, error: msg };
     } finally {
       set({ isPurchasing: false });
@@ -130,12 +129,19 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
   restore: async () => {
     if (get().isRestoring || get().isPurchasing) return { isPremium: false, error: 'פעולת רכישה או שחזור כבר בתהליך' };
     const owner = purchaseOwner();
+    const user = useUserStore.getState();
+    if (!user.userId || user.isGuest) return { isPremium: false, error: 'יש להתחבר לחשבון כדי לשחזר.' };
+    const operationId = createFunnelJourney();
+    const report = (outcome: 'success' | 'cancelled' | 'error') => {
+      if (purchaseOwner() !== owner) return;
+      void Promise.resolve().then(() => reportPurchaseOutcome({ expectedUserId: user.userId, kind: 'premium', action: 'restore', outcome, operationId, evidence: { provider: 'revenuecat' }, ...(outcome === 'error' ? { errorCode: 'restore_failed' } : {}) })).catch(() => {});
+    };
     set({ isRestoring: true });
     try {
-      const result = await restorePurchases();
+      const result = await restorePurchases(user.userId);
       if (purchaseOwner() !== owner) return { isPremium: false, error: accountChanged() };
       // Transport/store errors must not revoke a previously known entitlement.
-      if (result.error) return result;
+      if (result.error || result.cancelled) { report(result.cancelled ? 'cancelled' : 'error'); return result; }
       const customerInfo = await getCustomerInfo();
       if (purchaseOwner() !== owner) return { isPremium: false, error: accountChanged() };
       set({ customerInfo });
@@ -143,10 +149,12 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
       if (result.isPremium) {
         logger.info('purchaseStore:restore', 'Purchase restored');
       }
+      report('success');
       return result;
     } catch (error: unknown) {
       const msg = messageFrom(error);
       logger.error('purchaseStore:restore', 'Restore failed', msg);
+      report('error');
       return { isPremium: false, error: msg };
     } finally {
       set({ isRestoring: false });
@@ -185,28 +193,29 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
 
   showRevenueCatPaywall: async () => {
     const owner = purchaseOwner();
-    const result = await presentRevenueCatPaywall();
+    const user = useUserStore.getState();
+    if (!user.userId || user.isGuest) return { purchased: false, restored: false, error: 'יש להתחבר לחשבון כדי לרכוש.' };
+    const result = await presentRevenueCatPaywall(user.userId);
     if (purchaseOwner() !== owner) return { purchased: false, restored: false, error: accountChanged() };
     if (result.purchased || result.restored) {
       await get().checkStatus();
       if (purchaseOwner() !== owner) return { purchased: false, restored: false, error: accountChanged() };
       if (result.purchased) {
-        const user = useUserStore.getState();
-        notifyPurchase({
-          userId: user.userId,
-          email: user.email,
-          name: user.name,
-          source: 'revenuecat_paywall',
-          customerInfo: get().customerInfo,
-        });
+        const active = Object.values(get().customerInfo?.entitlements.active ?? {}).find(entry => entry.productIdentifier.startsWith('com.psychotechniplus.premium.'));
+        notifyPurchase({ productIdentifier: active?.productIdentifier });
       }
+      void Promise.resolve().then(() => reportPurchaseOutcome({ expectedUserId: user.userId, kind: 'premium', action: result.purchased ? 'purchase' : 'restore', outcome: 'success', operationId: createFunnelJourney(), evidence: { provider: 'revenuecat' } })).catch(() => {});
+    } else if (result.error || result.cancelled) {
+      void Promise.resolve().then(() => reportPurchaseOutcome({ expectedUserId: user.userId, kind: 'premium', action: 'purchase', outcome: result.cancelled ? 'cancelled' : 'error', operationId: createFunnelJourney(), errorCode: result.error ? 'store_or_verification_error' : undefined })).catch(() => {});
     }
     return result;
   },
 
   showCustomerCenter: async () => {
     const owner = purchaseOwner();
-    const result = await presentCustomerCenter();
+    const user = useUserStore.getState();
+    if (!user.userId || user.isGuest) return { success: false, error: 'יש להתחבר לחשבון כדי לנהל רכישות.' };
+    const result = await presentCustomerCenter(user.userId);
     if (purchaseOwner() !== owner) return { success: false, error: accountChanged() };
     await get().refreshCustomerInfo();
     return result;

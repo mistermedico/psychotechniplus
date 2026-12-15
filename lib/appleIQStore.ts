@@ -1,7 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import { IQ_PRODUCT_IDS, IQ_TEST_IDS, type IQStoreProduct, type IQTestId, type VerifiedPurchaseEntitlements } from './iqPurchaseCatalog';
 
-type Snapshot = { ownerId: string; verified: boolean; ownedProductIds: string[]; blockedProductIds: string[]; canMakePayments: boolean };
+type Snapshot = { ownerId: string; verified: boolean; ownedProductIds: string[]; blockedProductIds: string[]; canMakePayments: boolean; transactions?: { productId: string; transactionId: string; sandbox?: boolean }[] };
 type NativeProduct = { id: string; price: number; priceString: string; currencyCode: string };
 type PurchaseResult = { status: 'purchased' | 'alreadyOwned' | 'cancelled' | 'pending'; snapshot?: Snapshot };
 interface AppleIQModule {
@@ -62,7 +62,10 @@ function decode(snapshot: Snapshot, owner: string, products: Partial<Record<IQTe
   }
   const ownedTests = IQ_TEST_IDS.filter(id => snapshot.ownedProductIds.includes(IQ_PRODUCT_IDS[id]) && !snapshot.blockedProductIds.includes(IQ_PRODUCT_IDS[id]));
   const blockedTests = IQ_TEST_IDS.filter(id => snapshot.blockedProductIds.includes(IQ_PRODUCT_IDS[id]));
-  return { userId: owner, isPremium: false, premiumVerified: false, ownedTests, blockedTests,
+  const transactions = Array.isArray(snapshot.transactions) ? snapshot.transactions
+    .filter(entry => entry && ownedTests.some(id => IQ_PRODUCT_IDS[id] === entry.productId) && typeof entry.transactionId === 'string' && /^\d{1,64}$/.test(entry.transactionId))
+    .map(entry => ({ productId: entry.productId, transactionId: entry.transactionId, provider: 'apple_storekit2' as const, ...(typeof entry.sandbox === 'boolean' ? { sandbox: entry.sandbox } : {}) })) : [];
+  return { userId: owner, isPremium: false, premiumVerified: false, ownedTests, blockedTests, transactions,
     purchasableTests: snapshot.canMakePayments === true ? IQ_TEST_IDS.filter(id => products[id] && !blockedTests.includes(id)) : [] };
 }
 async function withProducts(snapshot: Snapshot, owner: string): Promise<VerifiedPurchaseEntitlements> {
@@ -80,7 +83,7 @@ export async function purchaseAppleIQTest(owner: string, testId: IQTestId): Prom
   let result: PurchaseResult;
   try { result = await required().purchase(IQ_PRODUCT_IDS[testId], owner); } catch (error) { appleError(error); }
   if (result.status === 'cancelled') throw { userCancelled: true };
-  if (result.status === 'pending') throw new Error('הרכישה ממתינה לאישור Apple. הגישה תיפתח לאחר האישור; אין צורך לרכוש שוב.');
+  if (result.status === 'pending') throw Object.assign(new Error('הרכישה ממתינה לאישור Apple. הגישה תיפתח לאחר האישור; אין צורך לרכוש שוב.'), { purchasePending: true });
   if (!['purchased', 'alreadyOwned'].includes(result.status) || !result.snapshot) throw new Error('אימות הרכישה עם Apple לא הושלם.');
   // The callback alone never grants: obtain the current verified entitlement set again.
   return refreshAppleIQEntitlements(owner);

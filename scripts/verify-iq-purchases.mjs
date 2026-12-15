@@ -60,7 +60,7 @@ function nativeFixture() {
   const sdk = { getAppUserID:async()=>currentUser, getProducts:async()=>products, PRODUCT_CATEGORY:{NON_SUBSCRIPTION:'NON_SUBSCRIPTION'}, purchaseStoreProduct:async product=>{calls++; assert.equal(product.identifier,catalog.IQ_PRODUCT_IDS.logic); verified=info(currentUser,['logic']);}, restorePurchases:async()=>{restores++;} };
   const api = load('lib/iqPurchases.ts', {
     'react-native':{Platform:{OS:'ios'}}, 'react-native-purchases':{__esModule:true,default:sdk},
-    './purchases':{initializePurchases:async()=>{},canSyncPremiumWithPurchases:()=>true},
+    './purchases':{initializePurchases:async()=>{},canSyncPremiumWithPurchases:()=>true,withVerifiedPurchaseIdentity:async fn=>fn()},
     './supabase':{supabase:{auth:{getSession:async()=>({data:{session:{user:{id:currentUser}}}})},functions:{invoke:async()=>({data:{...verified,verified:true}})}}},
     './iqPurchaseCatalog':catalog,
     './appleIQStore':{hasAppleIQStore:()=>false},
@@ -93,8 +93,9 @@ function storeFixture(overrides={}) {
   let user={userId:'alice',isGuest:false,isPremium:false,setPremium(value){user={...user,isPremium:value};}}, listeners=[];
   const userStore={getState:()=>user,subscribe:fn=>{listeners.push(fn);return()=>{};}};
   const service={fetchIQProducts:async()=>({}),refreshVerifiedIQEntitlements:async()=>info(),buyIQTest:async()=>info('alice',['logic']),restoreIQTests:async()=>info('alice',['logic']),...overrides};
-  const store=load('store/iqPurchaseStore.ts',{'zustand':require('zustand'),'../lib/iqPurchases':service,'../lib/purchaseOperation':load('lib/purchaseOperation.ts'),'../lib/appleIQStore':{setAppleIQOwner:async()=>{},observeAppleIQChanges:()=>()=>{}},'../lib/iqPurchaseCatalog':catalog,'./userStore':{useUserStore:userStore}}).useIQPurchaseStore;
-  return{store,service,get user(){return user;},switchUser(id){const old=user;user={...user,userId:id,isGuest:!id,isPremium:false};listeners.forEach(fn=>fn(user,old));}};
+  const events=[];
+  const store=load('store/iqPurchaseStore.ts',{'zustand':require('zustand'),'../lib/premiumFunnel':{createFunnelJourney:()=> 'purchase_fixture',reportPurchaseOutcome:async event=>{events.push(event);}},'../lib/iqPurchases':service,'../lib/purchaseOperation':load('lib/purchaseOperation.ts'),'../lib/appleIQStore':{setAppleIQOwner:async()=>{},observeAppleIQChanges:()=>()=>{}},'../lib/iqPurchaseCatalog':catalog,'./userStore':{useUserStore:userStore}}).useIQPurchaseStore;
+  return{store,service,events,get user(){return user;},switchUser(id){const old=user;user={...user,userId:id,isGuest:!id,isPremium:false};listeners.forEach(fn=>fn(user,old));}};
 }
 test('store account switch immediately clears ownership and rejects old async response',async()=>{
   const pending=deferred(), f=storeFixture({refreshVerifiedIQEntitlements:()=>pending.promise});
@@ -102,6 +103,19 @@ test('store account switch immediately clears ownership and rejects old async re
   const run=f.store.getState().refreshEntitlements();f.switchUser('bob');
   assert.deepEqual(f.store.getState().ownedTests,[]); assert.deepEqual(f.store.getState().purchasableTests,[]);assert.equal(f.store.getState().ownerId,null);
   pending.resolve(info('alice',['logic']));await run;assert.deepEqual(f.store.getState().ownedTests,[]);assert.equal(f.user.isPremium,false);
+});
+
+test('IQ purchase and restoration report the same real transaction for server deduplication without PII',async()=>{
+ const owned=info('alice',['logic'],{premiumVerified:false,transactions:[{productId:catalog.IQ_PRODUCT_IDS.logic,transactionId:'12345',provider:'apple_storekit2',sandbox:true}]});
+ const f=storeFixture({buyIQTest:async()=>owned,restoreIQTests:async()=>owned});await f.store.getState().purchase('logic');await f.store.getState().restore();
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(f.events.length,2);assert.deepEqual(f.events.map(e=>e.action),['purchase','restore']);
+ for(const event of f.events){assert.equal(event.evidence.transactionId,'12345');assert.equal(event.evidence.sandbox,true);assert.equal(event.productId,catalog.IQ_PRODUCT_IDS.logic);assert.equal(event.customerInfo,undefined);assert.equal(event.email,undefined);}
+ assert.equal(f.events[0].operationId,'purchase_fixture');assert.equal(f.events[1].operationId,'purchase_fixture_logic');
+});
+
+test('one multi-product restore uses separate queued records with a shared action prefix',async()=>{
+ const f=storeFixture({restoreIQTests:async()=>info('alice',['logic','sequences','spatial'])});await f.store.getState().restore();await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(f.events.map(e=>e.operationId),['purchase_fixture_logic','purchase_fixture_sequences','purchase_fixture_spatial']);assert.equal(new Set(f.events.map(e=>e.operationId)).size,3);
 });
 test('successful restoration grants one test without global premium; refunded refresh removes it',async()=>{
   const f=storeFixture();assert.equal((await f.store.getState().restore()).success,true);
