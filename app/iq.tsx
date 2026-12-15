@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/HebrewText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { boardDescription, iqForms as originalForms, type IQForm, type IQItem } from '../data/iqTests';
@@ -14,6 +14,8 @@ import { useUserStore } from '../store/userStore';
 import { useAdminStore } from '../store/adminStore';
 import { FontFamily } from '../constants/theme';
 import { formatQuestionText } from '../utils/textDirection';
+import { createFunnelJourney, trackPremiumFunnel } from '../lib/premiumFunnel';
+import { normalizePurchaseReturn } from '../components/purchaseReturn';
 
 const colors = ['#81DCCA', '#F0C17B', '#AFA7FF'];
 const icons: React.ComponentProps<typeof Ionicons>['name'][] = [
@@ -441,12 +443,28 @@ function AttemptScreen({ form, owner, leave }: { form: IQForm; owner: string; le
 }
 
 export default function IQScreen() {
+  const params = useLocalSearchParams<{ plan?: string; journey?: string; returned?: string }>();
+  const intent = normalizePurchaseReturn({ ...params, redirect: 'iq', source: '/iq' });
+  const journey = useRef(intent?.journey || createFunnelJourney()).current;
   const [selected, setSelected] = useState<IQForm | null>(null);
   const [restoreMessage, setRestoreMessage] = useState('');
   const [preview, setPreview] = useState<IQForm | null>(null);
   const { userId, isPremium, isGuest } = useUserStore();
   const isAdmin = useAdminStore((state) => state.isAdmin);
   const store = useIQPurchaseStore();
+  const seen = useRef('');
+  useEffect(() => {
+    const audience = isGuest || !userId ? 'guest' : userId;
+    if (seen.current === audience) return;
+    seen.current = audience;
+    trackPremiumFunnel(journey, 'iq_view', '/iq');
+    if (params.returned === '1') trackPremiumFunnel(journey, 'auth_return', '/iq', intent?.plan);
+  }, [userId, isGuest, journey, params.returned, intent?.plan]);
+  const priceState = useRef('');
+  useEffect(() => {
+    const state = Object.keys(store.products).length ? 'prices_ready' : store.error && !store.isLoading ? 'prices_failed' : '';
+    if (state && priceState.current !== state) { priceState.current = state; trackPremiumFunnel(journey, state, '/iq'); }
+  }, [store.products, store.error, store.isLoading, journey]);
   useEffect(() => {
     const refresh = () => {
       const purchases = useIQPurchaseStore.getState();
@@ -475,7 +493,10 @@ export default function IQScreen() {
       />
     );
   const busy = store.isPurchasing || store.isRestoring;
-  const signIn = () => router.push({ pathname: '/auth', params: { mode: 'login', redirect: 'iq' } });
+  const signIn = (plan = '', mode = 'login') => {
+    trackPremiumFunnel(journey, 'auth_required', '/iq', plan);
+    router.push({ pathname: '/auth', params: { mode, redirect: 'iq', plan, journey, source: '/iq' } });
+  };
   return (
     <SafeAreaView style={s.page}>
       <ScrollView contentContainerStyle={s.wrap}>
@@ -494,6 +515,7 @@ export default function IQScreen() {
         <Text style={s.small}>
           הציון משקף את מספר התשובות הנכונות. למבחנים טרם נקבעו נורמות אוכלוסייה.
         </Text>
+        {params.returned === '1' && !isGuest && userId && <Text accessibilityLiveRegion="polite" style={s.tag}>החשבון מוכן. התחום שבחרת מסומן למטה; רכישה דורשת אישור נוסף בחנות.</Text>}
         {advancedIQForms.map((form, i) => {
           const nextForm = editionB.find((entry) => entry.id === form.id)!;
           const unlocked = owns(form);
@@ -501,13 +523,16 @@ export default function IQScreen() {
           const needsLogin = !userId || isGuest;
           const canPurchase = !!product && store.ownerId === userId && store.purchasableTests.includes(form.id);
           return (
-            <View key={form.id} style={[s.panel, { borderTopColor: colors[i], borderTopWidth: 3 }]}>
+            <View key={form.id} style={[s.panel, { borderTopColor: colors[i], borderTopWidth: 3 }, intent?.plan === form.id && { borderColor: colors[i], borderWidth: 2 }]}>
               <Ionicons name={icons[i]} size={28} color={colors[i]} importantForAccessibility="no" />
               <Text style={s.sub}>{form.title}</Text>
+              {intent?.plan === form.id && <Text style={s.tag}>התחום שבחרת</Text>}
               <Text style={s.body}>{nextForm.description}</Text>
               <Text style={s.tag}>
                 66 שאלות בשלוש מהדורות · {form.minutes} דקות לכל מבחן
               </Text>
+              {!unlocked && product && <Text style={s.price}>{product.priceString} · תשלום חד־פעמי</Text>}
+              {!unlocked && <Text style={s.small}>גישה לשלוש המהדורות בתחום הזה, ללא חידוש אוטומטי. המחיר הסופי והאישור יוצגו בחנות.</Text>}
               {!unlocked && (
                 <Action
                   secondary
@@ -533,7 +558,7 @@ export default function IQScreen() {
                     store.isLoading && !product
                       ? 'מחיר החנות בטעינה…'
                       : product && needsLogin
-                        ? 'התחברות לרכישת המבחן'
+                        ? 'יצירת חשבון והמשך · ' + product.priceString
                       : !canPurchase || !product
                         ? 'הרכישה אינה זמינה בחנות כרגע'
                         : 'רכישת המבחן בלבד · ' + product.priceString
@@ -541,7 +566,8 @@ export default function IQScreen() {
                   disabled={busy || !product || (!needsLogin && !canPurchase)}
                   onPress={() => {
                     setRestoreMessage('');
-                    if (!userId || isGuest) signIn();
+                    trackPremiumFunnel(journey, 'plan_select', '/iq', form.id);
+                    if (!userId || isGuest) signIn(form.id, 'register');
                     else void store.purchase(form.id);
                   }}
                 />
@@ -549,6 +575,7 @@ export default function IQScreen() {
             </View>
           );
         })}
+        {(isGuest || !userId) && <Text style={s.small}>אפשר לצפות במחירים ובדוגמאות בלי חשבון. ההרשמה חינמית ולא מחייבת רכישה.</Text>}
         {!isPremium && !isAdmin && (
           <Action
             label="לכל המבחנים עם פרימיום"
@@ -575,6 +602,7 @@ export default function IQScreen() {
             }
           }}
         />
+        <Text style={s.small}>לשחזור יש להשתמש בחשבון האפליקציה שבו רכשת ובאותו חשבון חנות. אין צורך לרכוש שוב.</Text>
         {store.error && ((!isPremium && !isAdmin) || store.isRestoring) && (
           <Text accessibilityRole="alert" style={s.warning}>
             {store.error}
@@ -628,6 +656,7 @@ const s = StyleSheet.create({
   sub: { ...baseText, fontFamily: FontFamily.bold, fontSize: 22, color: '#F9F6EE' },
   body: { ...baseText, fontSize: 16, lineHeight: 26, color: '#D9DEEB' },
   small: { ...baseText, fontSize: 14, lineHeight: 22, color: '#B7C3D4' },
+  price: { ...baseText, fontFamily: FontFamily.bold, fontSize: 21, lineHeight: 31, color: '#C2F1E5' },
   tag: { ...baseText, fontFamily: FontFamily.bold, fontSize: 14, color: '#A6DBD3' },
   time: {
     ...baseText,

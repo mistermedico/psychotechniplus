@@ -10,6 +10,8 @@ import { supabase } from '../lib/supabase';
 import { useUserStore } from '../store/userStore';
 import { useAdminStore } from '../store/adminStore';
 import { usePurchaseStore } from '../store/purchaseStore';
+import { takePurchaseReturn } from '../components/purchaseReturn';
+import { trackPremiumFunnel } from '../lib/premiumFunnel';
 
 export default function AuthCallbackScreen() {
   const [message, setMessage] = useState('מסיים התחברות...');
@@ -19,6 +21,7 @@ export default function AuthCallbackScreen() {
   useEffect(() => {
     let mounted = true;
     let handled = false;
+    let errorTimer: ReturnType<typeof setTimeout> | undefined;
 
     const run = async (callbackUrl?: string | null) => {
       if (handled) return;
@@ -39,11 +42,18 @@ export default function AuthCallbackScreen() {
         setIsAdmin(adminAllowed);
         await usePurchaseStore.getState().initialize(user.id).catch(() => null);
         const { hasCompletedOnboarding } = useUserStore.getState();
-        router.replace(hasCompletedOnboarding ? '/(tabs)' : '/onboarding');
+        const intent = await takePurchaseReturn().catch(() => null);
+        if (!mounted) return;
+        const fallback = hasCompletedOnboarding ? '/(tabs)' : '/onboarding';
+        if (intent) {
+          if (intent.journey) trackPremiumFunnel(intent.journey, 'auth_success', intent.source, intent.plan);
+          router.replace(fallback);
+          router.push({ pathname: intent.redirect === 'iq' ? '/iq' : '/paywall', params: { ...intent, returned: '1' } });
+        } else router.replace(fallback);
       } catch (err: any) {
         if (!mounted) return;
         setMessage(err?.message ?? 'לא ניתן להשלים התחברות');
-        setTimeout(() => router.replace('/auth'), 1800);
+        errorTimer = setTimeout(() => router.replace('/auth'), 1800);
       }
     };
 
@@ -52,6 +62,7 @@ export default function AuthCallbackScreen() {
 
     return () => {
       mounted = false;
+      if (errorTimer) clearTimeout(errorTimer);
       subscription.remove();
     };
   }, [initialize, setIsAdmin]);
