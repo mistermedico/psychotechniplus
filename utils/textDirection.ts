@@ -18,9 +18,16 @@ export function questionTextStyle(text: string): { textAlign: 'right' | 'left'; 
  */
 export function formatQuestionText(text: string): string {
   if (!HEBREW_RE.test(text) || /[\u2066-\u2069]/.test(text)) return text;
-  return text.replace(LTR_RUN_RE, run => {
-    const content = run.replace(/[\s.,:;]+$/, '');
-    return `\u2066${content}\u2069${run.slice(content.length)}`;
+  return text.replace(LTR_RUN_RE, (run, offset: number) => {
+    // In מ-350 the hyphen attaches the Hebrew prefix. In מ- -350 the
+    // second hyphen is the sign. Sentence punctuation belongs to the RTL run.
+    const joiner = run.startsWith('-') && offset > 0 && HEBREW_RE.test(text[offset - 1]) ? '-' : '';
+    let content = run.slice(joiner.length).replace(/[\s.,:;]+$/, '');
+    // Keep formula placeholders such as "= ?" and "1, 2, ?" in the formula.
+    if (content.endsWith('?') && !/[=,+×÷\/:−\-]\s*\?$/.test(content)) {
+      content = content.slice(0, -1).trimEnd();
+    }
+    return `${joiner}\u2066${content}\u2069${run.slice(joiner.length + content.length)}`;
   });
 }
 

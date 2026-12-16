@@ -4,7 +4,11 @@ import { Text } from "../../components/HebrewText";
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { DailyTrainingCard } from '../../components/DailyTrainingCard';
+import { dailyPracticeCount,mergePracticeHistory } from '../../utils/guidedPractice';
+import { loadLocalTrainingReports } from '../../lib/trainingReports';
+import { trackGrowth } from '../../lib/growth';
 import * as Haptics from '../../utils/haptics';
 import { useUserStore } from '../../store/userStore';
 import { useAdminStore } from '../../store/adminStore';
@@ -44,11 +48,15 @@ const BADGE_INFO: Record<string, { icon: string; label: string }> = {
 
 export default function Dashboard() {
   const insets = useSafeAreaInsets();
+  const entry=useLocalSearchParams<{start?:string}>();
+  const launchRef=useRef(false);
+  const [now,setNow]=useState(Date.now());
+  useFocusEffect(React.useCallback(()=>{launchRef.current=false;setNow(Date.now());const timer=setInterval(()=>setNow(Date.now()),60000);return()=>clearInterval(timer);},[]));
   const reducedMotion = useReducedMotion();
   const {
     name, streak, level, xp, badges,
     totalSessions, totalCorrect, totalAnswered,
-    getTopicLevel, getTopicAccuracy, topicPerformance, isPremium, userId,
+    getTopicLevel, getTopicAccuracy, topicPerformance, isPremium, userId, isLoaded,
   } = useUserStore();
 
   const { dailyChallenges, targets, topics, appConfig, premiumConfig, practiceSettings, isAdmin, freePracticeLimit } = useAdminStore();
@@ -58,7 +66,8 @@ export default function Dashboard() {
   const targetTopics = selectedTarget ? visiblePracticeTopics(topics.filter(t => t.targetId === selectedTarget.id)) : [];
 
   // Daily challenges are keyed by the server's (Israel) calendar day.
-  const today = serverDateKey();
+  const today = serverDateKey(new Date(now));
+  const firstPractice=totalAnswered===0&&totalSessions===0;
   const todayChallenge = dailyChallenges.find(c => c.date === today);
   const availableTopics = targetTopics.filter(t => canAccessTopic(t, isPremium, premiumConfig));
   const mainTopic = recommendTopic(availableTopics, topicPerformance, Date.now());
@@ -81,12 +90,13 @@ export default function Dashboard() {
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionsError, setSessionsError] = useState(false);
   const activeTraining = usePracticeStore(s=>s.session);
+  const trainingReady=usePracticeStore(s=>s.hasHydratedSession&&s.hydratedOwner===userId&&!s.hydrationFailed);
   const hydrateTraining = usePracticeStore(s=>s.hydrateSession);
   useFocusEffect(React.useCallback(()=>{if(userId)void hydrateTraining(userId);},[hydrateTraining,userId]));
   const savedParams=resumeParams(activeTraining?.sourceKey,userId);
   const savedTopic=topics.find(t=>t.id===activeTraining?.topicId);
   const canResume=!!activeTraining&&!!savedParams&&(!savedTopic||canAccessTopic(savedTopic,isPremium,premiumConfig))&&canAccessMode(activeTraining.mode,isPremium,premiumConfig,practiceSettings.premiumOnlyModes)&&(activeTraining.mode!=='simulation'||isPremium)&&[...activeTraining.questions,...(activeTraining.adaptiveCandidates??[])].every(q=>canAccessQuestion(q,isPremium));
-  const resumeTraining=()=>{if(canResume&&savedParams&&activeTraining)router.navigate({pathname:'/practice-session',params:{...savedParams,resumeSessionId:activeTraining.id}});};
+  const resumeTraining=()=>{if(launchRef.current)return;if(canResume&&savedParams&&activeTraining){launchRef.current=true;router.navigate({pathname:'/practice-session',params:{...savedParams,resumeSessionId:activeTraining.id}});}};
 
   useEffect(() => {
     let cancelled = false;
@@ -99,9 +109,8 @@ export default function Dashboard() {
     setRecentSessions(old=>old.filter(r=>r.userId===userId));
     setSessionsLoading(true);
     setSessionsError(false);
-    loadUserSessionHistory(userId, 60)
-      .then(rows => { if (!cancelled) setRecentSessions(rows); })
-      .catch(() => { if (!cancelled) setSessionsError(true); })
+    Promise.allSettled([loadUserSessionHistory(userId,60),loadLocalTrainingReports(userId)])
+      .then(([remote,local])=>{if(cancelled)return;setRecentSessions(mergePracticeHistory(userId,remote.status==='fulfilled'?remote.value:[],local.status==='fulfilled'?local.value:[]));setSessionsError(remote.status==='rejected'||local.status==='rejected');})
       .finally(() => { if (!cancelled) setSessionsLoading(false); });
     return () => { cancelled = true; };
   }, [userId, totalSessions]);
@@ -122,15 +131,24 @@ export default function Dashboard() {
     return () => entrance.stop();
   }, [reducedMotion, fadeIn, slideUp]);
 
-  const go = (topicId: string, opts?: { questionLimit?: string; mode?: string }) => {
-    if (!topicId || !selectedTarget) return;
+  const go = (topicId: string, opts?: { questionLimit?: string; mode?: string; starter?:boolean }) => {
+    if (!topicId || !selectedTarget || launchRef.current) return;
+    launchRef.current=true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.navigate({
       pathname: '/practice-session',
-      params: { topicId, targetId: selectedTarget?.id ?? '', mode: opts?.mode ?? 'practice', ...(opts?.questionLimit ? { questionLimit: opts.questionLimit } : {}) },
+      params: { topicId, targetId: selectedTarget?.id ?? '', mode: opts?.mode ?? 'practice', ...(opts?.questionLimit ? { questionLimit: opts.questionLimit } : {}),...(opts?.starter?{starter:'1'}:{}) },
     });
   };
 
+  const starterSeen=useRef('');
+  useEffect(()=>{if(isLoaded&&userId&&firstPractice&&starterSeen.current!==userId){starterSeen.current=userId;trackGrowth('starter_view');}},[isLoaded,userId,firstPractice]);
+  useEffect(()=>{
+    if(entry.start!=='1'||!isLoaded||!userId||!trainingReady||!selectedTarget||!mainTopic)return;
+    router.setParams({start:undefined});
+    if(canResume)resumeTraining();
+    else if(firstPractice)go(mainTopic.id,{mode:'practice',questionLimit:'5',starter:true});
+  },[entry.start,isLoaded,userId,trainingReady,selectedTarget?.id,mainTopic?.id,canResume,firstPractice]);
   const [showPlan, setShowPlan] = useState(false);
   const [showAllSessions, setShowAllSessions] = useState(false);
   const ownedSessions = recentSessions.filter(item => item.userId === userId);
@@ -152,16 +170,17 @@ export default function Dashboard() {
       <Animated.View style={[styles.section,{opacity:fadeIn,transform:[{translateY:slideUp}]}]}>
         <LinearGradient colors={['#292448','#191B31']} start={{x:1,y:0}} end={{x:0,y:1}} style={styles.hero}>
           <View style={styles.row}><View style={styles.heroTag}><View style={styles.dot}/><Text style={styles.tagText}>{canResume?'האימון שלך מחכה':'הצעד הבא שלך'}</Text></View><Ionicons name={canResume?'play-circle-outline':'sparkles-outline'} size={24} color="#C8C2FF"/></View>
-          <Text style={styles.heroTitle}>{canResume?'ממשיכים מאיפה שעצרת':mainTopic?totalAnswered?'האימון המומלץ עבורך':'מתחילים בקצב שלך':'התוכן מתעדכן'}</Text>
+          <Text style={styles.heroTitle}>{canResume?'ממשיכים מאיפה שעצרת':mainTopic?totalAnswered?'האימון המומלץ עבורך':'אימון קצר. תוצאה אישית. צעד הבא.':'התוכן מתעדכן'}</Text>
           <Text style={styles.heroCopy}>{canResume&&activeTraining
             ? `${savedTopic?.name??'אימון שמור'} · ${activeTraining.answers.length} מתוך ${activeTraining.questions.length} שאלות הושלמו${activeTraining.mode==='simulation'||activeTraining.mode==='speed'?'\nהזמן ממשיך במבחן מתוזמן':''}`
-            : mainTopic?`${mainTopic.name} · ${recommendedCount} שאלות\n${recommendedMode==='adaptive'?'תרגול שמתאים את עצמו לרמה שלך':'תרגול ממוקד, שאלה אחת בכל פעם'}`:'נושאי התרגול יופיעו כאן כשיהיו זמינים.'}</Text>
+            : mainTopic?firstPractice?`${mainTopic.name} · עד 5 שאלות פתיחה\nבוחרים תשובה, לומדים מההסבר ומגלים מה כדאי לתרגל מחר.`:`${mainTopic.name} · ${recommendedCount} שאלות\n${recommendedMode==='adaptive'?'תרגול שמתאים את עצמו לרמה שלך':'תרגול ממוקד, שאלה אחת בכל פעם'}`:'נושאי התרגול יופיעו כאן כשיהיו זמינים.'}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={canResume?'המשך אימון שמור':mainTopic?`התחלת אימון · ${mainTopic.name}`:'אין כרגע נושאים זמינים לתרגול'} disabled={!canResume&&!mainTopic} accessibilityState={{disabled:!canResume&&!mainTopic}}
-            onPress={canResume?resumeTraining:()=>mainTopic&&go(mainTopic.id,{mode:recommendedMode,questionLimit:String(recommendedCount)})} style={({pressed})=>[styles.primaryButton,pressed&&styles.pressed,!canResume&&!mainTopic&&{opacity:0.45}]}>
-            <Text style={styles.primaryLabel}>{canResume?'המשך אימון':'בואו נתחיל'}</Text><Ionicons name="arrow-back" size={21} color="#151329"/>
+            onPress={canResume?resumeTraining:()=>mainTopic&&go(mainTopic.id,{mode:firstPractice?'practice':recommendedMode,questionLimit:String(firstPractice?5:recommendedCount),starter:firstPractice})} style={({pressed})=>[styles.primaryButton,pressed&&styles.pressed,!canResume&&!mainTopic&&{opacity:0.45}]}>
+            <Text style={styles.primaryLabel}>{canResume?'המשך אימון':firstPractice?'מתחילים ב־5 שאלות':'מתחילים את האימון'}</Text><Ionicons name="arrow-back" size={21} color="#151329"/>
           </Pressable>
         </LinearGradient>
       </Animated.View>
+      {userId&&mainTopic&&<DailyTrainingCard owner={userId} today={today} topicName={mainTopic.name} answered={dailyPracticeCount(recentSessions,userId,today,serverDateKey)} streak={streak} max={isPremium?15:recommendedCount} loading={sessionsLoading} partial={sessionsError} onStart={count=>go(mainTopic.id,{mode:firstPractice?'practice':recommendedMode,questionLimit:String(firstPractice?5:count),starter:firstPractice})}/>}
       <View style={styles.section}><View style={styles.progressCard}>
         <View style={styles.metrics}>{[{value:String(totalSessions),label:'אימונים הושלמו'},{value:totalAnswered?`${accuracy}%`:'—',label:'דיוק כולל'},{value:String(streak),label:'ימים ברצף'}].map(metric=><View key={metric.label} style={styles.metric}><Text style={styles.metricValue}>{metric.value}</Text><Text style={styles.metricLabel}>{metric.label}</Text></View>)}</View>
         <View style={styles.levelRow}><Text style={styles.levelLabel}>רמה {level} · {title}</Text><Text style={styles.levelValue}>{xp} XP</Text></View>
@@ -194,11 +213,11 @@ export default function Dashboard() {
       {totalAnswered>0&&reviewTopic&&canAccessMode('review',isPremium,premiumConfig,practiceSettings.premiumOnlyModes)&&<View style={styles.section}><Pressable accessibilityRole="button" onPress={()=>go(reviewTopic.id,{mode:'review',questionLimit:String(recommendedCount)})} style={({pressed})=>[styles.supportCard,pressed&&styles.pressed]}><Ionicons name="refresh-outline" size={23} color="#89DBCD"/><View style={styles.copy}><Text style={styles.cardTitle}>חוזרים, מבינים, משתפרים</Text><Text style={styles.cardCopy}>{mistakes?`${mistakes} שאלות לחזרה · `:''}{reviewTopic.name} · מאמן טעויות</Text></View><Ionicons name="chevron-back" size={18} color="#89DBCD"/></Pressable></View>}
       <View style={styles.section}><Pressable accessibilityRole="button" accessibilityState={{expanded:showPlan}} onPress={()=>setShowPlan(value=>!value)} style={styles.planToggle}><View style={styles.copy}><Text style={styles.cardTitle}>בונים הרגל, יום אחרי יום</Text><Text style={styles.cardCopy}>אבחון ראשוני ומסלול אימונים ל־30 יום</Text></View><Ionicons name={showPlan?'chevron-up':'chevron-down'} size={19} color="#C0B9FF"/></Pressable></View>
       {showPlan&&<PersonalTrainingCard userId={userId} today={today} topics={availableTopics.map(t=>({id:t.id,name:t.name,attempts:estimateAbility(topicPerformance[t.id]?.history??[]).attempts}))}
-        recommendedTopicId={mainTopic?.id} sessions={recentSessions} loading={sessionsLoading} historyError={sessionsError} recommendedCount={recommendedCount} recommendedMode={recommendedMode}
+        recommendedTopicId={mainTopic?.id} sessions={recentSessions.filter(r=>r.mode!=='local')} loading={sessionsLoading} historyError={sessionsError} recommendedCount={recommendedCount} recommendedMode={recommendedMode}
         allowReview={canAccessMode('review',isPremium,premiumConfig,practiceSettings.premiumOnlyModes)} allowSpeed={appConfig.featureFlags.speedMode!==false&&canAccessMode('speed',isPremium,premiumConfig,practiceSettings.premiumOnlyModes)}
         onTrain={(id,mode,count)=>go(id,{mode,questionLimit:String(count)})}/>}
       <View style={styles.section}><View style={styles.sectionHeading}><Text style={styles.sectionTitle}>האימונים האחרונים</Text>{ownedSessions.length>3&&<Pressable accessibilityRole="button" accessibilityState={{expanded:showAllSessions}} onPress={()=>setShowAllSessions(value=>!value)} style={styles.textButton}><Text style={styles.linkText}>{showAllSessions?'הצג פחות':'הצג עוד'}</Text></Pressable>}</View>
-        <View style={styles.list}>{sessionsLoading?<Text style={styles.emptyCopy}>טוען את האימונים האחרונים…</Text>:sessionsError?<Text accessibilityRole="alert" style={styles.emptyCopy}>לא ניתן לטעון את ההיסטוריה כרגע. נסו שוב בהמשך.</Text>:ownedSessions.length===0?<View style={styles.emptyHistory}><Ionicons name="trail-sign-outline" size={25} color="#8993AF"/><Text style={styles.topicTitle}>הדרך שלך מתחילה כאן</Text><Text style={styles.cardCopy}>אחרי האימון הראשון, התוצאות יחכו לך כאן.</Text></View>:ownedSessions.slice(0,showAllSessions?8:3).map((item,index)=>{
+        <View style={styles.list}>{sessionsLoading?<Text style={styles.emptyCopy}>טוען את האימונים האחרונים…</Text>:sessionsError&&ownedSessions.length===0?<Text accessibilityRole="alert" style={styles.emptyCopy}>לא ניתן לטעון את ההיסטוריה כרגע. נסו שוב בהמשך.</Text>:ownedSessions.length===0?<View style={styles.emptyHistory}><Ionicons name="trail-sign-outline" size={25} color="#8993AF"/><Text style={styles.topicTitle}>הדרך שלך מתחילה כאן</Text><Text style={styles.cardCopy}>אחרי האימון הראשון, התוצאות יחכו לך כאן.</Text></View>:ownedSessions.slice(0,showAllSessions?8:3).map((item,index)=>{
           const topic=topics.find(t=>t.id===item.topicId);
           const date=item.completedAt?new Date(item.completedAt):null;
           const dateLabel=date&&!Number.isNaN(date.getTime())?date.toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'הושלם לאחרונה';

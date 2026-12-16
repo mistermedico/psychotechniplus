@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
-import { initializePurchases, canSyncPremiumWithPurchases } from './purchases';
+import { initializePurchases, canSyncPremiumWithPurchases, withVerifiedPurchaseIdentity } from './purchases';
 import { supabase } from './supabase';
 import { hasAppleIQStore, setAppleIQOwner, fetchAppleIQProducts, refreshAppleIQEntitlements, purchaseAppleIQTest, restoreAppleIQTests } from './appleIQStore';
 import { IQ_PRODUCT_IDS, IQ_TEST_IDS, isIQTestId, type IQTestId, type IQStoreProduct, type VerifiedPurchaseEntitlements } from './iqPurchaseCatalog';
@@ -79,11 +79,14 @@ export async function buyIQTest(userId: string, testId: IQTestId): Promise<Verif
     throw new Error('המבחן אינו זמין כרגע בחנות. לא בוצע חיוב.');
   }
   await verifyPurchaseIdentity(userId);
-  await Purchases.purchaseStoreProduct(product);
+  const purchase = await withVerifiedPurchaseIdentity(() => Purchases.purchaseStoreProduct(product), userId);
   // Never grant from allPurchasedProductIdentifiers or the purchase callback.
   // The authenticated backend must independently confirm current ownership.
   await verifyPurchaseIdentity(userId);
-  return refreshVerifiedIQEntitlements(userId);
+  const verified = await refreshVerifiedIQEntitlements(userId);
+  const transactionId = purchase?.transaction?.transactionIdentifier;
+  if (transactionId && verified.ownedTests.includes(testId)) verified.transactions = [{ productId: IQ_PRODUCT_IDS[testId], transactionId, provider: 'revenuecat' }];
+  return verified;
 }
 export async function restoreIQTests(userId: string): Promise<VerifiedPurchaseEntitlements> {
   await verifyPurchaseIdentity(userId);
@@ -92,7 +95,7 @@ export async function restoreIQTests(userId: string): Promise<VerifiedPurchaseEn
     await verifySession(userId);
     return result;
   }
-  await Purchases.restorePurchases();
+  await withVerifiedPurchaseIdentity(() => Purchases.restorePurchases(), userId);
   await verifyPurchaseIdentity(userId);
   return refreshVerifiedIQEntitlements(userId);
 }

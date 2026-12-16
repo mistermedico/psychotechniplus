@@ -5,9 +5,11 @@ struct IQStoreSnapshot {
   let owner: UUID
   var owned: Set<String> = []
   var blocked: Set<String> = []
+  var transactions: [[String: Any]] = []
   var dictionary: [String: Any] {
     ["ownerId": owner.uuidString.lowercased(), "verified": true,
      "ownedProductIds": owned.sorted(), "blockedProductIds": blocked.sorted(),
+     "transactions": transactions.filter { owned.contains($0["productId"] as? String ?? "") },
      "canMakePayments": AppStore.canMakePayments]
   }
 }
@@ -81,7 +83,11 @@ actor IQStoreService {
       try validate(id, revision)
       guard let transaction = try verified(verification, owner: id) else { continue }
       switch try classify(transaction, owner: id) {
-      case .owned: result.owned.insert(transaction.productID)
+      case .owned:
+        result.owned.insert(transaction.productID)
+        var evidence: [String: Any] = ["productId": transaction.productID, "transactionId": String(transaction.id)]
+        if #available(iOS 16.0, *) { evidence["sandbox"] = transaction.environment != .production }
+        result.transactions.append(evidence)
       case .otherOwner: result.blocked.insert(transaction.productID)
       case .unrelated, .inactive: break
       }

@@ -24,6 +24,8 @@ export interface VerifiedPurchaseEntitlements {
   ownedTests: IQTestId[];
   purchasableTests: IQTestId[];
   blockedTests?: IQTestId[];
+  // Evidence only; never an input to access grants. Older native binaries omit it.
+  transactions?: { productId: string; transactionId: string; provider: 'apple_storekit2' | 'revenuecat'; sandbox?: boolean }[];
 }
 export function isIQTestId(value: unknown): value is IQTestId {
   return typeof value === 'string' && (IQ_TEST_IDS as readonly string[]).includes(value);

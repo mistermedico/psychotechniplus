@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Animated, Platform, Alert } from 'react-native';
 import { Text } from "../components/HebrewText";
 import { LinearGradient } from 'expo-linear-gradient';
@@ -83,6 +83,7 @@ export default function LandingScreen() {
   const isUserLoaded = useUserStore(s => s.isLoaded);
   const isAuthenticated = useUserStore(s => s.isAuthenticated);
   const startingGuestRef = useRef(false);
+  const [startingGuest,setStartingGuest]=useState(false);
 
   // Signed-in users and existing guests belong in the app, not on the landing
   // page (where "start" would otherwise replace their session with a new guest).
@@ -188,13 +189,14 @@ export default function LandingScreen() {
   };
 
   const handleStart = async () => {
+    if(startingGuestRef.current||!isUserLoaded)return;
+    startingGuestRef.current=true;setStartingGuest(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    startingGuestRef.current = true;
     try {
       await continueAsGuest();
-      router.replace('/(tabs)');
+      router.replace({pathname:'/(tabs)',params:{start:'1'}});
     } catch (error: any) {
-      startingGuestRef.current = false;
+      startingGuestRef.current = false;setStartingGuest(false);
       Alert.alert(
         'לא ניתן להתחיל כאורח',
         error?.message ?? 'לא הצלחנו לפתוח סשן אורח מאובטח. נסה שוב.'
@@ -204,7 +206,7 @@ export default function LandingScreen() {
 
   const handleLogin = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push('/auth');
+    if(!startingGuestRef.current)router.push('/auth');
   };
 
   const onCtaPressIn = () => {
@@ -303,7 +305,9 @@ export default function LandingScreen() {
               <Pressable
                 onPress={handleStart}
                 accessibilityRole="button"
-                accessibilityLabel="המשך חינמי כאורח"
+                accessibilityLabel="התחלת אימון פתיחה חינמי"
+                disabled={startingGuest||!isUserLoaded}
+                accessibilityState={{disabled:startingGuest||!isUserLoaded,busy:startingGuest}}
                 onPressIn={onCtaPressIn}
                 onPressOut={onCtaPressOut}
                 style={styles.ctaPrimary}
@@ -313,7 +317,7 @@ export default function LandingScreen() {
                   style={styles.ctaPrimaryGrad}
                   start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                 >
-                  <Text style={styles.ctaPrimaryText}>המשך חינמי כאורח ←</Text>
+                  <Text style={styles.ctaPrimaryText}>{startingGuest?'מכינים את האימון…':'מתחילים באימון קצר בחינם ←'}</Text>
                 </LinearGradient>
               </Pressable>
               <View style={styles.ctaGlow} />
@@ -529,7 +533,9 @@ export default function LandingScreen() {
                 <Pressable
                   onPress={handleStart}
                   accessibilityRole="button"
-                  accessibilityLabel="המשך עכשיו כאורח בחינם"
+                  accessibilityLabel="התחלת אימון פתיחה חינמי"
+                  disabled={startingGuest||!isUserLoaded}
+                  accessibilityState={{disabled:startingGuest||!isUserLoaded,busy:startingGuest}}
                   onPressIn={onCtaPressIn}
                   onPressOut={onCtaPressOut}
                   style={styles.finalCtaBtn}
@@ -539,7 +545,7 @@ export default function LandingScreen() {
                     style={styles.finalCtaBtnGrad}
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                   >
-                    <Text style={styles.finalCtaBtnText}>המשך עכשיו כאורח בחינם ←</Text>
+                    <Text style={styles.finalCtaBtnText}>{startingGuest?'מכינים את האימון…':'אימון קצר ותוצאה אישית ←'}</Text>
                   </LinearGradient>
                 </Pressable>
               </Animated.View>

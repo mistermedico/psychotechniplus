@@ -23,6 +23,8 @@ import { ensureDbSeeded } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { notifyFirstOpenOnce } from '../lib/adminEmail';
 import { initializeAds } from '../lib/ads';
+import { retryPurchaseOutcomes } from '../lib/premiumFunnel';
+import { offerAssignment } from '../lib/offerExperiment';
 
 // Layouts use explicit physical rows; HebrewText supplies native text direction.
 // Avoid depending on forceRTL's next-launch behavior (including an old persisted
@@ -281,6 +283,7 @@ export default function RootLayout() {
     }, 5000);
     const bootstrap = async () => {
       try {
+        void offerAssignment();
         await initialize();
         const { email, userId, isGuest } = useUserStore.getState();
 
@@ -304,6 +307,7 @@ export default function RootLayout() {
         }
 
         notifyFirstOpenOnce(userId, isGuest ? null : email).catch(() => null);
+        if (userId && !isGuest) void retryPurchaseOutcomes(userId);
 
         // Premium entitlement affects routing/gating, so authenticated native
         // users must finish RevenueCat identification before the UI is released.
@@ -414,7 +418,10 @@ export default function RootLayout() {
       if (state === 'active') {
         loadPublicData(true).catch(() => null);
         const { isAuthenticated, isGuest,userId } = useUserStore.getState();
-        if(isAuthenticated&&userId)void retryPendingTrainingReports(userId);
+        if (isAuthenticated && userId) {
+          void retryPendingTrainingReports(userId);
+          if (!isGuest) void retryPurchaseOutcomes(userId);
+        }
         if (isAuthenticated && !isGuest) {
           refreshUserFromServer().catch(() => null);
           checkPurchaseStatus().catch(() => null);

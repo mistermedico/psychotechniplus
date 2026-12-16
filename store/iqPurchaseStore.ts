@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { buyIQTest, fetchIQProducts, refreshVerifiedIQEntitlements, restoreIQTests } from '../lib/iqPurchases';
 import { withPurchaseOperation } from '../lib/purchaseOperation';
-import { isIQTestId, type IQTestId, type IQStoreProduct, type VerifiedPurchaseEntitlements } from '../lib/iqPurchaseCatalog';
+import { IQ_PRODUCT_IDS, isIQTestId, type IQTestId, type IQStoreProduct, type VerifiedPurchaseEntitlements } from '../lib/iqPurchaseCatalog';
+import { createFunnelJourney, reportPurchaseOutcome } from '../lib/premiumFunnel';
 import { useUserStore } from './userStore';
 import { observeAppleIQChanges, setAppleIQOwner } from '../lib/appleIQStore';
 export type { IQTestId, IQStoreProduct } from '../lib/iqPurchaseCatalog';
@@ -27,6 +28,21 @@ const changed = 'החשבון השתנה במהלך הפעולה. יש לבדו�
 const cancelled = (e: unknown) => typeof e === 'object' && e !== null && 'userCancelled' in e && e.userCancelled === true;
 let refreshNumber = 0;
 let refreshPending = false;
+
+function reportIQ(expected: string, action: 'purchase' | 'restore', outcome: 'success' | 'cancelled' | 'error' | 'pending', operationId: string, info?: VerifiedPurchaseEntitlements, testId?: IQTestId) {
+  if (owner() !== expected) return;
+  const ids: (IQTestId | undefined)[] = testId ? [testId] : info?.ownedTests.length ? info.ownedTests : [undefined];
+  for (const id of ids) {
+    const productId = id ? IQ_PRODUCT_IDS[id] : undefined;
+    const transaction = info?.transactions?.find(entry => entry.productId === productId);
+    // One restoration can carry three products; give each queued record a unique
+    // key while retaining a common action prefix for dashboard grouping.
+    const recordOperationId = action === 'restore' && id ? `${operationId}_${id}` : operationId;
+    void Promise.resolve().then(() => reportPurchaseOutcome({ expectedUserId: expected, kind: 'iq', action, outcome, operationId: recordOperationId, ...(productId ? { productId } : {}),
+      ...(info ? { evidence: { provider: transaction?.provider ?? (info.premiumVerified === false ? 'apple_storekit2' : 'revenuecat'), ...(transaction ? { transactionId: transaction.transactionId, ...(typeof transaction.sandbox === 'boolean' ? { sandbox: transaction.sandbox } : {}) } : {}) } } : {}),
+      ...(outcome === 'error' ? { errorCode: 'store_or_verification_error' } : {}) })).catch(() => {});
+  }
+}
 
 export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
   function apply(info: VerifiedPurchaseEntitlements, expected: string) {
@@ -55,7 +71,12 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
       if (get().ownerId !== expected) set({ ownerId: expected, ownedTests: [], purchasableTests: [] });
       try {
         const info = await refreshVerifiedIQEntitlements(expected);
-        if (request === refreshNumber && owner() === expected) apply(info, expected);
+        if (request === refreshNumber && owner() === expected) {
+          apply(info, expected);
+          // Catch pending approvals and missed callbacks on foreground/restore.
+          // The server deduplicates these real transaction IDs, not operation IDs.
+          if (info.transactions?.length) reportIQ(expected, 'restore', 'success', createFunnelJourney(), info);
+        }
       } catch (error) { if (request === refreshNumber && owner() === expected) set({ ownedTests: [], purchasableTests: [], error: errorText(error) }); }
     },
     purchase: async (testId) => {
@@ -65,6 +86,7 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
       if (get().isPurchasing || get().isRestoring) return { success: false, error: 'פעולת רכישה או שחזור כבר בתהליך' };
       ++refreshNumber;
       set({ isPurchasing: true, error: null });
+      const operationId = createFunnelJourney();
       try {
         return await withPurchaseOperation(async () => {
           const current = await refreshVerifiedIQEntitlements(expected);
@@ -76,10 +98,12 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
           const info = await buyIQTest(expected, testId);
           apply(info, expected);
           if (!info.isPremium && !info.ownedTests.includes(testId)) throw new Error('הרכישה ממתינה לאימות. אפשר לנסות שחזור רכישות; אין צורך לרכוש שוב.');
+          reportIQ(expected, 'purchase', 'success', operationId, info, testId);
           return { success: true };
         });
       } catch (error) {
-        if (cancelled(error)) return { success: false, cancelled: true };
+        if (cancelled(error)) { reportIQ(expected, 'purchase', 'cancelled', operationId, undefined, testId); return { success: false, cancelled: true }; }
+        reportIQ(expected, 'purchase', typeof error === 'object' && error !== null && 'purchasePending' in error ? 'pending' : 'error', operationId, undefined, testId);
         const message = owner() === expected ? errorText(error) : changed;
         if (owner() === expected) set({ error: message });
         return { success: false, error: message };
@@ -91,12 +115,15 @@ export const useIQPurchaseStore = create<IQPurchaseState>((set, get) => {
       if (get().isPurchasing || get().isRestoring) return { success: false, ownedTests: [], isPremium: false, error: 'פעולת רכישה או שחזור כבר בתהליך' };
       ++refreshNumber;
       set({ isRestoring: true, error: null });
+      const operationId = createFunnelJourney();
       try {
         const info = await withPurchaseOperation(() => restoreIQTests(expected));
         apply(info, expected);
+        reportIQ(expected, 'restore', 'success', operationId, info);
         return { success: true, ownedTests: info.ownedTests, isPremium: useUserStore.getState().isPremium };
       } catch (error) {
-        if (cancelled(error)) return { success: false, cancelled: true, ownedTests: [], isPremium: useUserStore.getState().isPremium };
+        if (cancelled(error)) { reportIQ(expected, 'restore', 'cancelled', operationId); return { success: false, cancelled: true, ownedTests: [], isPremium: useUserStore.getState().isPremium }; }
+        reportIQ(expected, 'restore', 'error', operationId);
         const message = owner() === expected ? errorText(error) : changed;
         if (owner() === expected) set({ error: message });
         return { success: false, ownedTests: [], isPremium: false, error: message };

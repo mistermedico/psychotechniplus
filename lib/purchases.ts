@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import Purchases, {
   LOG_LEVEL,
+  INTRO_ELIGIBILITY_STATUS,
   type CustomerInfo as RevenueCatCustomerInfo,
   type PurchasesPackage,
 } from 'react-native-purchases';
@@ -162,7 +163,12 @@ function sortPackages(packages: PurchasePackage[]): PurchasePackage[] {
 }
 
 export async function initializePurchases(userId?: string): Promise<void> {
-  const operation = identityQueue.then(async () => {
+  const operation = identityQueue.then(() => configureIdentity(userId));
+  identityQueue = operation.catch(() => undefined);
+  return operation;
+}
+
+async function configureIdentity(userId?: string): Promise<void> {
     if (!USE_REAL_PURCHASES || !isRevenueCatSupported || !hasRevenueCatApiKey()) {
       if (userId) currentAppUserId = userId;
       return;
@@ -180,9 +186,38 @@ export async function initializePurchases(userId?: string): Promise<void> {
     // Commit identity only after SDK login succeeds, so a failed login remains
     // retryable and never labels another account's cached purchases as ours.
     if (userId) currentAppUserId = userId;
+}
+
+async function requirePurchaseSession(expected?: string): Promise<string> {
+  const { data, error } = await supabase.auth.getSession();
+  const user = data.session?.user;
+  if (error || !user || user.is_anonymous || user.user_metadata?.guest || (expected && user.id !== expected)) {
+    throw new Error('יש להתחבר לחשבון הרכישה ולנסות שוב.');
+  }
+  return user.id;
+}
+
+// Hold the SDK identity queue through the store operation: an auth listener must
+// not log RevenueCat into a different account while its payment sheet is open.
+export function withVerifiedPurchaseIdentity<T>(operation: () => Promise<T>, expectedUserId?: string): Promise<T> {
+  const pending = identityQueue.then(async () => {
+    const owner = await requirePurchaseSession(expectedUserId);
+    if (!canSyncPremiumWithPurchases()) throw new Error('חנות הרכישות אינה זמינה כרגע.');
+    await configureIdentity(owner);
+    const check = async () => {
+      await requirePurchaseSession(owner);
+      if (currentAppUserId !== owner || await Purchases.getAppUserID() !== owner) {
+        throw new Error('חשבון הרכישות השתנה. יש להתחבר שוב ולשחזר רכישות.');
+      }
+      await requirePurchaseSession(owner);
+    };
+    await check();
+    const result = await operation();
+    await check();
+    return result;
   });
-  identityQueue = operation.catch(() => undefined);
-  return operation;
+  identityQueue = pending.then(() => undefined, () => undefined);
+  return pending;
 }
 
 export async function identifyUser(userId: string): Promise<void> {
@@ -208,9 +243,39 @@ export async function getOfferings(): Promise<PurchasePackage[]> {
   return sortPackages(mapped);
 }
 
+// Apple eligibility is account-specific; never advertise an offer on UNKNOWN,
+// Android, missing product data, or an identity change during the lookup.
+export async function getEligibleIntro(plan: string): Promise<string | null> {
+  if (Platform.OS !== 'ios' || (plan !== 'weekly' && plan !== 'monthly')) return null;
+  try {
+    if (!ensurePurchasesConfigured()) return null;
+    await identityQueue;
+    const owner = await Purchases.getAppUserID();
+    const products = await Purchases.getProducts([PRODUCT_IDS[plan]]);
+    const matches = products.filter(product => product.identifier === PRODUCT_IDS[plan]);
+    if (matches.length !== 1) return null;
+    const product = matches[0], intro = product.introPrice;
+    if (!intro || !Number.isFinite(intro.price) || intro.price < 0 || !intro.priceString ||
+        !Number.isInteger(intro.cycles) || intro.cycles < 1 ||
+        !Number.isInteger(intro.periodNumberOfUnits) || intro.periodNumberOfUnits < 1) return null;
+    const eligible = await Purchases.checkTrialOrIntroductoryPriceEligibility([product.identifier]);
+    if (eligible[product.identifier]?.status !== INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE ||
+        owner !== await Purchases.getAppUserID()) return null;
+    const units: Record<string, [string, string]> = { DAY: ['יום אחד', 'ימים'], WEEK: ['שבוע אחד', 'שבועות'], MONTH: ['חודש אחד', 'חודשים'], YEAR: ['שנה אחת', 'שנים'] };
+    const unit = units[intro.periodUnit];
+    if (!unit) return null;
+    const duration = (n: number) => n === 1 ? unit[0] : `${n} ${unit[1]}`;
+    if (intro.price === 0) return `ללא תשלום למשך ${duration(intro.periodNumberOfUnits * intro.cycles)}`;
+    return intro.cycles === 1
+      ? `${intro.priceString} למשך ${duration(intro.periodNumberOfUnits)}`
+      : `${intro.priceString} לכל תקופה של ${duration(intro.periodNumberOfUnits)}, למשך ${intro.cycles} תקופות`;
+  } catch { return null; }
+}
+
 export async function purchasePackage(
   pkg: PurchasePackage,
-): Promise<{ success: boolean; customerInfo?: RevenueCatCustomerInfo; cancelled?: boolean; error?: string }> {
+  expectedUserId?: string,
+): Promise<{ success: boolean; customerInfo?: RevenueCatCustomerInfo; transactionId?: string; sandbox?: boolean; cancelled?: boolean; error?: string }> {
   if (!USE_REAL_PURCHASES || !isRevenueCatSupported) {
     return { success: false, error: 'רכישות זמינות רק באפליקציית iOS או Android.' };
   }
@@ -232,12 +297,14 @@ export async function purchasePackage(
       return { success: false, error: 'המוצר שבחרת אינו זמין כרגע לרכישה. נסה שוב מאוחר יותר.' };
     }
 
-    const result = await withPurchaseOperation(() => Purchases.purchasePackage(rcPackage));
+    const result = await withPurchaseOperation(() => withVerifiedPurchaseIdentity(() => Purchases.purchasePackage(rcPackage), expectedUserId));
     latestCustomerInfo = result.customerInfo;
     await syncServerEntitlementSafely();
     return {
       success: hasPremiumEntitlement(result.customerInfo),
       customerInfo: result.customerInfo,
+      transactionId: result.transaction?.transactionIdentifier,
+      sandbox: Object.values(result.customerInfo.entitlements.active).find(e => e.productIdentifier === pkg.productIdentifier)?.isSandbox,
       error: hasPremiumEntitlement(result.customerInfo) ? undefined : 'הרכישה הושלמה אך הגישה עדיין לא הופעלה. נסה לשחזר רכישה או פנה לתמיכה.',
     };
   } catch (error: unknown) {
@@ -246,16 +313,17 @@ export async function purchasePackage(
   }
 }
 
-export async function restorePurchases(): Promise<{ isPremium: boolean; error?: string }> {
+export async function restorePurchases(expectedUserId?: string): Promise<{ isPremium: boolean; cancelled?: boolean; error?: string }> {
   if (!USE_REAL_PURCHASES || !isRevenueCatSupported) return { isPremium: false };
   if (!hasRevenueCatApiKey()) return { isPremium: false, error: 'רכישות בתוך האפליקציה לא הוגדרו עבור גרסת ההפצה.' };
   ensurePurchasesConfigured();
   try {
-    const info = await withPurchaseOperation(() => Purchases.restorePurchases());
+    const info = await withPurchaseOperation(() => withVerifiedPurchaseIdentity(() => Purchases.restorePurchases(), expectedUserId));
     latestCustomerInfo = info;
     await syncServerEntitlementSafely();
     return { isPremium: hasPremiumEntitlement(info) };
   } catch (error: unknown) {
+    if (isUserCancelled(error)) return { isPremium: false, cancelled: true };
     return { isPremium: false, error: getErrorMessage(error) };
   }
 }
@@ -273,7 +341,7 @@ export async function checkPremiumStatus(): Promise<boolean> {
   return hasPremiumEntitlement(info);
 }
 
-export async function presentRevenueCatPaywall(): Promise<{ purchased: boolean; restored: boolean; error?: string }> {
+export async function presentRevenueCatPaywall(expectedUserId?: string): Promise<{ purchased: boolean; restored: boolean; cancelled?: boolean; error?: string }> {
   if (!USE_REAL_PURCHASES || !isRevenueCatSupported) {
     return { purchased: false, restored: false, error: 'מסך הרכישה זמין רק באפליקציית iOS או Android.' };
   }
@@ -281,21 +349,22 @@ export async function presentRevenueCatPaywall(): Promise<{ purchased: boolean; 
   ensurePurchasesConfigured();
 
   try {
-    const result = await withPurchaseOperation(() => RevenueCatUI.presentPaywallIfNeeded({
+    const result = await withPurchaseOperation(() => withVerifiedPurchaseIdentity(() => RevenueCatUI.presentPaywallIfNeeded({
       requiredEntitlementIdentifier: PREMIUM_ENTITLEMENT,
       displayCloseButton: true,
-    }));
+    }), expectedUserId));
     await getCustomerInfo();
     return {
       purchased: result === PAYWALL_RESULT.PURCHASED,
       restored: result === PAYWALL_RESULT.RESTORED,
+      cancelled: result === PAYWALL_RESULT.CANCELLED,
     };
   } catch (error: unknown) {
     return { purchased: false, restored: false, error: getErrorMessage(error) };
   }
 }
 
-export async function presentCustomerCenter(): Promise<{ success: boolean; error?: string }> {
+export async function presentCustomerCenter(expectedUserId?: string): Promise<{ success: boolean; error?: string }> {
   if (!USE_REAL_PURCHASES || !isRevenueCatSupported) {
     return { success: false, error: 'ניהול מנוי זמין רק באפליקציית iOS או Android.' };
   }
@@ -303,13 +372,13 @@ export async function presentCustomerCenter(): Promise<{ success: boolean; error
   ensurePurchasesConfigured();
 
   try {
-    await withPurchaseOperation(() => RevenueCatUI.presentCustomerCenter({
+    await withPurchaseOperation(() => withVerifiedPurchaseIdentity(() => RevenueCatUI.presentCustomerCenter({
       callbacks: {
         onRestoreCompleted: ({ customerInfo }) => {
           latestCustomerInfo = customerInfo;
         },
       },
-    }));
+    }), expectedUserId));
     await getCustomerInfo();
     return { success: true };
   } catch (error: unknown) {

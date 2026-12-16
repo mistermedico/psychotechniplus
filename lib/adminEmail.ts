@@ -93,21 +93,15 @@ export function notifyPurchase(payload: {
   isSubscription?: boolean;
   source?: string;
   customerInfo?: unknown;
+  transactionId?: string;
 }): void {
   recordAdminEvent({
     eventType: 'purchase',
     title: 'רכישה חדשה באפליקציה',
-    userId: payload.userId,
-    email: payload.email,
-    name: payload.name,
     details: {
       packageId: payload.packageId,
       productIdentifier: payload.productIdentifier,
-      price: payload.price,
-      priceString: payload.priceString,
-      isSubscription: payload.isSubscription,
-      source: payload.source,
-      customerInfo: payload.customerInfo,
+      transactionId: payload.transactionId,
     },
   });
 }

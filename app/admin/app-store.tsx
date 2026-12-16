@@ -131,8 +131,7 @@ export default function AppStoreAdminScreen() {
       profiles: profiles.length,
       premium,
       active,
-      signupRate: firstOpens > 0 ? Math.round((signups / firstOpens) * 100) : 0,
-      purchaseRate: signups > 0 ? Math.round((purchases / signups) * 100) : 0,
+
     };
   }, [events, profiles]);
 
@@ -190,8 +189,8 @@ export default function AppStoreAdminScreen() {
         <View style={styles.grid}>
           <MetricCard title="פתיחות ראשונות" value={totals.firstOpens} hint="הקירוב הכי טוב להתקנות בפועל במכשיר" />
           <MetricCard title="פרופילים" value={totals.profiles} hint="משתמשים שקיימים ב-Supabase" />
-          <MetricCard title="הרשמות" value={totals.signups} hint={`${totals.signupRate}% מתוך פתיחות ראשונות`} />
-          <MetricCard title="רכישות" value={totals.purchases} hint={`${totals.purchaseRate}% מתוך הרשמות`} />
+          <MetricCard title="הרשמות" value={totals.signups} hint="אירועים שדווחו מהאפליקציה" />
+          <MetricCard title="דיווחי רכישה" value={totals.purchases} hint="לסיכום לפי עסקה עברו למסך האירועים" />
           <MetricCard title="משתמשים פעילים" value={totals.active} hint="לפחות סשן אחד" />
           <MetricCard title="פרימיום" value={totals.premium} hint="סטטוס פרימיום בפרופיל" />
         </View>

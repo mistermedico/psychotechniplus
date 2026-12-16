@@ -14,6 +14,8 @@ import * as Linking from 'expo-linking';
 import { Colors } from '../constants/colors';
 import { FontFamily, FontSize, Radius } from '../constants/theme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { createFunnelJourney, trackPremiumFunnel } from '../lib/premiumFunnel';
+import { normalizePurchaseReturn, savePurchaseReturn, takePurchaseReturn } from '../components/purchaseReturn';
 
 type AuthMode = 'login' | 'register';
 
@@ -27,12 +29,16 @@ function getPasswordResetRedirectUrl(): string {
 
 export default function AuthScreen() {
   const reducedMotion = useReducedMotion();
-  const params = useLocalSearchParams<{ redirect?: string; mode?: AuthMode; journey?: string; source?: string }>();
+  const params = useLocalSearchParams<{ redirect?: string; mode?: AuthMode; journey?: string; source?: string; plan?: string; topicId?: string; reason?: string }>();
   const [mode, setMode] = useState<AuthMode>('login');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const submitting = useRef(false);
+  const journey = useRef(params.journey && /^purchase_[a-z0-9_]{6,90}$/.test(params.journey) ? params.journey : createFunnelJourney()).current;
+  const intent = normalizePurchaseReturn({ ...params, journey });
+  const track = (stage: Parameters<typeof trackPremiumFunnel>[1]) => trackPremiumFunnel(journey, stage, intent?.source, intent?.plan);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [resettingPassword, setResettingPassword] = useState(false);
@@ -51,7 +57,6 @@ export default function AuthScreen() {
   const nameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
-  const confirmRef = useRef<TextInput>(null);
 
   const fadeIn = useRef(new Animated.Value(0)).current;
   const slideUp = useRef(new Animated.Value(32)).current;
@@ -80,15 +85,16 @@ export default function AuthScreen() {
 
   const completeAuthNavigation = async (userId: string, fallback: '/(tabs)' | '/onboarding') => {
     await initializePurchases(userId).catch(() => null);
-    if (params.redirect === 'iq') {
-      router.replace('/iq');
+    await takePurchaseReturn().catch(() => null);
+    track('auth_success');
+    if (intent?.redirect === 'iq') {
+      router.replace({ pathname: '/iq', params: { ...intent, returned: '1' } });
       return;
     }
-    if (params.redirect === 'paywall') {
-      // Put the app underneath the modal paywall so closing it doesn't land
-      // back on the auth screen (or nowhere).
+    if (intent?.redirect === 'paywall') {
+      // Navigation only: the returned screen waits for a separate purchase tap.
       router.replace(fallback);
-      router.push({ pathname: '/paywall', params: { journey: typeof params.journey === 'string' ? params.journey : '', source: typeof params.source === 'string' ? params.source : 'other' } });
+      router.push({ pathname: '/paywall', params: { ...intent, returned: '1' } });
       return;
     }
     router.replace(fallback);
@@ -99,7 +105,7 @@ export default function AuthScreen() {
     setError('');
     setEmailPending(false);
     setPassword('');
-    setConfirmPassword('');
+    setShowPassword(false);
   };
 
   const translateError = (msg: string): string => {
@@ -115,6 +121,7 @@ export default function AuthScreen() {
   };
 
   const handleSubmit = async () => {
+    if (submitting.current) return;
     setError('');
     setEmailPending(false);
 
@@ -127,19 +134,21 @@ export default function AuthScreen() {
         return;
       }
       if (password.length < 6) { setError('הסיסמה חייבת להכיל לפחות 6 תווים'); return; }
-      if (password !== confirmPassword) { setError('הסיסמאות אינן תואמות'); return; }
     }
 
+    submitting.current = true;
     setLoading(true);
-
+    track('auth_start');
+    try {
+    await savePurchaseReturn({ ...params, journey }).catch(() => null);
     if (mode === 'login') {
       const { data, error: err } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
       });
-      setLoading(false);
 
       if (err) {
+        track('auth_error');
         setError(translateError(err.message));
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         return;
@@ -167,11 +176,12 @@ export default function AuthScreen() {
         password,
         options: {
           data: { display_name: displayName.trim() || undefined },
+        emailRedirectTo: Platform.OS === 'web' && typeof window !== 'undefined' ? `${window.location.origin}/auth-callback` : Linking.createURL('auth-callback', { scheme: 'psychotechniplus' }),
         },
       });
-      setLoading(false);
 
       if (err) {
+        track('auth_error');
         setError(translateError(err.message));
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         return;
@@ -199,6 +209,13 @@ export default function AuthScreen() {
       setIsAdmin(adminAllowed);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await completeAuthNavigation(data.user.id, '/onboarding');
+    }
+    } catch {
+      track('auth_error');
+      setError('לא ניתן להשלים את ההתחברות כרגע. אפשר לנסות שוב.');
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
   };
 
@@ -323,6 +340,14 @@ export default function AuthScreen() {
               </View>
             ) : null}
 
+            {intent && <View style={styles.returnNotice}>
+              <Text style={styles.returnTitle}>{intent.redirect === 'iq' ? 'החשבון שלך, הגישה למבחנים שלך' : 'עוד צעד קטן, וחוזרים לתוכנית שבחרת'}</Text>
+              <Text style={styles.returnText}>ההרשמה חינמית. נשמור את הבחירה ונחזיר אותך לפרטים לאחר ההתחברות. לא יתבצע חיוב אוטומטי.</Text>
+              <Pressable disabled={loading} accessibilityRole="button" onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace({ pathname: intent.redirect === 'iq' ? '/iq' : '/paywall', params: { ...intent } });
+              }} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={styles.returnText}>חזרה למחירים ולבחירה שלי</Text></Pressable>
+            </View>}
             {/* Logo */}
             <Animated.View style={[styles.logoSection, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
               <View style={styles.logoOrb}>
@@ -338,7 +363,7 @@ export default function AuthScreen() {
               <Text style={styles.logoSub}>תרגול חכם, מבחנים ומעקב אישי. אפשר להתחיל מיד וליצור חשבון בהמשך.</Text>
             </Animated.View>
 
-            {params.redirect !== 'paywall' && (
+            {!intent && (
               <Pressable onPress={handleGuestAccess} disabled={loading} accessibilityRole="button"
                 accessibilityLabel="התחל לתרגל בחינם ללא הרשמה"
                 style={({ pressed }) => [styles.guestBtn, { marginBottom: 14, backgroundColor: '#5146A1', borderColor: '#A5A0FF', opacity: loading || pressed ? 0.8 : 1 }]}>
@@ -355,6 +380,7 @@ export default function AuthScreen() {
                 {(['login', 'register'] as AuthMode[]).map((m) => (
                   <Pressable
                     key={m}
+                    disabled={loading}
                     onPress={() => switchMode(m)}
                     style={[styles.tab, mode === m && styles.tabActive]}
                     accessibilityRole="tab"
@@ -443,31 +469,19 @@ export default function AuthScreen() {
                     onChangeText={v => { setPassword(v); setError(''); }}
                     placeholder="סיסמה (מינימום 6 תווים)"
                     placeholderTextColor={Colors.textTertiary}
-                    secureTextEntry
+                    secureTextEntry={!showPassword}
+                    editable={!loading}
                     textAlign="right"
-                    onSubmitEditing={mode === 'login' ? handleSubmit : () => confirmRef.current?.focus()}
+                    onSubmitEditing={handleSubmit}
                     textContentType={mode === 'login' ? 'password' : 'newPassword'}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    returnKeyType={mode === 'login' ? 'go' : 'next'}
+                    returnKeyType="go"
                     accessibilityLabel="סיסמה"
                   />
-                  {mode === 'register' && (
-                    <TextInput
-                      ref={confirmRef}
-                      style={styles.input}
-                      value={confirmPassword}
-                      onChangeText={v => { setConfirmPassword(v); setError(''); }}
-                      placeholder="אימות סיסמה"
-                      placeholderTextColor={Colors.textTertiary}
-                      secureTextEntry
-                      textAlign="right"
-                      onSubmitEditing={handleSubmit}
-                      textContentType="newPassword"
-                      autoComplete="new-password"
-                      returnKeyType="go"
-                      accessibilityLabel="אימות סיסמה"
-                    />
-                  )}
+                  <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'} onPress={() => setShowPassword(value => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                    <Text style={styles.hint}>{showPassword ? 'הסתרת הסיסמה' : 'הצגת הסיסמה לבדיקה'}</Text>
+                  </Pressable>
+                  {mode === 'register' && <Text style={styles.hint}>לפחות 6 תווים. אפשר להציג את הסיסמה כדי לבדוק שהוקלדה נכון.</Text>}
 
                   {!!error && (
                     <View style={styles.errorBox}>
@@ -525,6 +539,9 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
+  returnNotice: { backgroundColor: '#1D3043', borderColor: '#547E87', borderWidth: 1, borderRadius: 18, padding: 18, gap: 8 },
+  returnTitle: { textAlign: 'right', writingDirection: 'rtl', color: '#C2F2E5', fontFamily: FontFamily.bold, fontSize: 20, lineHeight: 30 },
+  returnText: { textAlign: 'right', writingDirection: 'rtl', color: '#D9E3EF', fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 23 },
   root: { flex: 1 },
   content: {
     width: '100%',
