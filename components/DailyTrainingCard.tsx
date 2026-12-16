@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {View,Pressable,StyleSheet} from 'react-native';
+import {View,Pressable,StyleSheet,Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Text} from './HebrewText';
 import {FontFamily} from '../constants/theme';
@@ -34,7 +34,7 @@ export function DailyTrainingCard({owner,today,topicName,answered,streak,max,loa
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.title}>{done&&!loading?'היעד היומי הושלם ✓':'התוכנית שלך להיום'}</Text>
     <Text style={s.copy}>{topicName} · {goal} תשובות בקצב שלכם, ואז קריאת הסבר אחד.</Text>
-    <View accessibilityRole="radiogroup" accessibilityLabel="בחירת יעד יומי" style={s.choices}>{[5,10,15].filter(n=>n<=max).map(n=><Pressable key={n} accessibilityRole="radio" accessibilityLabel={`יעד יומי: ${n} שאלות`} accessibilityState={{checked:goal===n,disabled:!ready||busy}} disabled={!ready||busy} onPress={()=>void choose(n)} style={[s.choice,goal===n&&s.selected]}><Text style={s.choiceText}>{n} שאלות</Text></Pressable>)}</View>
+    <View accessibilityRole="radiogroup" accessibilityLabel="בחירת יעד יומי" style={s.choices}>{[5,10,15].filter(n=>n<=max).map(n=><Pressable key={n} accessibilityRole="radio" accessibilityLabel={`יעד יומי: ${n} שאלות`} accessibilityState={{checked:goal===n,disabled:!ready||busy}} {...(Platform.OS === 'web' ? { 'aria-checked': goal === n } : {})} disabled={!ready||busy} onPress={()=>void choose(n)} style={[s.choice,goal===n&&s.selected]}><Text style={s.choiceText}>{n} שאלות</Text></Pressable>)}</View>
     <Text style={s.copy}>{loading?'טוען את ההתקדמות…':`${Math.min(answered,goal)} מתוך ${goal} תשובות היום${partial?' · לפי האימונים שנשמרו במכשיר':''}`}</Text>
     <View accessibilityRole="progressbar" accessibilityLabel="התקדמות ליעד היומי" accessibilityValue={{min:0,max:goal,now:loading?0:Math.min(answered,goal)}} style={s.track}><View style={[s.fill,{width:`${loading?0:Math.min(100,answered/goal*100)}%`}]}/></View>
     <Text style={s.small}>{streak===1?'יום ראשון ברצף. עוד אימון מחר ימשיך את הרצף.':streak>1?`${streak} ימים ברצף. גם אימון קצר ממשיך את ההרגל.`:'אפשר להתחיל רצף חדש היום. כל אימון קצר נחשב.'}</Text>
